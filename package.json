@@ -1,0 +1,63 @@
+{
+  "name": "babylon-camera-lab",
+  "version": "0.1.0",
+  "description": "A composable Babylon.js camera system: third-person, first-person, isometric, cinematic, focus, framing, occlusion and transitions.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.js",
+  "module": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "pnpm typecheck && pnpm build:demo",
+    "build:demo": "vite build",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json",
+    "build:all": "pnpm build && pnpm build:lib",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "prepublishOnly": "pnpm build:lib"
+  },
+  "keywords": [
+    "babylonjs",
+    "babylon",
+    "camera",
+    "camera-system",
+    "third-person",
+    "first-person",
+    "isometric",
+    "3d",
+    "typescript",
+    "vitest"
+  ],
+  "peerDependencies": {
+    "@babylonjs/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.37.1",
+    "@babylonjs/gui": "^9.37.1",
+    "@playwright/test": "^1.65.1",
+    "fast-check": "^4.10.2",
+    "tweakpane": "^4.0.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.0.5"
+  }
+}
