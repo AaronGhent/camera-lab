@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { defineConfig, devices, type Project } from '@playwright/test';
 
 /**
@@ -8,23 +7,10 @@ import { defineConfig, devices, type Project } from '@playwright/test';
 const CHROMIUM_GPU_ARGS = ['--use-gl=angle', '--use-angle=swiftshader'];
 
 /**
- * Playwright has no Opera channel, so point at the Opera binary when one is
- * available. Set OPERA_PATH to override the search, otherwise the project is
- * skipped (Opera is not installed on most machines).
+ * Playwright has no Opera channel. Opera is opt-in via OPERA_PATH because its
+ * software WebGL path is slow enough to miss short polling windows.
  */
-function findOpera(): string | undefined {
-  const candidates = [
-    process.env.OPERA_PATH,
-    '/usr/bin/opera',
-    '/usr/lib/x86_64-linux-gnu/opera/opera',
-    '/snap/bin/opera',
-    '/Applications/Opera.app/Contents/MacOS/Opera',
-    'C:\\Program Files\\Opera\\opera.exe',
-  ].filter((value): value is string => Boolean(value));
-  return candidates.find((candidate) => existsSync(candidate));
-}
-
-const operaBinary = findOpera();
+const operaBinary = process.env.OPERA_PATH;
 
 const projects: Project[] = [
   {
