@@ -14,4 +14,8 @@ A composable camera system with one TypeScript core and adapters for Babylon.js,
 
 ## Demos
 
+<video controls preload="metadata" poster="/media/camera-lab-demo-poster.jpg">
+  <source src="/media/camera-lab-demo.mp4" type="video/mp4">
+</video>
+
 The same demo world is available for each adapter once the Pages build runs. See [Demos and hosting](/guide/demos) for the local commands and URLs.

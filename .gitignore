@@ -6,6 +6,9 @@ test-results/
 .vite/
 coverage/
 
+# Generated capture output
+capture/
+
 # Kilo local state and tooling.
 .kilo/
 

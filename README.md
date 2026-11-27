@@ -12,6 +12,12 @@ A composable camera system with an engine-agnostic TypeScript core and adapters 
 
 ![Cinematic](./docs/cinematic.png)
 
+## Demo video
+
+[![Camera Lab demo](docs/public/media/camera-lab-demo-poster.jpg)](docs/public/media/camera-lab-demo.mp4)
+
+35 s, 1080p30, H.264, 3.2 MB. The recording covers third person presets, first person, isometric, cinematic, the squeeze tunnel, NPC dialogue, and focus lock with shake.
+
 ## What it is
 
 - **Pure core**: `src/engine/camera/core` has no engine, DOM or game imports. Controllers, profiles, transitions and `CameraRig` are plain TypeScript + math.

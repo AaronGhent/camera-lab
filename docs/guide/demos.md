@@ -14,6 +14,10 @@ pnpm dev
 
 The examples import the source directly, so HMR works on the adapters and the shared runtime.
 
+## Demo capture
+
+`pnpm capture:demo` re-records the demo in `docs/public/media/`. It needs Chrome and a display with a GPU. The committed encode is CRF 23 for quality headroom. CRF 25 came out at 2.31 MB but was slightly softer.
+
 ## Production build
 
 `vite.config.ts` declares three HTML inputs:

@@ -72,6 +72,7 @@
     "test:e2e:chrome": "playwright test --project=chrome",
     "test:e2e:firefox": "playwright test --project=firefox",
     "test:e2e:opera": "playwright test --project=opera",
+    "capture:demo": "node scripts/capture-demo.mjs",
     "prepublishOnly": "pnpm build:lib",
     "docs:api": "pnpm dlx --package=typedoc@0.28.20 --package=typescript@5.6.3 typedoc --options typedoc.json",
     "docs:dev": "pnpm docs:api && vitepress dev docs",
