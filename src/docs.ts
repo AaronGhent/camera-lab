@@ -23,15 +23,11 @@ export const DOC_TOPICS: DocTopic[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'The core in `src/engine/camera/core` has no engine or DOM imports. `CameraRig` runs the frame pipeline for three.js and PlayCanvas; `BabylonCameraSystem` predates it and keeps its own orchestrator while sharing the core controllers.',
+        text: 'This drawer covers the demo: the Babylon scene in `src/main.ts`, the player and cat avatar, the HUD and the camera behaviour you can try with the controls below.',
       },
       {
         kind: 'p',
-        text: 'Public angles are degrees. Core math uses radians. `deltaTime` is seconds and is clamped to 100 ms.',
-      },
-      {
-        kind: 'p',
-        text: 'A subsystem that throws is skipped for that frame and logged. The render loop keeps running.',
+        text: 'The engine-agnostic core is in `src/engine/camera/core`. `CameraRig` runs the pipeline for the three.js and PlayCanvas adapters. The demo uses `BabylonCameraSystem`, which keeps its own orchestrator and shares the core controllers. Public angles are degrees; core math uses radians. `deltaTime` is seconds and clamps at 100 ms. A subsystem that throws is skipped for that frame, and the render loop keeps running.',
       },
       {
         kind: 'list',
@@ -44,7 +40,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'note',
-        text: 'The demo world is in `src/demo-world.ts`. The player and creature are in `src/engine/player`.',
+        text: 'The demo world is in `src/demo-world.ts`. The full guide is in `docs/guide/` and the generated API reference is in `docs/public/api/`. Both ship with the repo, so this drawer works offline.',
       },
     ],
   },
@@ -57,24 +53,11 @@ export const DOC_TOPICS: DocTopic[] = [
       { kind: 'code', code: 'pnpm install\npnpm dev' },
       {
         kind: 'p',
-        text: 'The URL stores `mode`, `az`, `el`, `px` and `pz`. Copy the URL to share a view.',
-      },
-      {
-        kind: 'p',
-        text: '`prefers-reduced-motion` disables auto-rotate and transition motion.',
-      },
-      {
-        kind: 'list',
-        items: [
-          '`pnpm typecheck` runs strict TypeScript.',
-          '`pnpm test` runs Vitest and fast-check property tests.',
-          '`pnpm test:e2e` runs Playwright against 127.0.0.1:4173.',
-          '`pnpm build:demo` and `pnpm build:lib` build the demo and the package.',
-        ],
+        text: 'The URL stores `mode`, `az`, `el`, `px` and `pz`. Copy the URL to share a view. `prefers-reduced-motion` disables auto-rotate and transition motion.',
       },
       {
         kind: 'note',
-        text: 'The Playwright config starts Vite on 127.0.0.1:4173. `pnpm dev` uses the default Vite port.',
+        text: 'The Playwright config starts Vite on 127.0.0.1:4173. `pnpm dev` uses the default Vite port. See the Testing topic for the command list.',
       },
     ],
   },
@@ -96,11 +79,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'The top bar switches modes and cycles the full mode order. The bottom bar sets presets, focuses, releases focus, shakes, resets and starts or ends the conversation.',
-      },
-      {
-        kind: 'p',
-        text: 'The tunnel and the close pillars trigger the squeeze camera when the player enters them.',
+        text: 'The top bar switches modes and cycles the full mode order. The bottom bar sets presets, focuses, releases focus, shakes, resets and starts or ends the conversation. The tunnel and the close pillars trigger the squeeze camera when the player enters them.',
       },
       {
         kind: 'note',
@@ -114,39 +93,20 @@ export const DOC_TOPICS: DocTopic[] = [
     title: 'Camera modes',
     summary: 'Six modes share one orchestrator.',
     blocks: [
-      { kind: 'h', text: 'Third person' },
       {
-        kind: 'p',
-        text: 'The default mode. The camera follows the player root, frames the avatar over the shoulder and uses close, medium or far presets. Aiming tightens the shoulder offset.',
-      },
-      { kind: 'h', text: 'First person' },
-      {
-        kind: 'p',
-        text: 'The eye sits 3.2 units above the player root. The adapter hides the player root and its descendant meshes and restores the exact prior visibility when the mode ends.',
-      },
-      { kind: 'h', text: 'Isometric' },
-      {
-        kind: 'p',
-        text: 'A high diagonal view. The cycle captures the orbit angles on entry and restores them on exit.',
-      },
-      { kind: 'h', text: 'Cinematic' },
-      {
-        kind: 'p',
-        text: 'Autonomous shots that cut and drift. The cycle leaves cinematic through the same exit path.',
-      },
-      { kind: 'h', text: 'Squeeze' },
-      {
-        kind: 'p',
-        text: 'A contextual over-the-shoulder profile. The demo calls `setTightSpace(true)` when the player is in the tunnel or between the close pillars.',
-      },
-      { kind: 'h', text: 'Conversation' },
-      {
-        kind: 'p',
-        text: '`setDialogueShot(pose, seconds, options)` blends to an authored pose. The demo recomputes the pose every frame so the shot stays framed as the player moves.',
+        kind: 'list',
+        items: [
+          'Third person: the default. Follows the player root, frames the avatar over the shoulder and uses close, medium or far presets. Aiming tightens the shoulder offset.',
+          'First person: the eye sits 3.2 units above the player root. The adapter hides the player meshes and restores their prior visibility on exit.',
+          'Isometric: a high diagonal view. The cycle captures the orbit angles on entry and restores them on exit.',
+          'Cinematic: autonomous shots that cut and drift. The cycle leaves through the same exit path.',
+          'Squeeze: a contextual over-the-shoulder profile. The demo calls `setTightSpace(true)` in the tunnel and between the close pillars.',
+          'Conversation: `setDialogueShot(pose, seconds, options)` blends to an authored pose, recomputed every frame so the shot stays framed as the player moves.',
+        ],
       },
       {
         kind: 'code',
-        code: "cameraSystem.setMode(CameraMode.FirstPerson);\ncameraSystem.cycleThirdPerson();\ncameraSystem.setThirdPersonPreset('far');\ncameraSystem.toggleCinematic();\ncameraSystem.setTightSpace(true);\ncameraSystem.setDialogueShot(pose, 0.55, { hidePlayer: false });\ncameraSystem.setDialogueShot(null, 0.45);",
+        code: "cameraSystem.setMode(CameraMode.FirstPerson);\ncameraSystem.cycleThirdPerson();\ncameraSystem.setThirdPersonPreset('far');\ncameraSystem.setTightSpace(true);\ncameraSystem.setDialogueShot(pose, 0.55);\ncameraSystem.setDialogueShot(null, 0.45);",
       },
     ],
   },
@@ -167,15 +127,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'All three presets use a 55 degree field of view. The framing controller smooths distance changes into a short dolly instead of a pop.',
-      },
-      {
-        kind: 'p',
-        text: '`setCrouchAmount(amount)` drops the third-person pivot and the first-person eye. The controller passes the crouch amount every frame.',
-      },
-      {
-        kind: 'p',
-        text: '`swapShoulder()` swaps the shoulder side through the profile stack.',
+        text: 'All three presets use a 55 degree field of view. The framing controller smooths distance changes into a short dolly instead of a pop. `setCrouchAmount(amount)` drops the third-person pivot and the first-person eye, and `swapShoulder()` swaps the shoulder side through the profile stack.',
       },
       {
         kind: 'note',
@@ -191,19 +143,7 @@ export const DOC_TOPICS: DocTopic[] = [
     blocks: [
       {
         kind: 'p',
-        text: '`tryLockOn(candidates)` locks the first candidate that passes the focus system. `releaseLock()` clears the lock. The HUD `Focus nearest` button sorts the demo targets by distance and calls `tryLockOn`.',
-      },
-      {
-        kind: 'p',
-        text: 'Double-clicking a mesh creates a `BabylonFocusTarget` and locks it. The scene query excludes the player meshes.',
-      },
-      {
-        kind: 'p',
-        text: '`QueryOcclusionResolver` pulls the camera in front of geometry instead of letting it pass through. `BabylonDitheringSystem` fades meshes that block the view. Meshes with `metadata.nonDitherable = true` are skipped.',
-      },
-      {
-        kind: 'code',
-        code: "const query = new BabylonSceneQuery(scene, { excludedMeshes: playerMeshes });\nconst occlusion = new QueryOcclusionResolver(query);\nconst system = new BabylonCameraSystem(scene, camera, playerRoot, input, {\n  excludedMeshes: playerMeshes,\n  sceneQuery: query,\n  occlusionResolver: occlusion,\n});",
+        text: '`tryLockOn(candidates)` locks the first candidate that passes the focus system. `releaseLock()` clears the lock. The HUD `Focus nearest` button sorts the demo targets by distance and calls `tryLockOn`. Double-clicking a mesh creates a `BabylonFocusTarget` and locks it; the scene query excludes the player meshes. `QueryOcclusionResolver` pulls the camera in front of geometry instead of letting it pass through, and `BabylonDitheringSystem` fades meshes that block the view. Meshes with `metadata.nonDitherable = true` are skipped.',
       },
       {
         kind: 'note',
@@ -224,20 +164,15 @@ export const DOC_TOPICS: DocTopic[] = [
       {
         kind: 'list',
         items: [
-          '`getMouseDeltaX()` and `getMouseDeltaY()` return degrees for this frame. Reset your accumulators after the camera reads them.',
-          '`isAiming()` returns the current aim state.',
-          '`setInvertX()` and `setInvertY()` invert the look axes.',
+          '`getMouseDeltaX()` and `getMouseDeltaY()` return degrees for this frame.',
           '`setRotation(azimuth, elevation, duration)` animates to a target in degrees.',
           '`resetBehindPlayer(duration, headingRad)` places the camera behind the player.',
+          '`setInvertX()` and `setInvertY()` invert the look axes.',
         ],
       },
       {
         kind: 'p',
-        text: '`LabInputManager` implements the interface for the demo. It reads pointer drags and keyboard state and exposes `setAiming`, `setCrouching` and `addYaw`.',
-      },
-      {
-        kind: 'note',
-        text: '`addYaw` is used by the demo auto-rotate toggle. It adds degrees to the next look delta.',
+        text: '`LabInputManager` implements the interface for the demo. It reads pointer drags and keyboard state and exposes `setAiming`, `setCrouching` and `addYaw`. The auto-rotate toggle uses `addYaw`, which adds degrees to the next look delta.',
       },
     ],
   },
@@ -245,19 +180,15 @@ export const DOC_TOPICS: DocTopic[] = [
     id: 'install',
     group: 'API',
     title: 'Install',
-    summary: 'The package exports an ESM bundle and TypeScript declarations.',
+    summary: 'Package setup lives in the guide; this drawer covers the demo.',
     blocks: [
       {
-        kind: 'code',
-        code: 'pnpm add camera-lab @babylonjs/core\n# three.js: pnpm add camera-lab three\n# PlayCanvas: pnpm add camera-lab playcanvas',
-      },
-      {
-        kind: 'code',
-        code: "import { ArcRotateCamera, Engine, Scene } from '@babylonjs/core';\nimport {\n  BabylonCameraSystem,\n  BabylonSceneQuery,\n  QueryOcclusionResolver,\n} from 'camera-lab/babylon';\n\nconst engine = new Engine(canvas);\nconst scene = new Scene(engine);\nconst camera = new ArcRotateCamera('lab-camera', 0, Math.PI / 3, 11, player.position, scene);\nconst query = new BabylonSceneQuery(scene, { excludedMeshes: [player] });\nconst system = new BabylonCameraSystem(scene, camera, player, input, {\n  sceneQuery: query,\n  occlusionResolver: new QueryOcclusionResolver(query),\n});\n\nscene.onBeforeRenderObservable.add(() => {\n  system.update(engine.getDeltaTime() / 1000);\n});\nengine.runRenderLoop(() => scene.render());",
+        kind: 'p',
+        text: 'The demo runs from this checkout with `pnpm install` and `pnpm dev`. Installing `camera-lab` in another app, engine peer dependencies and the `camera-lab/core`, `/babylon`, `/three` and `/playcanvas` subpaths are covered in `docs/guide/install.md` and `docs/guide/adapters.md`.',
       },
       {
         kind: 'note',
-        text: 'Engine libraries are optional peer dependencies. Subpaths: `camera-lab/core`, `camera-lab/babylon`, `camera-lab/three` and `camera-lab/playcanvas`.',
+        text: 'Generated API reference: `docs/public/api/`.',
       },
     ],
   },
@@ -265,27 +196,15 @@ export const DOC_TOPICS: DocTopic[] = [
     id: 'runtime',
     group: 'API',
     title: 'CameraRig and engines',
-    summary: 'Shared runtime for three.js and PlayCanvas; Babylon keeps its orchestrator.',
+    summary: 'What the demo runs, and where the other engines fit.',
     blocks: [
       {
         kind: 'p',
-        text: '`CameraRig` owns the pipeline, profiles and modes. A backend supplies the follow transform, applies a frame, and optionally resolves occlusion or dithering. `ThreeCameraSystem` and `PlayCanvasCameraSystem` implement that backend. `BabylonCameraSystem` predates the runtime and keeps its own orchestrator while sharing the core controllers.',
-      },
-      {
-        kind: 'code',
-        code: "import { PerspectiveCamera } from 'three';\nimport { ThreeCameraSystem, ThreeSceneQuery } from 'camera-lab/three';\n\nconst query = new ThreeSceneQuery(scene, { excludedObjects: [player] });\nconst system = new ThreeCameraSystem(camera, player, input, { sceneQuery: query });\nrenderer.setAnimationLoop(() => {\n  system.update(clock.getDelta());\n  renderer.render(scene, camera);\n});",
-      },
-      {
-        kind: 'code',
-        code: "import { PlayCanvasCameraSystem, PlayCanvasSceneQuery } from 'camera-lab/playcanvas';\n\nconst query = new PlayCanvasSceneQuery(app.root, { excludedEntities: [player] });\nconst system = new PlayCanvasCameraSystem(cameraEntity, player, input, { sceneQuery: query });\napp.on('update', (dt) => system.update(dt));",
-      },
-      {
-        kind: 'p',
-        text: 'The mode API is identical: `setMode`, `cycleThirdPerson`, `setThirdPersonPreset`, `toggleFirstPerson`, `toggleCinematic`, `setTightSpace`, `setDialogueShot`, `addShake`, splines and profiles.',
+        text: '`CameraRig` owns the pipeline, profiles and modes, and `ThreeCameraSystem` and `PlayCanvasCameraSystem` implement `CameraRigBackend`. The demo does not use `CameraRig`: `BabylonCameraSystem` is a full orchestrator with its own frame loop that shares the core controllers.',
       },
       {
         kind: 'note',
-        text: 'Runnable examples live in `examples/three/` and `examples/playcanvas/`. Typecheck covers both.',
+        text: 'Backend contracts and three.js or PlayCanvas setup are in `docs/guide/adapters.md`. The mode API and method reference are in `docs/public/api/`.',
       },
     ],
   },
@@ -293,90 +212,19 @@ export const DOC_TOPICS: DocTopic[] = [
     id: 'system',
     group: 'API',
     title: 'BabylonCameraSystem',
-    summary: 'The orchestrator owns the ArcRotateCamera and runs the frame pipeline.',
+    summary: 'What the demo calls on the Babylon orchestrator.',
     blocks: [
       {
         kind: 'p',
-        text: 'Constructor: `new BabylonCameraSystem(scene, camera, playerMesh, inputManager, options?)`. `options` accepts `excludedMeshes`, `getGroundHeight`, `sceneQuery` and `occlusionResolver`.',
+        text: 'The demo constructs `new BabylonCameraSystem(scene, camera, playerRoot, input, options)` and calls `update(dt)` once per frame. The orchestrator owns the ArcRotateCamera and the frame pipeline.',
       },
-      { kind: 'h', text: 'Modes' },
       {
-        kind: 'table',
-        head: ['Method', 'What it does'],
-        rows: [
-          ['setMode(mode, transitionDuration?)', 'Switch to a CameraMode string. Unknown modes log a warning and return.'],
-          ['cycleThirdPerson()', 'Walk close, medium, far, first person, isometric, cinematic.'],
-          ['toggleCinematic()', 'Enter or leave cinematic.'],
-          ['toggleFirstPerson()', 'Enter or leave first person.'],
-          ['setThirdPersonPreset(preset)', 'Jump to close, medium or far.'],
-          ['setTightSpace(active, transitionDuration?)', 'Push or pop the squeeze profile.'],
-          ['setDialogueShot(pose, seconds?, options?)', 'Blend to an authored pose. Pass null to release.'],
-          ['setCrouchAmount(amount)', 'Drive the crouch framing from 0 to 1.'],
-        ],
-      },
-      { kind: 'h', text: 'Framing and rotation' },
-      {
-        kind: 'table',
-        head: ['Method', 'What it does'],
-        rows: [
-          ['setRotation(azimuth, elevation, duration)', 'Animate to a target in degrees.'],
-          ['resetBehindPlayer(duration, headingRad?)', 'Place the camera behind the player.'],
-          ['swapShoulder()', 'Swap the shoulder side.'],
-          ['setInvertX(invert)', 'Invert the horizontal look axis.'],
-          ['setInvertY(invert)', 'Invert the vertical look axis.'],
-        ],
-      },
-      { kind: 'h', text: 'Profiles' },
-      {
-        kind: 'table',
-        head: ['Method', 'What it does'],
-        rows: [
-          ['pushProfile(name, priority, blendDuration?)', 'Push a registered profile.'],
-          ['popProfile(name, blendDuration?)', 'Pop a profile.'],
-          ['registerProfile(name, profile)', 'Register a SettingsProfile.'],
-        ],
-      },
-      { kind: 'h', text: 'Focus and effects' },
-      {
-        kind: 'table',
-        head: ['Method', 'What it does'],
-        rows: [
-          ['tryLockOn(candidates)', 'Lock the first valid focus target. Returns true on success.'],
-          ['releaseLock()', 'Clear the focus lock.'],
-          ['addShake(params)', 'Add a decaying shake.'],
-        ],
-      },
-      { kind: 'h', text: 'Splines and animation' },
-      {
-        kind: 'table',
-        head: ['Method', 'What it does'],
-        rows: [
-          ['enterTetheredSpline(spline)', 'Follow a spline while tethered to the player.'],
-          ['enterTimedSpline(spline)', 'Run a timed spline.'],
-          ['exitSpline()', 'Leave the spline.'],
-          ['playAnimation(animation, onComplete?, onInterrupt?)', 'Play a camera animation. Returns its id.'],
-          ['stopAnimation(id)', 'Stop one animation.'],
-          ['stopAllAnimations()', 'Stop all animations.'],
-        ],
-      },
-      { kind: 'h', text: 'Lifecycle and state' },
-      {
-        kind: 'table',
-        head: ['Member', 'What it does'],
-        rows: [
-          ['update(deltaTime)', 'Run one frame. deltaTime is seconds and is clamped to 100 ms.'],
-          ['dispose()', 'Detach controls and release resources.'],
-          ['getDebugState()', 'Return mode, cycle step, angles, distance, fov, focus and follow target.'],
-          ['getFollowTargetWorldPosition()', 'Return the smoothed follow target as a plain object.'],
-          ['activeMode', 'Read-only mode getter.'],
-          ['cycleStep', 'Read-only cycle step getter.'],
-          ['isTransitioning', 'Read-only transition flag.'],
-          ['isDialogueActive', 'Read-only dialogue flag.'],
-        ],
+        kind: 'p',
+        text: 'Modes: `setMode`, `cycleThirdPerson`, `setThirdPersonPreset`, `toggleFirstPerson`, `toggleCinematic`, `setTightSpace` and `setDialogueShot`. Framing: `setCrouchAmount`, `swapShoulder`, `setRotation` and `resetBehindPlayer`. Focus and effects: `tryLockOn`, `releaseLock`, `addShake`. State: `getDebugState`, `activeMode`, `isTransitioning`, `isDialogueActive`.',
       },
       {
         kind: 'note',
-        text: 'The getters `profileStack`, `focusSystem`, `splineController`, `effectsController`, `framingController`, `cameraAnimationSystem` and `cameraRegistry` expose the core controllers for advanced use.',
+        text: 'The full method tables, profiles, splines, animations, destruction and advanced controller getters are in the generated API reference under `docs/public/api/`.',
       },
     ],
   },
@@ -384,30 +232,15 @@ export const DOC_TOPICS: DocTopic[] = [
     id: 'adapters',
     group: 'API',
     title: 'Adapters',
-    summary: 'The Babylon layer implements the core contracts.',
+    summary: 'The demo uses the Babylon adapter only.',
     blocks: [
       {
-        kind: 'table',
-        head: ['Contract', 'Babylon.js', 'three.js', 'PlayCanvas'],
-        rows: [
-          ['Camera system', 'BabylonCameraSystem', 'ThreeCameraSystem', 'PlayCanvasCameraSystem'],
-          ['ICameraSceneQuery', 'BabylonSceneQuery', 'ThreeSceneQuery', 'PlayCanvasSceneQuery'],
-          ['FocusTarget', 'BabylonFocusTarget', 'ThreeFocusTarget', 'PlayCanvasFocusTarget'],
-          ['MeshReference', 'BabylonMeshReference', 'ThreeMeshReference', 'PlayCanvasMeshReference'],
-          ['Occlusion', 'BabylonOcclusionResolver or QueryOcclusionResolver', 'QueryOcclusionResolver', 'QueryOcclusionResolver'],
-        ],
-      },
-      {
         kind: 'p',
-        text: '`BabylonSceneQuery` accepts `excludedMeshes` and a `pickPredicate`. The predicate filters which meshes a query can hit.',
-      },
-      {
-        kind: 'p',
-        text: '`QueryOcclusionResolver` is engine-agnostic and uses the scene query. `BabylonOcclusionResolver` uses Babylon rays directly.',
+        text: '`BabylonSceneQuery` accepts `excludedMeshes` and a `pickPredicate`. `QueryOcclusionResolver` uses the scene query and works with any adapter; `BabylonOcclusionResolver` casts Babylon rays directly.',
       },
       {
         kind: 'note',
-        text: '`BabylonMeshReference.isNonDitherable` reads `mesh.metadata.nonDitherable`.',
+        text: 'The contract matrix for Babylon.js, three.js and PlayCanvas is in `docs/guide/adapters.md`. Class details are in `docs/public/api/`.',
       },
     ],
   },
@@ -432,11 +265,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'The frame pipeline runs in this order: profile stack, rotation follow, anticipation, framing, effects, focus, first person, spherical position, spline, occlusion, dithering, apply. Keep the order.',
-      },
-      {
-        kind: 'note',
-        text: 'Subsystem failures are isolated with try/catch. A failure must not stop the render loop.',
+        text: 'Frame order: profile stack, rotation follow, anticipation, framing, effects, focus, first person, spherical position, spline, occlusion, dithering, apply. Keep this order. Subsystem failures are isolated with try/catch and must not stop the render loop.',
       },
     ],
   },
@@ -448,19 +277,11 @@ export const DOC_TOPICS: DocTopic[] = [
     blocks: [
       {
         kind: 'p',
-        text: '`CharacterController` owns planar motion, acceleration, deceleration, jump, crouch and collision resolution. It is engine-agnostic.',
-      },
-      {
-        kind: 'p',
-        text: '`cameraRelativeDirection(azimuthRad, input)` converts WASD input into a planar direction relative to the camera. The demo calls it every frame.',
-      },
-      {
-        kind: 'p',
-        text: '`LocomotionAnimator` ties gait phase to distance travelled and blends idle, walk and run weights. It also drives crouch and jump poses.',
+        text: '`CharacterController` owns planar motion, acceleration, deceleration, jump, crouch and collision resolution. It is engine-agnostic. `cameraRelativeDirection(azimuthRad, input)` converts WASD input into a planar direction relative to the camera. `LocomotionAnimator` ties gait phase to distance travelled, blends idle, walk and run, and drives crouch and jump poses.',
       },
       {
         kind: 'code',
-        code: "import { CharacterController, cameraRelativeDirection } from './engine/player/CharacterController';\n\nconst controller = new CharacterController();\nconst az = (cameraSystem.getDebugState().azimuthDeg * Math.PI) / 180;\nconst move = cameraRelativeDirection(az, input.state);\nconst player = controller.update(\n  dt,\n  { move, sprint: input.state.sprint, jump: input.state.jump, crouch: input.state.crouch },\n  world.playerGroundHeight,\n  world.resolveCollisions,\n  world.ceilingHeight,\n);\nworld.playerRoot.position.set(player.x, player.y, player.z);\nworld.playerRoot.rotation.y = player.heading;",
+        code: 'const move = cameraRelativeDirection(azimuthRad, input.state);\nconst player = controller.update(dt, { move, sprint, jump, crouch }, ground, resolveCollisions, ceiling);\nworld.playerRoot.position.set(player.x, player.y, player.z);\nworld.playerRoot.rotation.y = player.heading;',
       },
       {
         kind: 'note',
@@ -476,15 +297,7 @@ export const DOC_TOPICS: DocTopic[] = [
     blocks: [
       {
         kind: 'p',
-        text: '`CatModelAsset.load(scene)` loads the GLB. `create(name, targetHeight)` instantiates the model and maps its animation groups. The demo uses one asset for the player and one for the NPC.',
-      },
-      {
-        kind: 'p',
-        text: 'The player root sits on the ground at rest. Vertical jump motion is owned by the controller and applied to the root, not by moving individual meshes.',
-      },
-      {
-        kind: 'p',
-        text: 'The model is about 3.4 units tall. The camera presets are tuned for that scale.',
+        text: '`CatModelAsset.load(scene)` loads the GLB and `create(name, targetHeight)` instantiates it and maps its animation groups. The demo uses one asset for the player and one for the NPC. The player root sits on the ground at rest, and the controller applies jump motion to it. The model is about 3.4 units tall, which is the scale the camera presets target.',
       },
       {
         kind: 'note',
@@ -509,11 +322,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'Playwright projects: `chromium` with software WebGL, `chrome` with the installed Chrome channel, `firefox` with forced WebGL prefs, and `opera` when `OPERA_PATH` is set or Opera is installed. A project that cannot create a WebGL context is skipped, not passed.',
-      },
-      {
-        kind: 'p',
-        text: 'The four-angle visual check captures front, right, back and low or close views. Check framing, clipping, occlusion and HUD overflow.',
+        text: 'Playwright projects: `chromium` with software WebGL, `chrome` with the installed Chrome channel, `firefox` with forced WebGL prefs, and `opera` when available. A project that cannot create a WebGL context is skipped, not passed. The four-angle visual check captures front, right, back and a low or close view; check framing, clipping, occlusion and HUD overflow.',
       },
       {
         kind: 'note',
@@ -537,11 +346,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'The core and `CameraRig` stay renderer- and game-agnostic. Demo-only shortcuts stay in `src/`, never in `src/engine/camera/core`.',
-      },
-      {
-        kind: 'note',
-        text: 'Runnable three.js and PlayCanvas examples live in `examples/`. The demo drawer stays Babylon-specific.',
+        text: 'The core and `CameraRig` stay renderer- and game-agnostic. Demo-only shortcuts stay in `src/` and never in `src/engine/camera/core`. Runnable three.js and PlayCanvas examples live in `examples/`.',
       },
     ],
   },

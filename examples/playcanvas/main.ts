@@ -125,6 +125,29 @@ const system = new PlayCanvasCameraSystem(
 
 system.setMode(CameraMode.ThirdPerson);
 
+declare global {
+  interface Window {
+    __cameraLabExample?: {
+      getState: () => {
+        mode: string;
+        position: { x: number; y: number; z: number };
+        fov: number;
+      };
+    };
+  }
+}
+
+window.__cameraLabExample = {
+  getState: () => {
+    const position = cameraEntity.getPosition();
+    return {
+      mode: system.activeMode,
+      position: { x: position.x, y: position.y, z: position.z },
+      fov: cameraEntity.camera?.fov ?? 0,
+    };
+  },
+};
+
 const speed = 6;
 app.on('update', (dt: number) => {
   const forward = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0);

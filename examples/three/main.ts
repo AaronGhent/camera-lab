@@ -125,6 +125,26 @@ const system = new ThreeCameraSystem(
 
 system.setMode(CameraMode.ThirdPerson);
 
+declare global {
+  interface Window {
+    __cameraLabExample?: {
+      getState: () => {
+        mode: string;
+        position: { x: number; y: number; z: number };
+        fov: number;
+      };
+    };
+  }
+}
+
+window.__cameraLabExample = {
+  getState: () => ({
+    mode: system.activeMode,
+    position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+    fov: camera.fov,
+  }),
+};
+
 const clock = { last: performance.now() };
 const speed = 6;
 

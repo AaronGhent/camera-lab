@@ -13,3 +13,7 @@ coverage/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
 docs/public/api/
+
+# Python tooling
+__pycache__/
+*.pyc

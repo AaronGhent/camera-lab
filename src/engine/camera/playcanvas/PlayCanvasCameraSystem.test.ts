@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BLEND_NORMAL, BoundingBox, Entity, Mat4, Quat, Vec3 } from 'playcanvas';
+import { BLEND_NORMAL, BoundingBox, Entity, Mat4, Quat, StandardMaterial, Vec3 } from 'playcanvas';
 import type { MeshInstance, RenderComponent } from 'playcanvas';
 import { PlayCanvasCameraSystem } from './PlayCanvasCameraSystem';
-import { PlayCanvasMeshReference, PlayCanvasSceneQuery } from './PlayCanvasSceneQuery';
+import { PlayCanvasFocusTarget, PlayCanvasMeshReference, PlayCanvasSceneQuery } from './PlayCanvasSceneQuery';
 import { CameraMode } from '../core/types';
 
 const input = () => ({
@@ -72,6 +72,27 @@ describe('PlayCanvasSceneQuery', () => {
     const query = new PlayCanvasSceneQuery(makeRoot(makeInstance()));
     const meshes = query.findMeshesOnRay({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }, 0.1);
     expect(meshes).toHaveLength(1);
+  });
+
+  it('restores blend state on a real StandardMaterial', () => {
+    const material = new StandardMaterial();
+    const originalBlend = material.blendType;
+    const originalDepthWrite = material.depthWrite;
+
+    const instance = makeInstance();
+    (instance as unknown as { material: StandardMaterial }).material = material;
+    const reference = new PlayCanvasMeshReference(instance);
+
+    reference.setOpacity(0.35);
+    expect(material.opacity).toBe(0.35);
+    expect(material.blendType).toBe(BLEND_NORMAL);
+    expect(material.depthWrite).toBe(false);
+    expect(reference.getOpacity()).toBe(0.35);
+
+    reference.setOpacity(1);
+    expect(material.opacity).toBe(1);
+    expect(material.blendType).toBe(originalBlend);
+    expect(material.depthWrite).toBe(originalDepthWrite);
   });
 });
 
@@ -148,5 +169,38 @@ describe('PlayCanvasCameraSystem', () => {
 
     for (let i = 0; i < 120; i += 1) system.update(1 / 60);
     expect(Math.abs(cameraEntity.lastPosition.z)).toBeLessThan(4);
+  });
+
+  it('locks onto a PlayCanvasFocusTarget and releases the lock', () => {
+    const cameraEntity = makeCameraEntity();
+    const follow = makeFollow();
+    const system = new PlayCanvasCameraSystem(
+      cameraEntity as unknown as Entity,
+      follow,
+      input(),
+    );
+
+    const transform = new Mat4().setTRS(new Vec3(2, 1, -3), new Quat(), new Vec3(1, 1, 1));
+    const prop = {
+      enabled: true,
+      getGuid: () => 'focus-prop',
+      getWorldTransform: () => transform,
+    } as unknown as Entity;
+    const target = new PlayCanvasFocusTarget(prop);
+
+    expect(system.tryLockOn([target])).toBe(true);
+    expect(system.rig.focusSystem.lockTarget).toBe(target);
+
+    for (let i = 0; i < 60; i += 1) system.update(1 / 60);
+    expect(system.rig.focusSystem.isLocked).toBe(true);
+    expect(system.rig.focusSystem.lockTarget).toBe(target);
+    expect(Number.isFinite(cameraEntity.lastPosition.x)).toBe(true);
+    expect(Number.isFinite(cameraEntity.lastPosition.y)).toBe(true);
+    expect(Number.isFinite(cameraEntity.lastPosition.z)).toBe(true);
+
+    system.releaseLock();
+    expect(system.rig.focusSystem.isLocked).toBe(false);
+    expect(system.rig.focusSystem.lockTarget).toBeNull();
+    system.dispose();
   });
 });

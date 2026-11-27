@@ -38,29 +38,70 @@ dist/examples/three/index.html
 dist/examples/playcanvas/index.html
 ```
 
-`base: './'` keeps the demos portable under a project Pages path.
+`base: './'` keeps the demos portable under any mount path.
 
-## Documentation site
+## Full site
 
 ```bash
-pnpm docs:api    # TypeDoc from TSDoc
-pnpm docs:dev    # VitePress dev server
-pnpm docs:build  # TypeDoc + static VitePress site
+pnpm build:site
 ```
 
-The API reference is generated into `docs/public/api` and copied to the site as `/api/`. The guide is Markdown in `docs/guide/`.
+`scripts/build-site.mjs` runs `pnpm build:demo`, then `pnpm docs:build` with `VITEPRESS_BASE` defaulting to `/docs/`, then copies `docs/.vitepress/dist` to `dist/docs`. Any failing subprocess stops the build with a non-zero exit code.
+
+The result is a single directory:
+
+```text
+dist/index.html
+dist/examples/three/index.html
+dist/examples/playcanvas/index.html
+dist/docs/index.html
+```
+
+Serve `dist/` as the web root:
+
+```bash
+pnpm preview:site
+```
+
+| Page | URL |
+| --- | --- |
+| Babylon.js | `http://localhost:4173/` |
+| three.js | `http://localhost:4173/examples/three/` |
+| PlayCanvas | `http://localhost:4173/examples/playcanvas/` |
+| Guide and API | `http://localhost:4173/docs/` |
+
+## Base path
+
+VitePress writes absolute asset URLs, so `VITEPRESS_BASE` must match the path where the docs are served. The demo build stays portable because Vite uses a relative base.
+
+| Deployment | `VITEPRESS_BASE` |
+| --- | --- |
+| `dist/` at a domain root (default `build:site`) | `/docs/` |
+| GitHub project Pages at `https://<user>.github.io/camera-lab/` | `/camera-lab/docs/` |
+| Docs served at their own domain root | `/` |
+| Docs mounted at another subpath | that subpath, with a trailing slash |
+
+`pnpm docs:build` reads the same variable, so a docs-only build needs it too:
+
+```bash
+VITEPRESS_BASE=/camera-lab/docs/ pnpm docs:build
+```
 
 ## GitHub Pages
 
-The included workflow builds the demos and docs, copies the docs under `dist/docs`, and uploads `dist`:
+The optional workflow `.github/workflows/camera-lab-pages.yml` builds the site, sets `VITEPRESS_BASE=/camera-lab/docs/`, and uploads `dist` as a Pages artifact. Configure Pages to deploy from GitHub Actions. Once deployed, a project site serves:
 
 ```text
-https://<user>.github.io/camera-lab/           Babylon demo
+https://<user>.github.io/camera-lab/
 https://<user>.github.io/camera-lab/examples/three/
 https://<user>.github.io/camera-lab/examples/playcanvas/
-https://<user>.github.io/camera-lab/docs/      guide + API
+https://<user>.github.io/camera-lab/docs/
 ```
 
-Set `VITEPRESS_BASE=/camera-lab/docs/` while building the docs so the VitePress assets resolve under the project path. If your Pages site is a user site or a custom domain, set the base to the matching path (often `/docs/`).
+Those paths exist only after the workflow has deployed. For a user site, a custom domain, or a renamed repository, change `VITEPRESS_BASE` in the workflow to match.
 
-For a separate docs deployment, publish `docs/.vitepress/dist` to its own Pages site and keep the demo workflow publishing `dist`.
+## Gitea and static hosting
+
+`.gitea/workflows/build-site.yml` installs dependencies and runs `pnpm build:site` on push and pull request. It has no deploy step and uploads nothing.
+
+To host elsewhere, run `pnpm build:site` and copy `dist/` to the host: nginx, Caddy, object storage, Gitea Pages, or any static file server. Keep the four paths above at the same relative locations and set `VITEPRESS_BASE` to the public docs path before building. If the site sits under a subpath such as `/camera-lab/`, use `VITEPRESS_BASE=/camera-lab/docs/`; if it sits at the domain root, keep the default `/docs/`.

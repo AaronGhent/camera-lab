@@ -2,11 +2,7 @@
 
 A composable camera system with an engine-agnostic TypeScript core and adapters for Babylon.js, three.js and PlayCanvas — third-person framing, first-person, isometric, cinematic shots, focus lock, occlusion, profile blending and transitions, with a playable Babylon demo world.
 
-[![CI](https://github.com/chiral/camera-lab/actions/workflows/camera-lab-ci.yml/badge.svg)](https://github.com/chiral/camera-lab/actions/workflows/camera-lab-ci.yml)
-[![Demo](https://img.shields.io/badge/demo-live-2ee6a8)](https://chiral.github.io/camera-lab/)
-
-> Live demo: **https://chiral.github.io/camera-lab/**  
-> If you fork or rename the repo, update the badge/link above and set `VITEPRESS_BASE` to the matching docs path in the Pages workflow.
+> The demo is not deployed. Build the full static site with `pnpm build:site`, then serve `dist/` or preview it with `pnpm preview:site`. Deployment is up to the host.
 
 ![Third person](./docs/third-person.png)
 
@@ -22,7 +18,7 @@ A composable camera system with an engine-agnostic TypeScript core and adapters 
 - **Engine adapters**: Babylon's orchestrator keeps its `ArcRotateCamera` handling; three.js and PlayCanvas backends drive `PerspectiveCamera` and PlayCanvas camera entities through the shared `CameraRig` runtime.
 - **Predictable pipeline**: profile stack → rotation follow → anticipation → framing → effects → focus → first person → spherical position → spline → occlusion → dithering → apply.
 - **Fault-isolated**: a subsystem that throws is skipped for that frame and logged; the camera keeps rendering.
-- **Tested**: 252 Vitest tests (including fast-check property tests and three.js/PlayCanvas adapter tests) plus Playwright browser tests for the demo.
+- **Tested**: 265 Vitest tests (including fast-check property tests, adapter coverage and Babylon/CameraRig parity checks) plus Playwright browser tests for the demo and examples.
 
 ## Run the demo
 
@@ -226,7 +222,7 @@ Profile priorities: base `0`, cycle `5`, first person `6`, combat `10`, vehicle 
 
 ```bash
 pnpm typecheck     # tsc
-pnpm test          # Vitest + fast-check, 252 tests
+pnpm test          # Vitest + fast-check, 265 tests
 pnpm test:e2e      # Chromium, Chrome and Firefox; Opera when OPERA_PATH is set
 pnpm build:demo    # static demo -> dist/
 pnpm build:lib     # ESM package + declarations -> lib/
@@ -236,36 +232,30 @@ The integration suite runs several frames through the orchestrator with a stub s
 
 ## Deploy
 
-`.github/workflows/camera-lab-ci.yml` runs typecheck, Vitest, the static build, the library build and Playwright on every push/PR touching `camera-lab/`.
+`.github/workflows/camera-lab-ci.yml` runs typecheck, Vitest, the static build, the library build and Playwright on every push/PR. `.gitea/workflows/build-site.yml` builds the full site on Gitea.
 
-`.github/workflows/camera-lab-pages.yml` publishes `camera-lab/dist` to GitHub Pages from `master`. The Vite base is relative (`./`), so project pages work without a repo-name rewrite.
+`pnpm build:site` builds the demos, the guide and the API into `dist/`. `.github/workflows/camera-lab-pages.yml` is an optional GitHub Pages path: it runs `VITEPRESS_BASE=/camera-lab/docs/` so project pages resolve the docs, then uploads `dist`. Nothing deploys until you enable Pages or copy `dist/` to a host.
+
+`.gitea/workflows/build-site.yml` installs dependencies and runs `pnpm build:site` on push and pull request. It has no deploy step.
 
 ## Examples and hosting
 
 `pnpm dev` serves all three integrations:
 
-- `http://localhost:5173/` — Babylon.js demo
-- `http://localhost:5173/examples/three/` — three.js example
-- `http://localhost:5173/examples/playcanvas/` — PlayCanvas example
+- `http://localhost:5173/` for the Babylon.js demo
+- `http://localhost:5173/examples/three/` for the three.js example
+- `http://localhost:5173/examples/playcanvas/` for the PlayCanvas example
 
-`pnpm build:demo` emits all three into `dist/`:
+`pnpm build:site` emits the complete site:
 
 ```text
 dist/index.html
 dist/examples/three/index.html
 dist/examples/playcanvas/index.html
+dist/docs/index.html
 ```
 
-The Pages workflow (`.github/workflows/camera-lab-pages.yml`) builds the demos, builds the guide and API, copies the docs to `dist/docs`, and uploads `dist`. The deployed layout is:
-
-```text
-https://<user>.github.io/camera-lab/                    Babylon
-https://<user>.github.io/camera-lab/examples/three/     three.js
-https://<user>.github.io/camera-lab/examples/playcanvas/ PlayCanvas
-https://<user>.github.io/camera-lab/docs/               guide + API
-```
-
-Set `VITEPRESS_BASE=/camera-lab/docs/` during the docs build when the repository is named `camera-lab`; adjust it for a user site or custom domain.
+`pnpm preview:site` serves `dist/` locally. The Vite base is relative (`./`), so the demos work under any mount path. VitePress needs an absolute base, so `build:site` defaults `VITEPRESS_BASE` to `/docs/` for serving `dist/` at a site root. The optional GitHub Pages workflow sets `VITEPRESS_BASE=/camera-lab/docs/` for `https://<user>.github.io/camera-lab/`. Set it to the actual docs subpath on other hosts.
 
 ## Scope
 

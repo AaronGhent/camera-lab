@@ -21,6 +21,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build:demo
       - run: pnpm build:lib
+      - run: pnpm docs:build
 
   e2e:
     runs-on: ubuntu-latest

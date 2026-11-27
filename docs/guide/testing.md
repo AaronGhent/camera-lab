@@ -31,3 +31,5 @@ The Playwright projects force SwiftShader for deterministic CI captures. A low f
 ## Docs
 
 `pnpm docs:build` regenerates the API reference and the VitePress site. `pnpm docs:dev` serves the guide locally. The API reference is generated from TSDoc, so document public exports at the source instead of editing generated HTML.
+
+The API build runs TypeDoc and TypeScript from a pinned `pnpm dlx` toolchain (TypeDoc 0.28.20, TypeScript 5.6.3), because the root TypeScript is 7 and TypeDoc 0.28 does not support it. The first run downloads that toolchain; the versions stay pinned, so nothing is resolved unpinned.

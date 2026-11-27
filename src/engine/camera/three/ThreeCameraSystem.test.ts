@@ -8,8 +8,8 @@ import {
   Object3D,
 } from 'three';
 import { ThreeCameraSystem } from './ThreeCameraSystem';
-import { ThreeSceneQuery } from './ThreeSceneQuery';
-import { CameraMode } from '../core/types';
+import { ThreeFocusTarget, ThreeSceneQuery } from './ThreeSceneQuery';
+import { CameraMode, type CameraAnimation, type SplinePath } from '../core/types';
 
 const input = () => ({
   getMouseDeltaX: () => 0,
@@ -113,5 +113,105 @@ describe('ThreeCameraSystem', () => {
 
     for (let i = 0; i < 120; i += 1) system.update(1 / 60);
     expect(camera.position.z).toBeLessThan(4);
+  });
+
+  it('locks onto a ThreeFocusTarget and releases the lock', () => {
+    const scene = new Scene();
+    const follow = new Object3D();
+    scene.add(follow);
+    const prop = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
+    prop.position.set(3, 1, -4);
+    scene.add(prop);
+    scene.updateMatrixWorld(true);
+
+    const camera = new PerspectiveCamera(60, 1, 0.1, 1000);
+    const system = new ThreeCameraSystem(camera, follow, input());
+    const target = new ThreeFocusTarget(prop);
+
+    expect(system.tryLockOn([target])).toBe(true);
+    expect(system.rig.focusSystem.lockTarget).toBe(target);
+
+    for (let i = 0; i < 60; i += 1) system.update(1 / 60);
+    expect(system.rig.focusSystem.isLocked).toBe(true);
+    expect(system.rig.focusSystem.lockTarget).toBe(target);
+    expect(Number.isFinite(camera.position.x)).toBe(true);
+    expect(Number.isFinite(camera.position.y)).toBe(true);
+    expect(Number.isFinite(camera.position.z)).toBe(true);
+
+    system.releaseLock();
+    expect(system.rig.focusSystem.isLocked).toBe(false);
+    expect(system.rig.focusSystem.lockTarget).toBeNull();
+    system.dispose();
+  });
+
+  it('plays and stops a keyframe camera animation', () => {
+    const scene = new Scene();
+    const follow = new Object3D();
+    scene.add(follow);
+    const camera = new PerspectiveCamera(60, 1, 0.1, 1000);
+    const system = new ThreeCameraSystem(camera, follow, input());
+
+    for (let i = 0; i < 120; i += 1) system.update(1 / 60);
+
+    const animation: CameraAnimation = {
+      name: 'dolly-in',
+      duration: 1,
+      blendInDuration: 0.1,
+      blendOutDuration: 0.1,
+      loop: false,
+      keyframes: [
+        { time: 0, positionOffset: { x: 0, y: 0, z: 0 }, rotationOffset: { x: 0, y: 0, z: 0 }, fovOffset: 0 },
+        { time: 1, positionOffset: { x: 2, y: 0, z: 0 }, rotationOffset: { x: 0, y: 0, z: 0 }, fovOffset: 5 },
+      ],
+    };
+
+    let interrupted = false;
+    const id = system.playAnimation(animation, undefined, () => {
+      interrupted = true;
+    });
+    expect(typeof id).toBe('string');
+    expect(system.rig.cameraAnimationSystem.activeAnimations).toHaveLength(1);
+
+    for (let i = 0; i < 5; i += 1) system.update(0.1);
+    expect(system.rig.cameraAnimationSystem.activeAnimations[0].progress).toBeCloseTo(0.5, 5);
+    expect(camera.fov).toBeGreaterThan(55);
+    expect(Number.isFinite(camera.position.x)).toBe(true);
+
+    system.stopAnimation(id);
+    expect(interrupted).toBe(true);
+    expect(system.rig.cameraAnimationSystem.activeAnimations).toHaveLength(0);
+    system.dispose();
+  });
+
+  it('delegates a timed spline and exits it', () => {
+    const scene = new Scene();
+    const follow = new Object3D();
+    scene.add(follow);
+    const camera = new PerspectiveCamera(60, 1, 0.1, 1000);
+    const system = new ThreeCameraSystem(camera, follow, input());
+
+    for (let i = 0; i < 120; i += 1) system.update(1 / 60);
+    const start = camera.position.clone();
+
+    const spline: SplinePath = {
+      controlPoints: [
+        { x: 0, y: 3, z: 0 },
+        { x: 4, y: 3, z: 4 },
+        { x: 8, y: 3, z: 0 },
+      ],
+      segmentDurations: [0.5, 0.5],
+    };
+    system.enterTimedSpline(spline);
+    expect(system.rig.splineController.isActive).toBe(true);
+    expect(system.rig.splineController.isTimed).toBe(true);
+
+    for (let i = 0; i < 30; i += 1) system.update(1 / 60);
+    expect(system.rig.splineController.isActive).toBe(true);
+    expect(camera.position.distanceTo(start)).toBeGreaterThan(0.5);
+    expect(Number.isFinite(camera.position.z)).toBe(true);
+
+    system.exitSpline();
+    expect(system.rig.splineController.isActive).toBe(false);
+    system.dispose();
   });
 });

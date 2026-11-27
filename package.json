@@ -3,6 +3,15 @@
   "version": "0.2.0",
   "description": "A composable camera system with an engine-agnostic core and Babylon.js, three.js and PlayCanvas adapters.",
   "license": "MIT",
+  "author": "Aaron Ghent <aaron@ghent.net.nz>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitea.rhizome/chiral/camera-lab.git"
+  },
+  "homepage": "https://gitea.rhizome/chiral/camera-lab",
+  "bugs": {
+    "url": "https://gitea.rhizome/chiral/camera-lab/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./lib/index.js",
@@ -43,13 +52,18 @@
   "engines": {
     "node": ">=22"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "dev": "vite",
     "build": "pnpm typecheck && pnpm build:demo",
     "build:demo": "vite build",
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/fix-declaration-imports.mjs",
     "build:all": "pnpm build && pnpm build:lib",
+    "build:site": "node scripts/build-site.mjs",
     "preview": "vite preview",
+    "preview:site": "vite preview --outDir dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest --run",
     "test:watch": "vitest",

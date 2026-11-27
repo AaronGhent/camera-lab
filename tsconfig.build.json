@@ -14,6 +14,9 @@
     "src/**/*.test.ts",
     "src/test-setup.ts",
     "src/main.ts",
-    "src/demo-world.ts"
+    "src/demo-world.ts",
+    "src/demo-collision.ts",
+    "src/lab-input.ts",
+    "src/docs.ts"
   ]
 }
