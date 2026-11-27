@@ -67,6 +67,9 @@ export class BabylonDitheringSystem implements IDitheringSystem {
   /** Set of meshes currently being dithered (faded). */
   private readonly _ditheredMeshes: Set<AbstractMesh> = new Set();
 
+  /** Meshes hit by the last raycast; only these keep fading on skipped frames. */
+  private readonly _intersectingMeshes: Set<AbstractMesh> = new Set();
+
   /** Original opacity values for meshes that have been modified. */
   private readonly _originalOpacities: Map<AbstractMesh, number> = new Map();
 
@@ -124,7 +127,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
     }
 
     // Frame throttling: only raycast every N frames.
-    // On skipped frames, just continue fading existing dithered meshes.
+    // On skipped frames, keep fading only the meshes the last raycast found.
     this._frameCounter++;
     const shouldRaycast = this._frameCounter >= BabylonDitheringSystem.RAYCAST_INTERVAL;
     if (shouldRaycast) {
@@ -132,8 +135,9 @@ export class BabylonDitheringSystem implements IDitheringSystem {
     }
 
     if (!shouldRaycast) {
-      // Skipped frame: just continue fading existing dithered meshes toward target
-      for (const mesh of this._ditheredMeshes) {
+      // Skipped frame: keep fading meshes that still block the view. Meshes
+      // that dropped out of the last raycast restore on the next raycast frame.
+      for (const mesh of this._intersectingMeshes) {
         const targetOpacity = dither.ditherMinOpacity;
         const lerpFactor = 1 - Math.exp(-dither.ditherSpeed * deltaTime);
         mesh.visibility = mesh.visibility + (targetOpacity - mesh.visibility) * lerpFactor;
@@ -161,7 +165,9 @@ export class BabylonDitheringSystem implements IDitheringSystem {
 
     // ─── Find intersecting meshes ────────────────────────────────────────
 
-    const currentlyIntersecting = new Set<AbstractMesh>();
+    this._intersectingMeshes.clear();
+    const lerpFactor = 1 - Math.exp(-dither.ditherSpeed * deltaTime);
+    const targetOpacity = dither.ditherMinOpacity;
 
     const picks = this._scene.multiPickWithRay(this._scratchRay, (mesh: AbstractMesh) => {
       return this._isMeshDitherable(mesh, dither.ditherTags);
@@ -169,27 +175,20 @@ export class BabylonDitheringSystem implements IDitheringSystem {
 
     if (picks) {
       for (const pick of picks) {
-        if (pick.hit && pick.pickedMesh) {
-          const mesh = pick.pickedMesh;
-          currentlyIntersecting.add(mesh);
+        if (!pick.hit || !pick.pickedMesh) continue;
+        const mesh = pick.pickedMesh;
+        this._intersectingMeshes.add(mesh);
 
-          // Track original opacity if this is a new dithered mesh.
-          if (!this._originalOpacities.has(mesh)) {
-            this._originalOpacities.set(mesh, mesh.visibility);
-          }
+        // Track original opacity if this is a new dithered mesh.
+        if (!this._originalOpacities.has(mesh)) {
+          this._originalOpacities.set(mesh, mesh.visibility);
+        }
 
-          // Add to dithered set.
-          this._ditheredMeshes.add(mesh);
-
-          // Fade toward minimum opacity.
-          const targetOpacity = dither.ditherMinOpacity;
-          const lerpFactor = 1 - Math.exp(-dither.ditherSpeed * deltaTime);
-          mesh.visibility = mesh.visibility + (targetOpacity - mesh.visibility) * lerpFactor;
-
-          // Clamp to minimum.
-          if (mesh.visibility < targetOpacity) {
-            mesh.visibility = targetOpacity;
-          }
+        // Add to dithered set and fade toward minimum opacity.
+        this._ditheredMeshes.add(mesh);
+        mesh.visibility = mesh.visibility + (targetOpacity - mesh.visibility) * lerpFactor;
+        if (mesh.visibility < targetOpacity) {
+          mesh.visibility = targetOpacity;
         }
       }
     }
@@ -197,7 +196,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
     // ─── Restore meshes that no longer intersect ─────────────────────────
 
     for (const mesh of this._ditheredMeshes) {
-      if (!currentlyIntersecting.has(mesh)) {
+      if (!this._intersectingMeshes.has(mesh)) {
         const originalOpacity = this._originalOpacities.get(mesh) ?? 1.0;
         const lerpFactor = 1 - Math.exp(-dither.ditherSpeed * deltaTime);
         mesh.visibility = mesh.visibility + (originalOpacity - mesh.visibility) * lerpFactor;
@@ -210,6 +209,15 @@ export class BabylonDitheringSystem implements IDitheringSystem {
         }
       }
     }
+  }
+
+  /**
+   * Restore every dithered mesh to its original opacity immediately.
+   * Used when the camera focuses a prop: the focused subject must not be
+   * ghosted just because it sits between the lens and the player.
+   */
+  restore(): void {
+    this._restoreAll();
   }
 
   /**
@@ -233,7 +241,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
    * farther than the threshold, the player mesh is restored to full opacity.
    * Owner dithering is disabled while in first-person mode.
    *
-   * @param cameraPos - Current camera position
+   * @param _cameraPos - Current camera position
    * @param playerMesh - The player's mesh (AbstractMesh)
    * @param distance - Distance between camera and player mesh
    * @param isFirstPerson - Whether the camera is in first-person mode
@@ -310,6 +318,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
       mesh.visibility = originalOpacity;
     }
     this._ditheredMeshes.clear();
+    this._intersectingMeshes.clear();
     this._originalOpacities.clear();
   }
 

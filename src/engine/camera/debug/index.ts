@@ -5,3 +5,5 @@
 
 export { DebugPanelCamera } from './DebugPanelCamera';
 export type { CameraDebugPanel } from './DebugPanelCamera';
+export { DebugPanelStats } from './DebugPanelStats';
+export type { DebugPanelStatsDeps } from './DebugPanelStats';

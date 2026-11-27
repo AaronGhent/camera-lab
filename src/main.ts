@@ -8,7 +8,10 @@ import {
 } from './engine/camera/babylonjs/BabylonSceneQuery';
 import { QueryOcclusionResolver } from './engine/camera/babylonjs/QueryOcclusionResolver';
 import { CameraMode } from './engine/camera/core/types';
+import { DebugPanelStats } from './engine/camera/debug/DebugPanelStats';
 import { createDemoWorld } from './demo-world';
+import { mountDocsDrawer } from './docs';
+import { CharacterController, cameraRelativeDirection } from './engine/player/CharacterController';
 import { LabInputManager } from './lab-input';
 
 type ModeName = 'third' | 'first' | 'iso' | 'cinematic';
@@ -30,10 +33,16 @@ camera.minZ = 0.05;
 camera.fov = (55 * Math.PI) / 180;
 scene.activeCamera = camera;
 
-const world = createDemoWorld(scene);
+const world = await createDemoWorld(scene);
 const input = new LabInputManager(canvas);
-const sceneQuery = new BabylonSceneQuery(scene, { excludedMeshes: [world.playerRoot] });
-const occlusion = new QueryOcclusionResolver(sceneQuery);
+const controller = new CharacterController();
+const playerMeshes = [world.playerRoot, ...world.avatar.meshes];
+const sceneQuery = new BabylonSceneQuery(scene, { excludedMeshes: playerMeshes });
+const occlusionQuery = new BabylonSceneQuery(scene, {
+  excludedMeshes: playerMeshes,
+  pickPredicate: (mesh) => mesh.metadata?.nonDitherable === true,
+});
+const occlusion = new QueryOcclusionResolver(occlusionQuery);
 
 const cameraSystem = new BabylonCameraSystem(
   scene,
@@ -41,16 +50,30 @@ const cameraSystem = new BabylonCameraSystem(
   world.playerRoot,
   input,
   {
-    excludedMeshes: [world.playerRoot],
+    excludedMeshes: playerMeshes,
     getGroundHeight: world.groundHeight,
     sceneQuery,
     occlusionResolver: occlusion,
   },
 );
 
+const statsContainer = document.querySelector<HTMLElement>('#stats');
+const statsPanel = statsContainer
+  ? new DebugPanelStats({
+      scene,
+      container: statsContainer,
+      getFps: () => engine.getFps(),
+      getFrameMs: () => engine.performanceMonitor.averageFrameTime,
+      getPlayerSpeed: () => controller.state.speed,
+      getCameraDistance: () => cameraSystem.getDebugState().distance,
+    })
+  : null;
+
+const docs = mountDocsDrawer();
+
 let autoRotate = false;
+let dialogueActive = false;
 let lastUrlWrite = 0;
-let smoothedFps = 60;
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
@@ -112,8 +135,83 @@ function shake(): void {
   });
 }
 
+function dialoguePose(): {
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+  fovDeg: number;
+} {
+  const player = controller.state;
+  const npc = world.npc.root.position;
+  const dx = npc.x - player.x;
+  const dz = npc.z - player.z;
+  const length = Math.hypot(dx, dz) || 1;
+  const forwardX = dx / length;
+  const forwardZ = dz / length;
+  const rightX = forwardZ;
+  const rightZ = -forwardX;
+  const shoulder = 2;
+  const back = 3.6;
+
+  return {
+    position: {
+      x: player.x - forwardX * back + rightX * shoulder,
+      y: player.y + 3.4,
+      z: player.z - forwardZ * back + rightZ * shoulder,
+    },
+    target: {
+      x: npc.x - forwardX * 0.1,
+      y: npc.y + world.npc.focusHeight,
+      z: npc.z - forwardZ * 0.1,
+    },
+    fovDeg: 48,
+  };
+}
+
+function stageDialogue(): void {
+  const npc = world.npc.root.position;
+  const player = controller.state;
+  const dx = player.x - npc.x;
+  const dz = player.z - npc.z;
+  const distance = Math.hypot(dx, dz);
+  const directionX = distance > 0.001 ? dx / distance : Math.sin(player.heading);
+  const directionZ = distance > 0.001 ? dz / distance : Math.cos(player.heading);
+  const separation = 4.2;
+  const stagedX = npc.x + directionX * separation;
+  const stagedZ = npc.z + directionZ * separation;
+
+  player.x = stagedX;
+  player.z = stagedZ;
+  player.velocityX = 0;
+  player.velocityZ = 0;
+  player.speed = 0;
+  player.heading = Math.atan2(npc.x - stagedX, npc.z - stagedZ);
+  player.y = world.playerGroundHeight(stagedX, stagedZ, player.y);
+
+  world.playerRoot.position.set(stagedX, player.y, stagedZ);
+  world.playerRoot.rotation.y = player.heading;
+  world.npc.root.rotation.y = Math.atan2(stagedX - npc.x, stagedZ - npc.z);
+}
+
+function startDialogue(): void {
+  if (dialogueActive) return;
+  dialogueActive = true;
+  cameraSystem.setTightSpace(false);
+  stageDialogue();
+  cameraSystem.setDialogueShot(dialoguePose(), 0.55, { hidePlayer: false });
+}
+
+function endDialogue(): void {
+  if (!dialogueActive) return;
+  dialogueActive = false;
+  cameraSystem.setDialogueShot(null, 0.45);
+}
+
 function reset(): void {
-  world.playerRoot.position.set(0, 0, 0);
+  endDialogue();
+  cameraSystem.setTightSpace(false);
+  controller.reset(0, 0, 0);
+  controller.state.y = world.playerGroundHeight(0, 0, 0);
+  world.playerRoot.position.set(0, controller.state.y, 0);
   world.playerRoot.rotation.y = 0;
   cameraSystem.releaseLock();
   cameraSystem.setRotation(0, 12, reducedMotion ? 0 : 0.35);
@@ -122,40 +220,62 @@ function reset(): void {
 }
 
 function updatePlayer(dt: number): void {
-  const state = input.state;
   const az = (cameraSystem.getDebugState().azimuthDeg * Math.PI) / 180;
+  const move = dialogueActive
+    ? { x: 0, z: 0 }
+    : cameraRelativeDirection(az, input.state);
 
-  let moveX = 0;
-  let moveZ = 0;
-  if (state.forward) {
-    moveX -= Math.sin(az);
-    moveZ -= Math.cos(az);
-  }
-  if (state.back) {
-    moveX += Math.sin(az);
-    moveZ += Math.cos(az);
-  }
-  if (state.right) {
-    moveX -= Math.cos(az);
-    moveZ += Math.sin(az);
-  }
-  if (state.left) {
-    moveX += Math.cos(az);
-    moveZ -= Math.sin(az);
+  const player = controller.update(
+    dt,
+    {
+      move,
+      sprint: !dialogueActive && input.state.sprint,
+      jump: !dialogueActive && input.state.jump,
+      crouch: !dialogueActive && input.state.crouch,
+    },
+    world.playerGroundHeight,
+    world.resolveCollisions,
+    world.ceilingHeight,
+  );
+
+  cameraSystem.setCrouchAmount(player.crouchAmount);
+  world.playerRoot.position.set(player.x, player.y, player.z);
+  world.playerRoot.rotation.y = player.heading;
+
+  const pose = {
+    speed: player.speed,
+    walkSpeed: controller.config.walkSpeed,
+    runSpeed: controller.config.runSpeed,
+    grounded: player.grounded,
+    crouch: player.crouchAmount,
+  };
+  world.avatar.update(pose);
+}
+
+function updateNpc(): void {
+  world.npc.update({
+    speed: 0,
+    walkSpeed: controller.config.walkSpeed,
+    runSpeed: controller.config.runSpeed,
+    grounded: true,
+    crouch: 0,
+  });
+}
+
+function updateContextualCameras(): void {
+  if (dialogueActive) {
+    cameraSystem.setTightSpace(false);
+    world.npc.root.rotation.y = Math.atan2(
+      controller.state.x - world.npc.root.position.x,
+      controller.state.z - world.npc.root.position.z,
+    );
+    cameraSystem.setDialogueShot(dialoguePose(), 0.55, { hidePlayer: false });
+    return;
   }
 
-  const length = Math.hypot(moveX, moveZ);
-  if (length > 0) {
-    moveX /= length;
-    moveZ /= length;
-    const speed = state.sprint ? 9 : 4.5;
-    world.playerRoot.position.x += moveX * speed * dt;
-    world.playerRoot.position.z += moveZ * speed * dt;
-    world.playerRoot.rotation.y = Math.atan2(moveX, moveZ);
-  }
-
-  world.playerRoot.position.x = clamp(world.playerRoot.position.x, -34, 34);
-  world.playerRoot.position.z = clamp(world.playerRoot.position.z, -34, 34);
+  const state = cameraSystem.getDebugState();
+  const inSqueeze = world.isInTightSpace(controller.state.x, controller.state.z);
+  cameraSystem.setTightSpace(inSqueeze && state.mode === CameraMode.ThirdPerson);
 }
 
 function updateUrl(force = false): void {
@@ -185,7 +305,10 @@ function applyUrl(): void {
   const px = Number(params.get('px'));
   const pz = Number(params.get('pz'));
   if (params.has('px') && params.has('pz') && Number.isFinite(px) && Number.isFinite(pz)) {
-    world.playerRoot.position.set(clamp(px, -34, 34), 0, clamp(pz, -34, 34));
+    controller.reset(clamp(px, -34, 34), clamp(pz, -34, 34));
+    controller.state.y = world.playerGroundHeight(controller.state.x, controller.state.z, 0);
+    world.playerRoot.position.set(controller.state.x, controller.state.y, controller.state.z);
+    world.playerRoot.rotation.y = controller.state.heading;
   }
 
   const az = Number(params.get('az'));
@@ -209,7 +332,10 @@ const shakeButton = document.querySelector<HTMLButtonElement>('#shake');
 const resetButton = document.querySelector<HTMLButtonElement>('#reset');
 const autoRotateInput = document.querySelector<HTMLInputElement>('#auto-rotate');
 const aimInput = document.querySelector<HTMLInputElement>('#aim');
+const crouchInput = document.querySelector<HTMLInputElement>('#crouch');
 const statusOutput = document.querySelector<HTMLOutputElement>('#status');
+const talkButton = document.querySelector<HTMLButtonElement>('#talk');
+const endTalkButton = document.querySelector<HTMLButtonElement>('#end-talk');
 
 for (const button of modeButtons) {
   button.addEventListener('click', () => setMode(button.dataset.mode as ModeName));
@@ -225,6 +351,8 @@ focusButton?.addEventListener('click', focusNearest);
 releaseFocusButton?.addEventListener('click', releaseFocus);
 shakeButton?.addEventListener('click', shake);
 resetButton?.addEventListener('click', reset);
+talkButton?.addEventListener('click', startDialogue);
+endTalkButton?.addEventListener('click', endDialogue);
 
 if (autoRotateInput) {
   autoRotateInput.checked = false;
@@ -235,6 +363,7 @@ if (autoRotateInput) {
 }
 
 aimInput?.addEventListener('change', () => input.setAiming(aimInput.checked));
+crouchInput?.addEventListener('change', () => input.setCrouching(crouchInput.checked));
 
 scene.onPointerObservable.add((info) => {
   if (info.type !== PointerEventTypes.POINTERDOUBLETAP) return;
@@ -244,9 +373,8 @@ scene.onPointerObservable.add((info) => {
   updateUrl(true);
 });
 
-function updateHud(dt: number): void {
+function updateHud(): void {
   const state = cameraSystem.getDebugState();
-  if (dt > 0) smoothedFps += (1 / dt - smoothedFps) * 0.08;
 
   for (const button of modeButtons) {
     const mode = button.dataset.mode;
@@ -263,11 +391,32 @@ function updateHud(dt: number): void {
   }
 
   if (focusButton) focusButton.setAttribute('aria-pressed', String(state.focusTargetId !== null));
+
+  const npc = world.npc.root.position;
+  const nearNpc =
+    Math.hypot(controller.state.x - npc.x, controller.state.z - npc.z) <= 5;
+  if (talkButton) {
+    talkButton.hidden = dialogueActive;
+    talkButton.disabled = !nearNpc;
+  }
+  if (endTalkButton) endTalkButton.hidden = !dialogueActive;
+  if (crouchInput) {
+    crouchInput.checked = input.state.crouch || controller.state.crouchAmount > 0.5;
+  }
+
   if (statusOutput) {
+    const modeLabel = state.dialogue
+      ? 'conversation'
+      : state.tightSpace
+        ? 'squeeze'
+        : state.mode;
+    const crouchLabel = controller.state.crouchAmount > 0.5 ? ' · crouched' : '';
+    const rawFps = engine.getFps();
+    const fps = Number.isFinite(rawFps) ? rawFps : 0;
     statusOutput.textContent =
-      `${state.mode} · ${state.cycleStep} · az ${state.azimuthDeg.toFixed(0)}° · ` +
+      `${modeLabel}${crouchLabel} · ${state.cycleStep} · az ${state.azimuthDeg.toFixed(0)}° · ` +
       `el ${state.elevationDeg.toFixed(0)}° · d ${state.distance.toFixed(1)} · ` +
-      `fov ${state.fovDeg.toFixed(0)}° · ${smoothedFps.toFixed(0)} fps`;
+      `fov ${state.fovDeg.toFixed(0)}° · ${fps.toFixed(0)} fps`;
   }
 }
 
@@ -277,16 +426,31 @@ scene.onBeforeRenderObservable.add(() => {
     input.addYaw(dt * 18);
   }
   updatePlayer(dt);
+  updateNpc();
+  updateContextualCameras();
   cameraSystem.update(dt);
-  updateHud(dt);
+  updateHud();
   updateUrl();
 });
+
+scene.onAfterRenderObservable.add(() => statsPanel?.update());
 
 window.addEventListener('resize', () => engine.resize());
 
 interface CameraLabApi {
   isReady: true;
   getState(): ReturnType<BabylonCameraSystem['getDebugState']>;
+  getPlayer(): {
+    x: number;
+    y: number;
+    z: number;
+    speed: number;
+    heading: number;
+    grounded: boolean;
+    crouch: number;
+    height: number;
+  };
+  getGroundHeight(x: number, z: number): number;
   setMode(mode: ModeName): void;
   setPreset(preset: PresetName): void;
   focusNearest(): void;
@@ -294,6 +458,8 @@ interface CameraLabApi {
   shake(): void;
   reset(): void;
   setAutoRotate(enabled: boolean): void;
+  openDocs(topicId?: string): void;
+  closeDocs(): void;
 }
 
 declare global {
@@ -305,6 +471,20 @@ declare global {
 window.__cameraLab = {
   isReady: true,
   getState: () => cameraSystem.getDebugState(),
+  getPlayer: () => {
+    const player = controller.state;
+    return {
+      x: player.x,
+      y: player.y,
+      z: player.z,
+      speed: player.speed,
+      heading: player.heading,
+      grounded: player.grounded,
+      crouch: player.crouchAmount,
+      height: player.height,
+    };
+  },
+  getGroundHeight: (x, z) => world.groundHeight(x, z),
   setMode,
   setPreset,
   focusNearest,
@@ -315,6 +495,8 @@ window.__cameraLab = {
     autoRotate = enabled && !reducedMotion;
     if (autoRotateInput) autoRotateInput.checked = autoRotate;
   },
+  openDocs: (topicId?: string) => docs.open(topicId),
+  closeDocs: () => docs.close(),
 };
 
 applyUrl();

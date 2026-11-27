@@ -9,6 +9,11 @@ const isEditable = (target: EventTarget | null): boolean => {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 };
 
+const isSpaceActivatedControl = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(target.closest('button, a, [role="button"]'));
+};
+
 export class LabInputManager implements InputManager, ICameraInputManager {
   readonly state: InputState = {
     forward: false,
@@ -16,6 +21,8 @@ export class LabInputManager implements InputManager, ICameraInputManager {
     left: false,
     right: false,
     sprint: false,
+    jump: false,
+    crouch: false,
     lookX: 0,
     lookY: 0,
   };
@@ -59,6 +66,10 @@ export class LabInputManager implements InputManager, ICameraInputManager {
 
   setAiming(aiming: boolean): void {
     this._aiming = aiming;
+  }
+
+  setCrouching(active: boolean): void {
+    this.state.crouch = active;
   }
 
   addYaw(degrees: number): void {
@@ -106,11 +117,13 @@ export class LabInputManager implements InputManager, ICameraInputManager {
 
   private _onKeyDown = (event: KeyboardEvent): void => {
     if (isEditable(event.target)) return;
+    if (event.code === 'Space' && isSpaceActivatedControl(event.target)) return;
     if (this._applyKey(event.code, true)) event.preventDefault();
   };
 
   private _onKeyUp = (event: KeyboardEvent): void => {
     if (isEditable(event.target)) return;
+    if (event.code === 'Space' && isSpaceActivatedControl(event.target)) return;
     if (this._applyKey(event.code, false)) event.preventDefault();
   };
 
@@ -121,6 +134,8 @@ export class LabInputManager implements InputManager, ICameraInputManager {
     this.state.left = false;
     this.state.right = false;
     this.state.sprint = false;
+    this.state.jump = false;
+    this.state.crouch = false;
   };
 
   private _applyKey(code: string, pressed: boolean): boolean {
@@ -144,6 +159,12 @@ export class LabInputManager implements InputManager, ICameraInputManager {
       case 'ShiftLeft':
       case 'ShiftRight':
         this.state.sprint = pressed;
+        return true;
+      case 'Space':
+        this.state.jump = pressed;
+        return true;
+      case 'KeyC':
+        this.state.crouch = pressed;
         return true;
       default:
         return false;

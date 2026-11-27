@@ -209,6 +209,38 @@ describe('BabylonDitheringSystem Property Tests', () => {
       );
     });
   });
+
+  describe('Mesh restore', () => {
+    it('restores a faded mesh to full visibility once it stops intersecting', () => {
+      const mesh = makeMesh('occluder');
+      let intersect = true;
+      const scene = {
+        multiPickWithRay: vi.fn().mockImplementation((_ray, predicate) => {
+          return intersect && predicate(mesh) ? [{ hit: true, pickedMesh: mesh }] : [];
+        }),
+      } as unknown as Scene;
+      const system = new BabylonDitheringSystem(scene);
+      const profile = makeProfile({
+        enableDithering: true,
+        ditherMinOpacity: 0.2,
+        ditherSpeed: 10,
+      });
+      const cameraPos = new Vector3(0, 0, -10);
+      const target = new Vector3(0, 0, 0);
+
+      for (let frame = 0; frame < 12; frame += 1) {
+        system.update(cameraPos, target, profile, 0.05);
+      }
+      expect(mesh.visibility).toBeLessThan(0.5);
+
+      intersect = false;
+      for (let frame = 0; frame < 40; frame += 1) {
+        system.update(cameraPos, target, profile, 0.05);
+      }
+      expect(mesh.visibility).toBeCloseTo(1.0);
+      expect(system.ditheredMeshes.has(mesh)).toBe(false);
+    });
+  });
 });
 
 

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Camera Lab API",
+  "entryPoints": [
+    "src/index.ts",
+    "src/engine/camera/babylonjs/index.ts",
+    "src/engine/camera/three/index.ts",
+    "src/engine/camera/playcanvas/index.ts",
+    "src/engine/player/index.ts"
+  ],
+  "out": "docs/public/api",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "hideGenerator": true,
+  "githubPages": false,
+  "cleanOutputDir": true
+}

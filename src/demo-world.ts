@@ -9,11 +9,59 @@ import {
   StandardMaterial,
   Vector3,
 } from '@babylonjs/core';
+import { CatModel, CatModelAsset } from './engine/player/babylonjs/CatModel';
+import { DEFAULT_CHARACTER_CONFIG } from './engine/player/CharacterController';
+import {
+  DEMO_ARCH,
+  DEMO_LAYOUT,
+  ceilingHeightAt,
+  groundHeightAt,
+  isInTightSpace,
+  playerGroundHeightAt,
+  resolveDemoCollisions,
+  type PlanarPoint,
+} from './demo-collision';
 
 export interface DemoWorld {
   playerRoot: Mesh;
+  avatar: CatModel;
+  npc: CatModel;
   focusTargets: Mesh[];
   groundHeight: (x: number, z: number) => number;
+  playerGroundHeight: (x: number, z: number, currentY: number) => number;
+  resolveCollisions: (
+    x: number,
+    z: number,
+    currentY: number,
+    height: number,
+    heading: number,
+    grounded: boolean,
+  ) => PlanarPoint;
+  isInTightSpace: (x: number, z: number) => boolean;
+  ceilingHeight: (x: number, z: number) => number;
+}
+
+const CAT_BODY_RADIUS = 0.55;
+const CAT_HEAD_OFFSET = 1.25;
+const CAT_HEAD_RADIUS = 0.5;
+const CAT_HEAD_HEIGHT = 1.0;
+
+function pushCircle(
+  x: number,
+  z: number,
+  centerX: number,
+  centerZ: number,
+  minimumDistance: number,
+): PlanarPoint {
+  const dx = x - centerX;
+  const dz = z - centerZ;
+  const distance = Math.hypot(dx, dz);
+  if (distance >= minimumDistance) return { x, z };
+  if (distance < 0.0001) return { x: centerX + minimumDistance, z: centerZ };
+  return {
+    x: centerX + (dx / distance) * minimumDistance,
+    z: centerZ + (dz / distance) * minimumDistance,
+  };
 }
 
 function material(
@@ -41,96 +89,102 @@ function createGrid(scene: Scene, halfSize: number, step: number): void {
   grid.alwaysSelectAsActiveMesh = true;
 }
 
-function createConstruct(scene: Scene): Mesh {
-  const root = MeshBuilder.CreateBox('playerRoot', { width: 0.1, height: 0.1, depth: 0.1 }, scene);
-  root.isVisible = false;
-  root.isPickable = false;
+function buildLowArch(scene: Scene, material: StandardMaterial, z: number = DEMO_ARCH.z): Mesh {
+  const parts: Mesh[] = [];
+  const segmentWidth = ((Math.PI * DEMO_ARCH.radius) / DEMO_ARCH.segments) * 1.08;
 
-  const bodyMat = material(scene, 'construct-body', new Color3(0.26, 0.3, 0.32));
-  const accentMat = material(
-    scene,
-    'construct-accent',
-    new Color3(0.08, 0.2, 0.16),
-    new Color3(0.26, 0.93, 0.67),
-  );
-  const visorMat = material(
-    scene,
-    'construct-visor',
-    new Color3(0.04, 0.08, 0.08),
-    new Color3(0.26, 0.93, 0.67),
-  );
-
-  const torso = MeshBuilder.CreateCapsule(
-    'construct-torso',
-    { radius: 0.42, height: 1.0, tessellation: 20 },
-    scene,
-  );
-  torso.position.y = 1.95;
-  torso.material = bodyMat;
-  torso.parent = root;
-
-  const head = MeshBuilder.CreateSphere('construct-head', { diameter: 0.78, segments: 20 }, scene);
-  head.position.y = 3.16;
-  head.material = bodyMat;
-  head.parent = root;
-
-  const visor = MeshBuilder.CreateBox(
-    'construct-visor',
-    { width: 0.42, height: 0.12, depth: 0.08 },
-    scene,
-  );
-  visor.position.set(0, 3.2, 0.36);
-  visor.material = visorMat;
-  visor.parent = root;
-
-  const ring = MeshBuilder.CreateTorus(
-    'construct-ring',
-    { diameter: 1.05, thickness: 0.07, tessellation: 32 },
-    scene,
-  );
-  ring.position.y = 2.45;
-  ring.rotation.x = Math.PI / 2;
-  ring.material = accentMat;
-  ring.parent = root;
-
-  const hips = MeshBuilder.CreateBox(
-    'construct-hips',
-    { width: 0.62, height: 0.32, depth: 0.42 },
-    scene,
-  );
-  hips.position.y = 0.98;
-  hips.material = bodyMat;
-  hips.parent = root;
-
-  for (const side of [-1, 1]) {
-    const leg = MeshBuilder.CreateCapsule(
-      `construct-leg-${side}`,
-      { radius: 0.15, height: 0.62, tessellation: 12 },
+  for (let index = 0; index < DEMO_ARCH.segments; index += 1) {
+    const angle = Math.PI - ((index + 0.5) / DEMO_ARCH.segments) * Math.PI;
+    const segment = MeshBuilder.CreateBox(
+      `low-arch-segment-${index}`,
+      {
+        width: segmentWidth,
+        height: DEMO_ARCH.thickness,
+        depth: DEMO_ARCH.depth,
+      },
       scene,
     );
-    leg.position.set(0.2 * side, 0.52, 0);
-    leg.material = bodyMat;
-    leg.parent = root;
-
-    const arm = MeshBuilder.CreateCapsule(
-      `construct-arm-${side}`,
-      { radius: 0.12, height: 0.66, tessellation: 12 },
-      scene,
+    segment.position.set(
+      Math.cos(angle) * DEMO_ARCH.radius,
+      DEMO_ARCH.springY + Math.sin(angle) * DEMO_ARCH.radius,
+      z,
     );
-    arm.position.set(0.6 * side, 1.92, 0);
-    arm.rotation.z = 0.08 * side;
-    arm.material = bodyMat;
-    arm.parent = root;
+    segment.rotation.z = angle + Math.PI / 2;
+    segment.material = material;
+    parts.push(segment);
   }
 
-  return root;
+  for (const side of [-1, 1]) {
+    const leg = MeshBuilder.CreateBox(
+      `low-arch-leg-${side}`,
+      {
+        width: DEMO_ARCH.thickness,
+        height: DEMO_ARCH.springY,
+        depth: DEMO_ARCH.depth,
+      },
+      scene,
+    );
+    leg.position.set(side * DEMO_ARCH.radius, DEMO_ARCH.springY / 2, z);
+    leg.material = material;
+    parts.push(leg);
+  }
+
+  const arch = Mesh.MergeMeshes(parts, true, true);
+  if (!arch) throw new Error('Failed to build the low arch');
+  arch.name = 'low-arch';
+  arch.material = material;
+  arch.receiveShadows = true;
+  arch.metadata = { nonDitherable: true };
+  return arch;
 }
 
-export function createDemoWorld(scene: Scene): DemoWorld {
+function buildTunnel(scene: Scene, material: StandardMaterial, casters: Mesh[]): void {
+  const { radius, springY, thickness, depth, length, z } = DEMO_ARCH;
+  const half = length / 2;
+
+  for (const side of [-1, 1]) {
+    const wall = MeshBuilder.CreateBox(
+      `tunnel-wall-${side}`,
+      { width: thickness, height: springY, depth: length },
+      scene,
+    );
+    wall.position.set(side * radius, springY / 2, z);
+    wall.material = material;
+    wall.receiveShadows = true;
+    wall.metadata = { nonDitherable: true };
+    casters.push(wall);
+  }
+
+  const roof = MeshBuilder.CreateCylinder(
+    'tunnel-roof',
+    {
+      height: length,
+      diameter: radius * 2,
+      tessellation: 32,
+      arc: 0.5,
+      cap: Mesh.NO_CAP,
+      sideOrientation: Mesh.DOUBLESIDE,
+    },
+    scene,
+  );
+  roof.rotation.x = -Math.PI / 2;
+  roof.position.set(0, springY, z);
+  roof.material = material;
+  roof.receiveShadows = true;
+  roof.metadata = { nonDitherable: true };
+  casters.push(roof);
+
+  const bandOffset = half - depth / 2;
+  casters.push(buildLowArch(scene, material, z - bandOffset));
+  casters.push(buildLowArch(scene, material, z + bandOffset));
+}
+
+export async function createDemoWorld(scene: Scene): Promise<DemoWorld> {
   const groundMat = material(scene, 'ground-mat', new Color3(0.09, 0.105, 0.11));
   const ground = MeshBuilder.CreateGround('ground', { width: 80, height: 80 }, scene);
   ground.material = groundMat;
   ground.receiveShadows = true;
+  ground.metadata = { nonDitherable: true };
   createGrid(scene, 40, 2);
 
   const propMat = material(scene, 'prop-mat', new Color3(0.22, 0.26, 0.27));
@@ -143,31 +197,29 @@ export function createDemoWorld(scene: Scene): DemoWorld {
 
   const dais = MeshBuilder.CreateCylinder(
     'dais',
-    { diameter: 9, height: 0.4, tessellation: 48 },
+    {
+      diameter: DEMO_LAYOUT.dais.radius * 2,
+      height: DEMO_LAYOUT.dais.height,
+      tessellation: 48,
+    },
     scene,
   );
-  dais.position.y = 0.2;
+  dais.position.y = DEMO_LAYOUT.dais.height / 2;
   dais.material = propMat;
   dais.receiveShadows = true;
-
-  const pillars = [
-    { x: -5.6, z: -10.5, h: 6.5, w: 1.1 },
-    { x: 5.6, z: -10.5, h: 6.5, w: 1.1 },
-    { x: -11, z: 3, h: 4.5, w: 1.4 },
-    { x: 11.5, z: 5.5, h: 7.5, w: 1.2 },
-    { x: 9, z: -3, h: 3.2, w: 1.6 },
-  ];
+  dais.metadata = { nonDitherable: true };
 
   const casters: Mesh[] = [dais];
-  for (const [index, p] of pillars.entries()) {
+  for (const [index, p] of DEMO_LAYOUT.pillars.entries()) {
     const pillar = MeshBuilder.CreateBox(
       `pillar-${index}`,
-      { width: p.w, height: p.h, depth: p.w },
+      { width: p.width, height: p.height, depth: p.width },
       scene,
     );
-    pillar.position.set(p.x, p.h / 2, p.z);
+    pillar.position.set(p.x, p.height / 2, p.z);
     pillar.material = propMat;
     pillar.receiveShadows = true;
+    pillar.metadata = { nonDitherable: true };
     casters.push(pillar);
   }
 
@@ -178,24 +230,35 @@ export function createDemoWorld(scene: Scene): DemoWorld {
   );
   lintel.position.set(0, 7, -10.5);
   lintel.material = propMat;
+  lintel.metadata = { nonDitherable: true };
   casters.push(lintel);
 
+  const wallSpec = DEMO_LAYOUT.backWall;
   const backWall = MeshBuilder.CreateBox(
     'back-wall',
-    { width: 34, height: 9, depth: 1 },
+    { width: wallSpec.width, height: wallSpec.height, depth: wallSpec.depth },
     scene,
   );
-  backWall.position.set(0, 4.5, 16);
+  backWall.position.set(wallSpec.x, wallSpec.height / 2, wallSpec.z);
   backWall.material = propMat;
   backWall.receiveShadows = true;
+  backWall.metadata = { nonDitherable: true };
   casters.push(backWall);
 
-  const ramp = MeshBuilder.CreateBox('ramp', { width: 4, height: 0.6, depth: 8 }, scene);
-  ramp.position.set(-9.5, 1.1, -2);
-  ramp.rotation.z = -0.32;
+  const rampSpec = DEMO_LAYOUT.ramp;
+  const ramp = MeshBuilder.CreateBox(
+    'ramp',
+    { width: rampSpec.width, height: rampSpec.height, depth: rampSpec.depth },
+    scene,
+  );
+  ramp.position.set(rampSpec.x, rampSpec.centerY, rampSpec.z);
+  ramp.rotation.z = rampSpec.rotationZ;
   ramp.material = propMat;
   ramp.receiveShadows = true;
+  ramp.metadata = { nonDitherable: true };
   casters.push(ramp);
+
+  buildTunnel(scene, propMat, casters);
 
   const focusTargets: Mesh[] = [];
   const focusSpecs = [
@@ -235,11 +298,95 @@ export function createDemoWorld(scene: Scene): DemoWorld {
   scene.fogDensity = 0.009;
   scene.fogColor = new Color3(0.043, 0.051, 0.059);
 
-  const playerRoot = createConstruct(scene);
+  const catAsset = await CatModelAsset.load(scene);
+  const catHeight = DEFAULT_CHARACTER_CONFIG.standHeight;
+
+  const avatar = catAsset.create('cat-avatar', new Vector3(0, 0, 0), 0, catHeight);
+  for (const mesh of avatar.meshes) shadows.addShadowCaster(mesh);
+
+  const npcSpec = DEMO_LAYOUT.npc;
+  const npc = catAsset.create(
+    'cat-npc',
+    new Vector3(npcSpec.x, npcSpec.y, npcSpec.z),
+    Math.atan2(-npcSpec.x, -npcSpec.z),
+    catHeight,
+  );
+  for (const mesh of npc.meshes) shadows.addShadowCaster(mesh);
 
   return {
-    playerRoot,
+    playerRoot: avatar.root,
+    avatar,
+    npc,
     focusTargets,
-    groundHeight: () => 0,
+    groundHeight: (x, z) => groundHeightAt(x, z),
+    playerGroundHeight: (x, z, currentY) => playerGroundHeightAt(x, z, currentY),
+    resolveCollisions: (x, z, currentY, height, heading, grounded) => {
+      const npcHeading = npc.root.rotation.y;
+      const npcHeadX = npc.root.position.x + Math.sin(npcHeading) * CAT_HEAD_OFFSET;
+      const npcHeadZ = npc.root.position.z + Math.cos(npcHeading) * CAT_HEAD_OFFSET;
+      let px = x;
+      let pz = z;
+
+      for (let pass = 0; pass < 2; pass += 1) {
+        const body = resolveDemoCollisions(
+          px,
+          pz,
+          currentY,
+          height,
+          DEMO_LAYOUT,
+          CAT_BODY_RADIUS,
+        );
+        px = body.x;
+        pz = body.z;
+
+        if (grounded) {
+          const headX = px + Math.sin(heading) * CAT_HEAD_OFFSET;
+          const headZ = pz + Math.cos(heading) * CAT_HEAD_OFFSET;
+          const head = resolveDemoCollisions(
+            headX,
+            headZ,
+            currentY + CAT_HEAD_HEIGHT,
+            height,
+            DEMO_LAYOUT,
+            CAT_HEAD_RADIUS,
+          );
+          px += head.x - headX;
+          pz += head.z - headZ;
+
+          const bodyVsNpcHead = pushCircle(
+            px,
+            pz,
+            npcHeadX,
+            npcHeadZ,
+            CAT_BODY_RADIUS + CAT_HEAD_RADIUS,
+          );
+          px = bodyVsNpcHead.x;
+          pz = bodyVsNpcHead.z;
+
+          const movedHeadX = px + Math.sin(heading) * CAT_HEAD_OFFSET;
+          const movedHeadZ = pz + Math.cos(heading) * CAT_HEAD_OFFSET;
+          const headVsNpcHead = pushCircle(
+            movedHeadX,
+            movedHeadZ,
+            npcHeadX,
+            npcHeadZ,
+            CAT_HEAD_RADIUS * 2,
+          );
+          px += headVsNpcHead.x - movedHeadX;
+          pz += headVsNpcHead.z - movedHeadZ;
+        }
+      }
+
+      return resolveDemoCollisions(
+        px,
+        pz,
+        currentY,
+        height,
+        DEMO_LAYOUT,
+        CAT_BODY_RADIUS,
+      );
+    },
+    isInTightSpace: (x, z) => isInTightSpace(x, z),
+    ceilingHeight: (x, z) => ceilingHeightAt(x, z),
   };
 }

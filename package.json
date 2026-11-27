@@ -1,9 +1,10 @@
 {
-  "name": "babylon-camera-lab",
-  "version": "0.1.0",
-  "description": "A composable Babylon.js camera system: third-person, first-person, isometric, cinematic, focus, framing, occlusion and transitions.",
+  "name": "camera-lab",
+  "version": "0.2.0",
+  "description": "A composable camera system with an engine-agnostic core and Babylon.js, three.js and PlayCanvas adapters.",
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./lib/index.js",
   "module": "./lib/index.js",
   "types": "./lib/index.d.ts",
@@ -12,7 +13,27 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/index.js"
     },
-    "./package.json": "./package.json"
+    "./core": {
+      "types": "./lib/engine/camera/core/index.d.ts",
+      "import": "./lib/core.js"
+    },
+    "./babylon": {
+      "types": "./lib/engine/camera/babylonjs/index.d.ts",
+      "import": "./lib/babylon.js"
+    },
+    "./three": {
+      "types": "./lib/engine/camera/three/index.d.ts",
+      "import": "./lib/three.js"
+    },
+    "./playcanvas": {
+      "types": "./lib/engine/camera/playcanvas/index.d.ts",
+      "import": "./lib/playcanvas.js"
+    },
+    "./package.json": "./package.json",
+    "./player": {
+      "types": "./lib/engine/player/index.d.ts",
+      "import": "./lib/player.js"
+    }
   },
   "files": [
     "lib",
@@ -26,38 +47,67 @@
     "dev": "vite",
     "build": "pnpm typecheck && pnpm build:demo",
     "build:demo": "vite build",
-    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/fix-declaration-imports.mjs",
     "build:all": "pnpm build && pnpm build:lib",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest --run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "prepublishOnly": "pnpm build:lib"
+    "test:e2e:chromium": "playwright test --project=chromium",
+    "test:e2e:chrome": "playwright test --project=chrome",
+    "test:e2e:firefox": "playwright test --project=firefox",
+    "test:e2e:opera": "playwright test --project=opera",
+    "prepublishOnly": "pnpm build:lib",
+    "docs:api": "pnpm dlx --package=typedoc@0.28.20 --package=typescript@5.6.3 typedoc --options typedoc.json",
+    "docs:dev": "pnpm docs:api && vitepress dev docs",
+    "docs:build": "pnpm docs:api && vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "keywords": [
-    "babylonjs",
-    "babylon",
     "camera",
     "camera-system",
     "third-person",
     "first-person",
     "isometric",
-    "3d",
-    "typescript",
-    "vitest"
+    "cinematic",
+    "babylonjs",
+    "babylon",
+    "threejs",
+    "three",
+    "playcanvas",
+    "typescript"
   ],
   "peerDependencies": {
-    "@babylonjs/core": "^9.0.0"
+    "@babylonjs/core": "^9.0.0",
+    "playcanvas": ">=2.0.0",
+    "three": ">=0.180.0"
   },
   "devDependencies": {
     "@babylonjs/core": "^9.37.1",
     "@babylonjs/gui": "^9.37.1",
+    "@babylonjs/loaders": "9.37.1",
     "@playwright/test": "^1.65.1",
+    "@types/three": "^0.187.0",
     "fast-check": "^4.10.2",
+    "playcanvas": "^2.24.3",
+    "three": "^0.187.0",
     "tweakpane": "^4.0.5",
+    "typedoc": "^0.28.20",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
+    "vitepress": "^1.6.4",
     "vitest": "^5.0.5"
+  },
+  "peerDependenciesMeta": {
+    "@babylonjs/core": {
+      "optional": true
+    },
+    "three": {
+      "optional": true
+    },
+    "playcanvas": {
+      "optional": true
+    }
   }
 }

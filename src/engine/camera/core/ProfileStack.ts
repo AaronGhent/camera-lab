@@ -77,6 +77,11 @@ export class ProfileStack implements IProfileStack {
     return this._topName;
   }
 
+  /** Whether a profile blend is currently in progress. */
+  get isTransitioning(): boolean {
+    return this._transitionEngine.isActive;
+  }
+
   /**
    * Register a named profile in the registry.
    * Profiles must be registered before they can be pushed onto the stack.

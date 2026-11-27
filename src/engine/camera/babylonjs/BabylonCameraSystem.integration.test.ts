@@ -405,7 +405,24 @@ describe('BabylonCameraSystem — free orbit camera', () => {
     expect(camera.fov).toBeCloseTo(fovFar, 3);
   });
 
-  it('first person looks the same way third person was looking, at eye height', () => {
+  it('pulls into the tight-space profile and releases it', () => {
+    const { system, run } = createDriven();
+    run(30);
+    const normalDistance = system.getDebugState().distance;
+
+    system.setTightSpace(true);
+    run(60);
+    expect(system.getDebugState().tightSpace).toBe(true);
+    expect(system.profileStack.activeProfile.name).toBe('tight-space');
+    expect(system.getDebugState().distance).toBeLessThan(4);
+
+    system.setTightSpace(false);
+    run(60);
+    expect(system.getDebugState().tightSpace).toBe(false);
+    expect(system.getDebugState().distance).toBeGreaterThan(normalDistance - 1);
+  });
+
+  it('first person starts at eye height looking where the player faces', () => {
     const { input, system, camera, playerMesh, lastTarget, run } = createDriven();
     input.dx = 40; // orbit to an arbitrary heading
     run(1);
@@ -421,7 +438,9 @@ describe('BabylonCameraSystem — free orbit camera', () => {
     fpDir.y = 0;
     fpDir.normalize();
 
-    expect(Vector3.Dot(tpDir, fpDir)).toBeGreaterThan(0.99);
+    const playerForward = new Vector3(0, 0, 1); // mock player yaw is zero
+    expect(Vector3.Dot(fpDir, playerForward)).toBeGreaterThan(0.99);
+    expect(Vector3.Dot(tpDir, fpDir)).toBeLessThan(0.99);
     expect(camera.position.y - playerMesh.position.y)
       .toBeCloseTo(BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT, 1);
     expect((camera as any).minZ).toBe(BabylonCameraSystem.NEAR_PLANE_FIRST_PERSON);
@@ -429,6 +448,17 @@ describe('BabylonCameraSystem — free orbit camera', () => {
     system.toggleFirstPerson();
     run(1);
     expect((camera as any).minZ).toBe(BabylonCameraSystem.NEAR_PLANE_THIRD_PERSON);
+  });
+
+  it('lowers the first-person eye when crouched', () => {
+    const { system, camera, playerMesh, run } = createDriven();
+    system.setCrouchAmount(1);
+    system.toggleFirstPerson();
+    run(5);
+    expect(camera.position.y - playerMesh.position.y).toBeCloseTo(
+      BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT - BabylonCameraSystem.CROUCH_EYE_DROP,
+      1,
+    );
   });
 
   it('follows the player at the same lag regardless of frame rate', () => {

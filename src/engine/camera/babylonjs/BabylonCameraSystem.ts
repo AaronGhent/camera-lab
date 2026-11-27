@@ -72,6 +72,9 @@ const PRIORITY_CYCLE = 5;
 /** First-person pitch/framing override; above cycle presets, below combat. */
 const PRIORITY_FIRST_PERSON = 6;
 const FIRST_PERSON_PROFILE_NAME = 'first-person';
+/** Contextual squeeze override; above cycle presets, below first person. */
+const PRIORITY_TIGHT_SPACE = 5.5;
+const TIGHT_SPACE_PROFILE_NAME = 'tight-space';
 const PRIORITY_COMBAT = 10;
 const PRIORITY_VEHICLE = 20;
 
@@ -82,6 +85,7 @@ export interface ICameraSystem {
   readonly isTransitioning: boolean;
   verboseLogging: boolean;
   setMode(modeName: string, transitionDuration?: number): void;
+  setTightSpace?(active: boolean, transitionDuration?: number): void;
   cycleThirdPerson(): void;
   toggleCinematic(): void;
   toggleFirstPerson(): void;
@@ -195,7 +199,10 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Camera_Cycle order: near, mid, far, first person, isometric, cinematic, then back to near. */
   static readonly CYCLE_ORDER = ['close', 'medium', 'far', 'first-person', 'isometric', 'cinematic'] as const;
   /** First-person eye height above the player's feet (avatar ≈ 3.4 units tall). */
-  static readonly FIRST_PERSON_EYE_HEIGHT = 3.1;
+  static readonly FIRST_PERSON_EYE_HEIGHT = 3.2;
+  /** How far crouching drops the first-person eye and the third-person pivot. */
+  static readonly CROUCH_EYE_DROP = 0.9;
+  static readonly CROUCH_PIVOT_DROP = 0.7;
   /** First-person pitch limits (degrees) — wider than third-person. */
   static readonly FIRST_PERSON_PITCH_LIMIT = 85;
   /** Near clip planes: tight in first person so the view doesn't clip props. */
@@ -227,6 +234,10 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /** Whether the first-person profile is currently pushed on the stack. */
   private _firstPersonProfileActive = false;
+  /** Whether the contextual squeeze profile is active. */
+  private _tightSpaceActive = false;
+  /** Smoothed crouch amount (0 standing, 1 fully crouched). */
+  private _crouchAmount = 0;
 
   /** Smoothed horizontal player speed (u/s) measured from the follow target. */
   private _playerSpeed = 0;
@@ -409,6 +420,15 @@ export class BabylonCameraSystem implements ICameraSystem {
     fpProfile.rotation.maxPitch = BabylonCameraSystem.FIRST_PERSON_PITCH_LIMIT;
     this._profileStack.register(fpProfile.name, fpProfile);
 
+    // Contextual squeeze: close over-the-shoulder framing for narrow gaps.
+    const tightProfile: SettingsProfile = JSON.parse(JSON.stringify(DEFAULT_PROFILES.exploration));
+    tightProfile.name = TIGHT_SPACE_PROFILE_NAME;
+    tightProfile.framing.cameraDistance = 2.4;
+    tightProfile.framing.pivotHeight = 2.4;
+    tightProfile.framing.cameraOffset.x = 0.55;
+    tightProfile.framing.baseFov = 60;
+    this._profileStack.register(tightProfile.name, tightProfile);
+
     // Push 'exploration' as the initial profile
     this._profileStack.push('exploration', PRIORITY_BASE);
     this._camera.minZ = BabylonCameraSystem.NEAR_PLANE_THIRD_PERSON;
@@ -458,6 +478,8 @@ export class BabylonCameraSystem implements ICameraSystem {
     fovDeg: number;
     isFirstPerson: boolean;
     isTransitioning: boolean;
+    tightSpace: boolean;
+    dialogue: boolean;
     focusTargetId: string | null;
     followTarget: { x: number; y: number; z: number };
   } {
@@ -471,6 +493,8 @@ export class BabylonCameraSystem implements ICameraSystem {
       fovDeg: this._camera.fov / DEG_TO_RAD,
       isFirstPerson: this._isFirstPerson,
       isTransitioning: this._isTransitioning,
+      tightSpace: this._tightSpaceActive,
+      dialogue: this._dialogueActive,
       focusTargetId: this._focusSystem.lockTarget?.id ?? null,
       followTarget: {
         x: this._followTarget.x,
@@ -491,10 +515,13 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._activeMode = modeName;
 
     // Handle first-person transitions
-    if (modeName === CameraMode.FirstPerson && !this._isFirstPerson) {
-      this._isFirstPerson = true;
-      this._enterFirstPersonVisibility();
-    } else if (previousMode === CameraMode.FirstPerson && modeName !== CameraMode.FirstPerson) {
+    if (modeName === CameraMode.FirstPerson) {
+      if (!this._isFirstPerson) {
+        this._isFirstPerson = true;
+        this._enterFirstPersonVisibility();
+      }
+      this._alignFirstPersonView();
+    } else if (previousMode === CameraMode.FirstPerson) {
       this._isFirstPerson = false;
       this._exitFirstPersonVisibility();
     }
@@ -557,6 +584,7 @@ export class BabylonCameraSystem implements ICameraSystem {
         this._isFirstPerson = true;
         this._enterFirstPersonVisibility();
         this._activeMode = CameraMode.FirstPerson;
+        this._alignFirstPersonView();
         break;
       case 'isometric':
         if (this._isFirstPerson) {
@@ -583,6 +611,26 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** The cycle step the camera is on now: close, medium, far, first-person, isometric or cinematic. */
   get cycleStep(): string {
     return BabylonCameraSystem.CYCLE_ORDER[this._currentCycleIndex()];
+  }
+
+  /**
+   * Contextual squeeze camera. Pushes a close over-the-shoulder profile while
+   * the player is inside a narrow gap; `false` blends back to the gameplay
+   * framing. First-person (priority 6) still wins over this priority.
+   */
+  /** Drive the camera's crouch framing from the character controller. */
+  setCrouchAmount(amount: number): void {
+    this._crouchAmount = Math.min(1, Math.max(0, amount));
+  }
+
+  setTightSpace(active: boolean, transitionDuration: number = 0.35): void {
+    if (this._tightSpaceActive === active) return;
+    this._tightSpaceActive = active;
+    if (active) {
+      this._profileStack.push(TIGHT_SPACE_PROFILE_NAME, PRIORITY_TIGHT_SPACE, transitionDuration);
+    } else {
+      this._profileStack.pop(TIGHT_SPACE_PROFILE_NAME, transitionDuration);
+    }
   }
 
   /**
@@ -737,6 +785,19 @@ export class BabylonCameraSystem implements ICameraSystem {
     }
   }
 
+  /**
+   * Point the first-person view along the player's facing direction. The
+   * third-person orbit can be anywhere, including in front of the player; the
+   * eye view should start looking where the character faces, not where the
+   * orbit lens was.
+   */
+  private _alignFirstPersonView(): void {
+    this._azimuthDeg = this._getPlayerYawDeg() + 180;
+    this._elevationDeg = 0;
+    this._rotationOverrideActive = false;
+    this._focusSystem.releaseLock();
+  }
+
   /** Re-apply first-person hiding after systems such as vehicle visibility updates. */
   private _enforceFirstPersonVisibility(): void {
     if (this._isFirstPerson) {
@@ -799,7 +860,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     let profile: SettingsProfile;
     try {
       profile = this._profileStack.getBlendedProfile(dt);
-      this._isTransitioning = false; // ProfileStack handles transitions internally
+      this._isTransitioning = this._profileStack.isTransitioning;
     } catch (e) {
       log.error('ProfileStack error, using fallback', e);
       profile = DEFAULT_PROFILES.exploration;
@@ -959,6 +1020,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       // controller's pitch→height curve is applied (see PITCH_PIVOT_INFLUENCE).
       heightOffset = profile.framing.pivotHeight +
         framing.heightOffset * BabylonCameraSystem.PITCH_PIVOT_INFLUENCE;
+      heightOffset -= BabylonCameraSystem.CROUCH_PIVOT_DROP * this._crouchAmount;
       lateralOffset = framing.lateralOffset;
 
       // GTA-style pitch framing: pull in as the camera drops below the pivot
@@ -1091,7 +1153,10 @@ export class BabylonCameraSystem implements ICameraSystem {
       // First-person: fixed eye height (no pitch-dependent pivot), zero radius
       this._scratchDesiredPos.set(
         this._followTarget.x + headBobOffset.x,
-        this._followTarget.y + BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT + headBobOffset.y,
+        this._followTarget.y +
+          BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT -
+          BabylonCameraSystem.CROUCH_EYE_DROP * this._crouchAmount +
+          headBobOffset.y,
         this._followTarget.z + headBobOffset.z,
       );
     } else {
@@ -1176,7 +1241,30 @@ export class BabylonCameraSystem implements ICameraSystem {
     }
 
     // ── 11. DitheringSystem → update mesh opacity ────────────────────────
-    // TODO: Re-enable once mesh filtering excludes grass/terrain properly.
+    // Fade props that still sit between the lens and the player after the
+    // occlusion resolver has done its pull-in. Terrain and the dais are
+    // tagged non-dithereable in the demo so the floor never ghosts.
+    if (!this._isFirstPerson && !splineActive) {
+      if (this._focusSystem.lockTarget) {
+        // A focused prop is the subject, not an occluder. Restore it and
+        // everything else instead of ghosting the thing the player is
+        // inspecting.
+        this._ditheringSystem.restore();
+      } else {
+        try {
+          this._ditheringSystem.update(
+            this._scratchCameraPos,
+            this._scratchTargetPos,
+            profile,
+            dt,
+          );
+        } catch (e) {
+          log.error('DitheringSystem error, skipping', e);
+        }
+      }
+    } else {
+      this._ditheringSystem.restore();
+    }
 
     // ── 11.5. Ground clamp — prevent camera from going below terrain ─────
     // When a terrain height query is available, clamp the camera Y so it
@@ -1213,10 +1301,9 @@ export class BabylonCameraSystem implements ICameraSystem {
       // Spline provides its own look-at target
       this._camera.setTarget(this._scratchTargetPos);
     } else if (this._isFirstPerson) {
-      // First-person looks the same way the third-person camera does: the TP
-      // camera sits at +spherical(az, el) and looks back through the pivot,
-      // so the view direction is -spherical(az, el). Toggling T no longer
-      // flips the view 180° or inverts pitch.
+      // First-person uses the eye heading. Entering the mode aligns the orbit
+      // to the player's facing direction, so this view starts where the
+      // character looks instead of inheriting the third-person orbit.
       const lookDirX = -Math.sin(azRad) * Math.cos(elRad);
       const lookDirY = -Math.sin(elRad);
       const lookDirZ = -Math.cos(azRad) * Math.cos(elRad);

@@ -14,7 +14,6 @@
     "src/**/*.test.ts",
     "src/test-setup.ts",
     "src/main.ts",
-    "src/camera-rig.ts",
     "src/demo-world.ts"
   ]
 }

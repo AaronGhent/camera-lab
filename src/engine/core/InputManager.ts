@@ -4,6 +4,8 @@ export interface InputState {
   left: boolean;
   right: boolean;
   sprint: boolean;
+  jump: boolean;
+  crouch: boolean;
   lookX: number;
   lookY: number;
 }

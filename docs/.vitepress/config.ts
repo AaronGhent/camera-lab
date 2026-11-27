@@ -1,0 +1,42 @@
+import { defineConfig } from 'vitepress';
+
+const base = process.env.VITEPRESS_BASE ?? '/';
+
+export default defineConfig({
+  title: 'Camera Lab',
+  description: 'A composable camera system for Babylon.js, three.js and PlayCanvas.',
+  base,
+  head: [['link', { rel: 'icon', href: `${base}favicon.svg` }]],
+  themeConfig: {
+    nav: [
+      { text: 'Guide', link: '/guide/install' },
+      { text: 'API', link: '/api/' },
+      { text: 'Demos', link: '/guide/demos' },
+    ],
+    sidebar: [
+      {
+        text: 'Guide',
+        items: [
+          { text: 'Install', link: '/guide/install' },
+          { text: 'First camera', link: '/guide/first-camera' },
+          { text: 'Modes and presets', link: '/guide/modes' },
+          { text: 'Input', link: '/guide/input' },
+          { text: 'Occlusion and focus', link: '/guide/occlusion-focus' },
+          { text: 'Adapters', link: '/guide/adapters' },
+          { text: 'Player', link: '/guide/player' },
+          { text: 'Testing', link: '/guide/testing' },
+          { text: 'Migration', link: '/guide/migration' },
+          { text: 'Demos and hosting', link: '/guide/demos' },
+        ],
+      },
+      {
+        text: 'Reference',
+        items: [
+          { text: 'Generated API', link: '/api/' },
+        ],
+      },
+    ],
+    outline: { level: [2, 3] },
+    search: { provider: 'local' },
+  },
+});

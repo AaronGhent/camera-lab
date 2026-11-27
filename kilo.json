@@ -1,0 +1,34 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "blender": {
+      "type": "local",
+      "command": ["uvx", "blender-mcp"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  },
+  "permission": {
+    "bash": {
+      "git status": "allow",
+      "git diff": "allow",
+      "git log": "allow",
+      "pnpm typecheck": "allow",
+      "pnpm test": "allow",
+      "pnpm build:demo": "allow",
+      "pnpm build:lib": "allow",
+      "pnpm build:all": "allow",
+      "pnpm exec playwright test": "allow",
+      "*": "ask"
+    },
+    "skill": {
+      "camera-lab": "allow",
+      "antislop": "allow",
+      "antislop-ui": "allow",
+      "antislop-copywriting": "allow",
+      "antislop-human": "allow",
+      "antislop-layoutmobile": "allow",
+      "antislop-code": "allow"
+    }
+  }
+}

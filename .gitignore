@@ -5,3 +5,11 @@ playwright-report/
 test-results/
 .vite/
 coverage/
+
+# Kilo local state and tooling.
+.kilo/
+
+# Generated docs
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+docs/public/api/

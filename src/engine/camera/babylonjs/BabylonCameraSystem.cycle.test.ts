@@ -93,12 +93,13 @@ describe('BabylonCameraSystem — Camera_Cycle order', () => {
     }
   });
 
-  it('puts the isometric view high, and puts the orbit angles back when it is left', () => {
+  it('puts the isometric view high, and restores the angles captured on entry', () => {
     const { system, run, elevationDeg } = createSystem();
     run(120);
-    const before = elevationDeg();
     system.cycleThirdPerson(); // far
     system.cycleThirdPerson(); // first person
+    run(2);
+    const beforeIsometric = elevationDeg();
     system.cycleThirdPerson(); // isometric
     run(180);
     expect(system.cycleStep).toBe('isometric');
@@ -107,7 +108,7 @@ describe('BabylonCameraSystem — Camera_Cycle order', () => {
     system.cycleThirdPerson(); // near
     system.cycleThirdPerson(); // mid
     run(180);
-    expect(elevationDeg()).toBeCloseTo(before, 0);
+    expect(elevationDeg()).toBeCloseTo(beforeIsometric, 0);
   });
 
   it('leaves no stale cycle profile behind: only the active step has one', () => {
