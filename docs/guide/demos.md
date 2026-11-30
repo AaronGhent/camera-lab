@@ -16,7 +16,7 @@ The examples import the source directly, so HMR works on the adapters and the sh
 
 ## Demo capture
 
-`pnpm capture:demo` re-records the demo in `docs/public/media/`. It needs Chrome and a display with a GPU. The committed encode is CRF 23 for quality headroom. CRF 25 came out at 2.31 MB but was slightly softer.
+`pnpm capture:demo` records the demo segments and encodes CRF 18/21/23/25 candidates into `capture/`, which is gitignored. It needs Chrome and a display with a GPU. The committed encode is CRF 23 for quality headroom: copy `capture/camera-lab-crf23.mp4` to `docs/public/media/camera-lab-demo.mp4` and extract a poster frame. CRF 25 came out at 2.31 MB but was slightly softer.
 
 ## Production build
 
