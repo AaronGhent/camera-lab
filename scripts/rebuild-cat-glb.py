@@ -7,7 +7,7 @@ texture with explicit UVs, and exports the existing rig and walk/run actions.
 
 Run from the repository root:
 
-    blender --background public/cat/cat.blend --python scripts/rebuild-cat-glb.py
+    blender --background assets-src/cat/cat.blend --python scripts/rebuild-cat-glb.py
 """
 
 from pathlib import Path
@@ -661,5 +661,5 @@ print(
 )
 
 
-assert bpy.data.objects.get("Cat") is not None, "open public/cat/cat.blend first"
+assert bpy.data.objects.get("Cat") is not None, "open assets-src/cat/cat.blend first"
 print(f"Wrote {OUT_GLB}")

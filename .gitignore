@@ -11,6 +11,9 @@ capture/
 
 # Kilo local state and tooling.
 .kilo/
+kilo.json
+# Kiro specs and local settings.
+.kiro/
 
 # Generated docs
 docs/.vitepress/dist/
