@@ -1,3 +1,5 @@
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: false
+# 0 turns off pnpm's wait before it installs a newly published version.
+# Raise it to delay new releases.
 minimumReleaseAge: 0

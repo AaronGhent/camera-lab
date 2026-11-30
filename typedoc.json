@@ -14,5 +14,7 @@
   "excludeInternal": true,
   "hideGenerator": true,
   "githubPages": false,
-  "cleanOutputDir": true
+  "cleanOutputDir": true,
+  "validation": { "notDocumented": true },
+  "requiredToBeDocumented": ["Enum", "Variable", "Class", "Interface", "TypeAlias"]
 }
