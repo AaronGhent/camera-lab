@@ -16,7 +16,7 @@ A composable camera system with an engine-agnostic TypeScript core and adapters 
 
 [![Camera Lab demo](docs/public/media/camera-lab-demo-poster.jpg)](docs/public/media/camera-lab-demo.mp4)
 
-35 s, 1080p30, H.264, 3.7 MB. The recording covers third person presets, first person, isometric, cinematic, the squeeze tunnel, NPC dialogue, and focus lock with shake.
+38 s, 1080p30, H.264, 3.8 MB. The recording covers third person presets, first person, isometric, cinematic, the squeeze tunnel, NPC dialogue, and focus lock with shake.
 
 ## What it is
 

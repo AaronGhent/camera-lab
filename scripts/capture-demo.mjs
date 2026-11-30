@@ -39,16 +39,24 @@ const SEGMENTS = [
     },
   },
   {
-    slug: 'first-to-iso',
-    title: 'First person to isometric',
-    subtitle: 'Both modes keep the same player target.',
-    url: '/?mode=third&px=4&pz=-1',
+    slug: 'first-person',
+    title: 'First person',
+    subtitle: 'Eye height, avatar hidden.',
+    url: '/?mode=third&px=2&pz=-4',
     run: async (page) => {
       await call(page, 'setMode', 'first');
-      await call(page, 'setRotation', -119, 6);
-      await page.waitForTimeout(2400);
+      await call(page, 'setRotation', -130, 5);
+      await page.waitForTimeout(3200);
+    },
+  },
+  {
+    slug: 'isometric',
+    title: 'Isometric',
+    subtitle: 'The same target from above.',
+    url: '/?mode=third&px=1.5&pz=4&az=225&el=12',
+    run: async (page) => {
       await call(page, 'setMode', 'iso');
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(3200);
     },
   },
   {
