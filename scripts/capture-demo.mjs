@@ -25,12 +25,13 @@ const SEGMENTS = [
     slug: 'third-person',
     title: 'Third person',
     subtitle: 'Orbit, then close, medium and far presets.',
-    url: '/?mode=third',
+    url: '/?mode=third&px=1.5&pz=4&az=225&el=12',
     run: async (page) => {
       await call(page, 'setMode', 'third');
-      await call(page, 'setAutoRotate', true);
-      await page.waitForTimeout(2500);
-      await call(page, 'setAutoRotate', false);
+      await call(page, 'setRotation', 225, 12);
+      await page.waitForTimeout(1400);
+      await call(page, 'setRotation', 248, 12);
+      await page.waitForTimeout(1800);
       for (const preset of ['close', 'medium', 'far']) {
         await call(page, 'setPreset', preset);
         await page.waitForTimeout(1100);
@@ -41,10 +42,11 @@ const SEGMENTS = [
     slug: 'first-to-iso',
     title: 'First person to isometric',
     subtitle: 'Both modes keep the same player target.',
-    url: '/?mode=third',
+    url: '/?mode=third&px=4&pz=-1',
     run: async (page) => {
       await call(page, 'setMode', 'first');
-      await page.waitForTimeout(2200);
+      await call(page, 'setRotation', -119, 6);
+      await page.waitForTimeout(2400);
       await call(page, 'setMode', 'iso');
       await page.waitForTimeout(2200);
     },
@@ -61,18 +63,22 @@ const SEGMENTS = [
   {
     slug: 'squeeze-tunnel',
     title: 'Squeeze tunnel',
-    subtitle: 'Tight space pulls the camera in close.',
-    url: '/?mode=third&px=0&pz=-10.5',
+    subtitle: 'The camera pulls in as the tunnel narrows.',
+    url: '/?mode=third&px=0&pz=-7.2',
     run: async (page) => {
-      await waitForState(page, 'tightSpace', true, 10_000);
-      await page.waitForTimeout(4000);
+      await page.locator('#scene').click({ position: { x: VIEW.width / 2, y: VIEW.height / 2 } });
+      await page.keyboard.down('KeyW');
+      await page.waitForTimeout(1800);
+      await page.keyboard.up('KeyW');
+      await page.waitForTimeout(900);
     },
   },
   {
     slug: 'dialogue',
     title: 'Dialogue over the shoulder',
-    subtitle: 'Talk to the NPC, then end the conversation.',
+    subtitle: 'Talk to the NPC and hold the framing.',
     url: '/?px=4.5&pz=1.5',
+    trimStartExtra: 0.55,
     run: async (page) => {
       await page.waitForFunction(
         () => {
@@ -84,10 +90,7 @@ const SEGMENTS = [
       );
       await page.getByRole('button', { name: 'Talk to NPC' }).click();
       await waitForState(page, 'dialogue', true, 10_000);
-      await page.waitForTimeout(2200);
-      await page.getByRole('button', { name: 'End conversation' }).click();
-      await waitForState(page, 'dialogue', false, 10_000);
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(3400);
     },
   },
   {
@@ -107,20 +110,22 @@ const SEGMENTS = [
   {
     slug: 'movement',
     title: 'Movement',
-    subtitle: 'Walk, jump and crouch through the demo world.',
-    url: '/?mode=third&px=14&pz=-14',
+    subtitle: 'Run, jump and crouch through the demo world.',
+    url: '/?mode=third&px=0&pz=6',
     run: async (page) => {
       await page.locator('#scene').click({ position: { x: VIEW.width / 2, y: VIEW.height / 2 } });
+      await page.keyboard.down('ShiftLeft');
       await page.keyboard.down('KeyW');
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(1500);
       await page.keyboard.press('Space');
       await page.waitForTimeout(800);
       await page.keyboard.up('KeyW');
+      await page.keyboard.up('ShiftLeft');
       await page.waitForTimeout(300);
       await page.keyboard.down('KeyC');
-      await page.waitForTimeout(1400);
+      await page.waitForTimeout(1200);
       await page.keyboard.up('KeyC');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(400);
     },
   },
 ];
@@ -339,7 +344,10 @@ async function recordSegment(browser, segment, index) {
     const duration = probe(target).duration;
     const preStart = Math.max(0, Math.min(0.8, duration - elapsed));
     const readyOffset = (readyAt - startedAt) / 1000;
-    const trimStart = Math.min(duration - 1, preStart + readyOffset + 0.3);
+    const trimStart = Math.min(
+      duration - 1,
+      preStart + readyOffset + 0.3 + (segment.trimStartExtra ?? 0),
+    );
     const trimEnd = Math.max(trimStart + 0.5, duration - 0.15);
     console.log(
       `Recorded ${path.basename(target)}: ${duration.toFixed(2)}s raw, ` +

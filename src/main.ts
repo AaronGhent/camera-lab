@@ -453,6 +453,7 @@ interface CameraLabApi {
   getGroundHeight(x: number, z: number): number;
   setMode(mode: ModeName): void;
   setPreset(preset: PresetName): void;
+  setRotation(azimuthDeg: number, elevationDeg: number): void;
   focusNearest(): void;
   releaseFocus(): void;
   shake(): void;
@@ -487,6 +488,10 @@ window.__cameraLab = {
   getGroundHeight: (x, z) => world.groundHeight(x, z),
   setMode,
   setPreset,
+  setRotation: (azimuthDeg: number, elevationDeg: number) => {
+    cameraSystem.setRotation(azimuthDeg, elevationDeg, 0);
+    updateUrl(true);
+  },
   focusNearest,
   releaseFocus,
   shake,
