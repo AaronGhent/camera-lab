@@ -6,7 +6,12 @@ export async function openLab(page: Page, url = '/'): Promise<void> {
     const canvas = document.createElement('canvas');
     return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
   });
-  test.skip(!hasWebgl, `${test.info().project.name} cannot create a WebGL context here`);
+  if (!hasWebgl) {
+    const project = test.info().project.name;
+    // A skip is not a pass. In CI a browser without WebGL must fail the run.
+    if (process.env.CI) throw new Error(`${project} cannot create a WebGL context in CI`);
+    test.skip(true, `${project} cannot create a WebGL context here`);
+  }
   await page.goto(url);
   await page.waitForFunction(() => window.__cameraLab?.isReady === true, undefined, {
     timeout: 20_000,

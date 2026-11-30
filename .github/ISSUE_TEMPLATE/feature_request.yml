@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a camera mode, an adapter or an API change.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the shot or behaviour you need and what you do today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The API or behaviour you would expect, and which engine it affects.

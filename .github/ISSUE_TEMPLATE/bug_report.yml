@@ -1,0 +1,42 @@
+name: Bug report
+description: The camera, an adapter or the demo does not behave as documented.
+labels: [bug]
+body:
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine
+      options:
+        - Babylon.js
+        - three.js
+        - PlayCanvas
+        - Core only
+        - Demo only
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: camera-lab, the engine, and your browser or Node version.
+      placeholder: camera-lab x.y.z, engine x.y.z, browser or Node version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Steps, a minimal repository, or the demo URL. The demo writes `mode`, `az`, `el`, `px` and `pz` to the address, so paste the full URL.
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      render: text
