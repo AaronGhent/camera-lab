@@ -17,7 +17,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm-slim
     steps:
+      - name: Install git and CA certificates
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
