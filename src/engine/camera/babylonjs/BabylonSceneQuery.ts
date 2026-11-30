@@ -19,8 +19,11 @@ const toVector3Like = (value: Vector3): Vector3Like => ({ x: value.x, y: value.y
 const UP = new Vector3(0, 1, 0);
 const FALLBACK_UP = new Vector3(0, 0, 1);
 
+/** Options for {@link BabylonSceneQuery}. */
 export interface BabylonSceneQueryOptions {
+  /** Meshes every query ignores. Include the follow mesh, or rays start inside the avatar. */
   excludedMeshes?: AbstractMesh[];
+  /** Extra filter. Return `false` to ignore a mesh. */
   pickPredicate?: (mesh: AbstractMesh) => boolean;
 }
 

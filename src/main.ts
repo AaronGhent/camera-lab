@@ -6,7 +6,7 @@ import {
   BabylonFocusTarget,
   BabylonSceneQuery,
 } from './engine/camera/babylonjs/BabylonSceneQuery';
-import { QueryOcclusionResolver } from './engine/camera/babylonjs/QueryOcclusionResolver';
+import { BabylonQueryOcclusionResolver } from './engine/camera/babylonjs/BabylonQueryOcclusionResolver';
 import { CameraMode } from './engine/camera/core/types';
 import { DebugPanelStats } from './engine/camera/debug/DebugPanelStats';
 import { createDemoWorld } from './demo-world';
@@ -42,7 +42,7 @@ const occlusionQuery = new BabylonSceneQuery(scene, {
   excludedMeshes: playerMeshes,
   pickPredicate: (mesh) => mesh.metadata?.nonDitherable === true,
 });
-const occlusion = new QueryOcclusionResolver(occlusionQuery);
+const occlusion = new BabylonQueryOcclusionResolver(occlusionQuery);
 
 const cameraSystem = new BabylonCameraSystem(
   scene,

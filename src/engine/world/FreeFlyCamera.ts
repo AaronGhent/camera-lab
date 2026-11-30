@@ -393,7 +393,6 @@ export class FreeFlyCamera {
   /** Track Space (up) and X (down); Ctrl+W is the browser's close shortcut. */
   private _attachKeyboard(): void {
     if (this._keyObserver) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this._keyObserver = (this._scene.onKeyboardObservable as any).add(
       (info: { type: number; event: KeyboardEvent }) => {
         const down = info.type === KeyboardEventTypes.KEYDOWN;

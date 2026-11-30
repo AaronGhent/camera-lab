@@ -12,8 +12,11 @@ import type {
   Vector3Like,
 } from '../core/types';
 
+/** Options for {@link PlayCanvasSceneQuery}. */
 export interface PlayCanvasSceneQueryOptions {
+  /** Entities every query ignores. Include the follow entity, or rays start inside the avatar. */
   excludedEntities?: Entity[];
+  /** Extra filter. Return `false` to ignore an entity. */
   pickPredicate?: (entity: Entity) => boolean;
 }
 

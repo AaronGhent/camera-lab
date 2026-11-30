@@ -5,7 +5,7 @@
 // Property 16: Combined shake clamping
 // **Validates: Requirements 3.2, 3.3, 3.4, 9.1, 9.2, 9.3, 9.4**
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { EffectsController } from './EffectsController';
 import { DEFAULT_PROFILES, type SettingsProfile } from './SettingsProfile';
@@ -287,5 +287,85 @@ describe('EffectsController Property Tests (Extended)', () => {
         { numRuns: 200 },
       );
     });
+  });
+});
+
+describe('EffectsController shake axisMask defaults', () => {
+  const noAmbient = makeProfile({
+    shake: { shakeMaxDisplacement: 1000, enableIdleShake: false, enableMovementShake: false },
+  });
+
+  /** Params without a mask. */
+  const shakeBaseArb = fc.record({
+    amplitude: fc.double({ min: 0.1, max: 5.0, noNaN: true, noDefaultInfinity: true }),
+    frequency: fc.double({ min: 0.5, max: 20.0, noNaN: true, noDefaultInfinity: true }),
+    decayRate: fc.double({ min: 0.5, max: 10.0, noNaN: true, noDefaultInfinity: true }),
+    duration: fc.double({ min: 1.0, max: 10.0, noNaN: true, noDefaultInfinity: true }),
+  });
+
+  /** A mask that may leave out any axis. */
+  const partialMaskArb = fc.record({
+    x: fc.option(fc.boolean(), { nil: undefined }),
+    y: fc.option(fc.boolean(), { nil: undefined }),
+    z: fc.option(fc.boolean(), { nil: undefined }),
+  });
+
+  /**
+   * Step a fresh controller through 20 frames and copy each offset.
+   * The shake seed comes from Math.random, so fix it to make two runs comparable.
+   */
+  function offsetsFor(params: ShakeParams): { x: number; y: number; z: number }[] {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.25);
+    try {
+      const ctrl = new EffectsController();
+      ctrl.addShake(params);
+      const frames: { x: number; y: number; z: number }[] = [];
+      for (let i = 0; i < 20; i++) {
+        frames.push({ ...ctrl.update(noAmbient, 0, 0, 0.016).shakeOffset });
+      }
+      return frames;
+    } finally {
+      random.mockRestore();
+    }
+  }
+
+  it('treats an omitted axisMask as all three axes enabled', () => {
+    fc.assert(
+      fc.property(shakeBaseArb, (base) => {
+        expect(offsetsFor(base)).toEqual(
+          offsetsFor({ ...base, axisMask: { x: true, y: true, z: true } }),
+        );
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('enables each axis the mask leaves out', () => {
+    fc.assert(
+      fc.property(shakeBaseArb, partialMaskArb, (base, partial) => {
+        const resolved = { x: partial.x ?? true, y: partial.y ?? true, z: partial.z ?? true };
+        expect(offsetsFor({ ...base, axisMask: partial })).toEqual(
+          offsetsFor({ ...base, axisMask: resolved }),
+        );
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('moves the camera when the mask is omitted', () => {
+    const frames = offsetsFor({ amplitude: 1, frequency: 5, decayRate: 1, duration: 2 });
+    const peak = Math.max(...frames.map(magnitude));
+    expect(peak).toBeGreaterThan(0.01);
+  });
+
+  it('still leaves every axis still when each one is explicitly false', () => {
+    const frames = offsetsFor({
+      amplitude: 1,
+      frequency: 5,
+      decayRate: 1,
+      duration: 2,
+      axisMask: { x: false, y: false, z: false },
+    });
+    expect(Math.max(...frames.map(magnitude))).toBe(0);
   });
 });

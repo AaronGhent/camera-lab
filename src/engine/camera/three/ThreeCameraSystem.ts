@@ -27,6 +27,7 @@ import type {
 } from '../core';
 
 const RAD_TO_DEG = 180 / Math.PI;
+/** Options for {@link ThreeCameraSystem}. It accepts everything {@link CameraRigOptions} does. */
 export interface ThreeCameraSystemOptions extends CameraRigOptions {
   /** Disable prop fading even when a scene query is supplied. */
   enableDithering?: boolean;

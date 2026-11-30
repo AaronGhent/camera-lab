@@ -16,5 +16,5 @@ export * from './FirstPersonController';
 export * from './CameraAnimationSystem';
 export * from './CameraRegistry';
 export * from './CameraRig';
-export { QueryOcclusionResolver, QueryOcclusionResolver as EngineOcclusionResolver } from './QueryOcclusionResolver';
+export { QueryOcclusionResolver } from './QueryOcclusionResolver';
 export * from './QueryDitheringSystem';

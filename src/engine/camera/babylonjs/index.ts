@@ -4,15 +4,14 @@
  * and the orchestrator that wires core subsystems to ArcRotateCamera.
  */
 
-// Re-export core types for convenience when importing from babylonjs layer.
-// Adapters will be added here as they are implemented in later tasks.
+// Re-export core types for convenience when importing from the babylonjs layer.
 export type { ICameraSceneQuery, MeshReference, RaycastHit } from '../core/types';
 
 // Babylon.js adapters
 export { BabylonOcclusionResolver } from './BabylonOcclusionResolver';
 export type { IOcclusionResolver } from './BabylonOcclusionResolver';
 
-export { QueryOcclusionResolver } from './QueryOcclusionResolver';
+export { BabylonQueryOcclusionResolver } from './BabylonQueryOcclusionResolver';
 
 export { BabylonSceneQuery, BabylonMeshReference, BabylonFocusTarget } from './BabylonSceneQuery';
 export type { BabylonSceneQueryOptions } from './BabylonSceneQuery';

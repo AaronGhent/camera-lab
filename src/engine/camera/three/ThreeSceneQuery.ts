@@ -30,8 +30,11 @@ const toVector3Like = (value: Vector3): Vector3Like => ({
 const UP = new Vector3(0, 1, 0);
 const FALLBACK_UP = new Vector3(0, 0, 1);
 
+/** Options for {@link ThreeSceneQuery}. */
 export interface ThreeSceneQueryOptions {
+  /** Objects every query ignores. Include the follow object, or rays start inside the avatar. */
   excludedObjects?: Object3D[];
+  /** Extra filter. Return `false` to ignore an object. */
   pickPredicate?: (object: Object3D) => boolean;
 }
 

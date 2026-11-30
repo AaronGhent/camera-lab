@@ -15,6 +15,7 @@ interface TrackedMesh {
   faded: boolean;
 }
 
+/** Fades the meshes that intersect the camera-to-pivot segment, using {@link ICameraSceneQuery} and {@link MeshReference}. */
 export class QueryDitheringSystem {
   private readonly _tracked = new Map<string, TrackedMesh>();
   private readonly _intersecting = new Set<string>();

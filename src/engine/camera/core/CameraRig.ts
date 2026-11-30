@@ -106,10 +106,15 @@ export interface CameraRigBackend {
   restoreDithering?(): void;
 }
 
+/** Options for {@link CameraRig} and the camera systems built on it. */
 export interface CameraRigOptions {
+  /** Enables occlusion pull-in and prop fading. Omit it to skip both. */
   sceneQuery?: ICameraSceneQuery;
+  /** Ground height at a world x, z. When given, the camera stays at least 0.5 above it. */
   getGroundHeight?: (x: number, z: number) => number;
+  /** Direction the follow target is moving, or `null` when it is not. Rotation follow and anticipation read it. */
   getMovementDirection?: () => Vector3Like | null;
+  /** Vertical velocity of the follow target. Rotation follow reads it. */
   getVerticalVelocity?: () => number;
   /** Extra profiles to register before the defaults are overridden. */
   profiles?: Record<string, SettingsProfile>;
@@ -146,6 +151,12 @@ const clamp = (value: number, min: number, max: number): number =>
 
 const copy = (value: Vector3Like): Vector3Like => ({ x: value.x, y: value.y, z: value.z });
 
+/**
+ * Engine-agnostic camera runtime. It owns modes, presets, profiles and the per-frame pipeline,
+ * and hands each resolved {@link CameraFrame} to a {@link CameraRigBackend}. `ThreeCameraSystem`
+ * and `PlayCanvasCameraSystem` wrap it. Call `update(deltaTime)` once per frame. `deltaTime` is
+ * in seconds and clamps at 100 ms. Angles in the public API are degrees.
+ */
 export class CameraRig {
   static readonly THIRD_PERSON_PRESETS = {
     close: { distance: 5.0, pivotHeight: 2.9, shoulder: 0.85, fov: 55 },

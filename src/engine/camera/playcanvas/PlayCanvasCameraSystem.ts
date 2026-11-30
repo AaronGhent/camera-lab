@@ -26,6 +26,7 @@ import type {
   Vector3Like,
 } from '../core';
 
+/** Options for {@link PlayCanvasCameraSystem}. It accepts everything {@link CameraRigOptions} does. */
 export interface PlayCanvasCameraSystemOptions extends CameraRigOptions {
   /** Disable prop fading even when a scene query is supplied. */
   enableDithering?: boolean;

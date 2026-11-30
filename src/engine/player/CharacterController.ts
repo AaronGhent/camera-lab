@@ -1,8 +1,10 @@
+/** A direction on the ground plane, in world axes. */
 export interface PlanarDirection {
   x: number;
   z: number;
 }
 
+/** Held movement keys, relative to the camera. See {@link cameraRelativeDirection}. */
 export interface MoveInput {
   forward: boolean;
   back: boolean;
@@ -10,6 +12,10 @@ export interface MoveInput {
   right: boolean;
 }
 
+/**
+ * One frame of input for {@link CharacterController.update}. Only the direction of `move`
+ * matters, not its length. `jump` fires when it goes from released to held, not while held.
+ */
 export interface CharacterInput {
   move: PlanarDirection;
   sprint: boolean;
@@ -17,38 +23,63 @@ export interface CharacterInput {
   crouch?: boolean;
 }
 
+/** Tuning for {@link CharacterController}. Distances are world units and times are seconds. */
 export interface CharacterConfig {
+  /** Speed while walking, in units per second. */
   walkSpeed: number;
+  /** Speed while sprinting, in units per second. */
   runSpeed: number;
+  /** How fast velocity approaches the target while a move direction is held, in units per second squared. */
   acceleration: number;
+  /** How fast velocity falls to zero when no move direction is held, in units per second squared. */
   deceleration: number;
+  /** Fastest the heading turns, in radians per second. */
   turnRate: number;
+  /** Downward acceleration while airborne, in units per second squared. */
   gravity: number;
+  /** Upward speed at the start of a jump, in units per second. */
   jumpSpeed: number;
+  /** Largest drop below the character that still counts as ground. A bigger drop starts a fall. */
   stepDown: number;
+  /** Speed while crouching, in units per second. */
   crouchSpeed: number;
+  /** Character height when standing. */
   standHeight: number;
+  /** Character height when fully crouched. */
   crouchHeight: number;
+  /** How fast `crouchAmount` approaches its target, in 1/s. */
   crouchRate: number;
 }
 
+/** Live state of a {@link CharacterController}. Apply it to your avatar each frame. */
 export interface CharacterState {
+  /** World position. `y` is the feet. */
   x: number;
   y: number;
   z: number;
+  /** Planar velocity in units per second. */
   velocityX: number;
   velocityZ: number;
+  /** Planar speed in units per second. */
   speed: number;
+  /** Facing in radians, `atan2(velocityX, velocityZ)` while moving. */
   heading: number;
+  /** Smoothed turn speed in radians per second. */
   turnRate: number;
   grounded: boolean;
+  /** Vertical velocity in units per second. */
   verticalVelocity: number;
+  /** Total planar distance travelled, in units. */
   distance: number;
+  /** Set when landing, from 0.15 to 1 by impact speed, then decays toward 0. */
   landImpact: number;
+  /** 0 when standing, 1 when fully crouched. */
   crouchAmount: number;
+  /** Current character height, between `crouchHeight` and `standHeight`. */
   height: number;
 }
 
+/** Defaults for {@link CharacterConfig}, sized for the demo's 3.4 unit avatar. */
 export const DEFAULT_CHARACTER_CONFIG: CharacterConfig = {
   walkSpeed: 4.5,
   runSpeed: 9,
@@ -89,6 +120,11 @@ export function wrapAngle(angle: number): number {
   return value;
 }
 
+/**
+ * Planar character controller with acceleration, turning, jumping, gravity and crouching.
+ * It holds no engine objects. Call `update` each frame with the input and a ground height
+ * query, then apply `state` to your avatar. `update` clamps `deltaSeconds` at 100 ms.
+ */
 export class CharacterController {
   readonly config: CharacterConfig;
   readonly state: CharacterState;

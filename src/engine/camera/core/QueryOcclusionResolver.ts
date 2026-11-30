@@ -14,6 +14,11 @@ const DEG_TO_RAD = Math.PI / 180;
 const direction = { x: 0, y: 0, z: 0 };
 const result = { x: 0, y: 0, z: 0 };
 
+/**
+ * Pulls the camera toward its pivot when the requested orbit position is blocked, using any
+ * {@link ICameraSceneQuery}. The three.js and PlayCanvas adapters use it. Babylon has its own
+ * `BabylonQueryOcclusionResolver`, which works on Babylon vectors.
+ */
 export class QueryOcclusionResolver {
   private _currentDistance = -1;
 

@@ -24,6 +24,11 @@ export interface CameraPreset {
 
 // ─── SettingsProfile Interface ───────────────────────────────────────────────
 
+/**
+ * A named bundle of camera settings: framing, rotation, collision, speed effects, shake and
+ * dithering. `DEFAULT_PROFILES` holds the built-in profiles. Register your own with
+ * `registerProfile(name, profile)`, then layer it with `pushProfile(name, priority, duration)`.
+ */
 export interface SettingsProfile {
   name: string;
 

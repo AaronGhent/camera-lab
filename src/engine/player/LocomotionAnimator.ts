@@ -2,6 +2,10 @@ const TAU = Math.PI * 2;
 const WALK_STRIDE = 2.3;
 const RUN_STRIDE = 4.1;
 
+/**
+ * Input for {@link LocomotionAnimator.update}. Speeds are in world units per second. The demo
+ * fills it from {@link CharacterState}; `crouch` is the controller's `crouchAmount`.
+ */
 export interface LocomotionSample {
   speed: number;
   walkSpeed: number;
@@ -13,11 +17,13 @@ export interface LocomotionSample {
   crouch?: number;
 }
 
+/** Pitch and roll offsets for one limb joint. */
 export interface LimbPose {
   pitch: number;
   roll: number;
 }
 
+/** Joint offsets for the cat rig, written by {@link LocomotionAnimator} each frame. Apply each field to the matching joint. */
 export interface LocomotionPose {
   pelvisHeight: number;
   pelvisSway: number;
@@ -151,6 +157,11 @@ function blendPose(current: LocomotionPose, desired: LocomotionPose, t: number):
   current.ankleR += (desired.ankleR - current.ankleR) * t;
 }
 
+/**
+ * Turns a {@link LocomotionSample} into a {@link LocomotionPose}, blending idle, walk, run and
+ * airborne poses. `update` clamps `deltaSeconds` at 100 ms and returns the same `pose` object
+ * on every call, so copy it if you need to keep a frame.
+ */
 export class LocomotionAnimator {
   readonly pose: LocomotionPose = createPose();
 

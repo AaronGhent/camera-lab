@@ -5,7 +5,12 @@ import type { IOcclusionResolver } from './BabylonOcclusionResolver';
 
 const DEG_TO_RAD = Math.PI / 180;
 
-export class QueryOcclusionResolver implements IOcclusionResolver {
+/**
+ * Query-based occlusion resolver for Babylon vectors. It pulls the camera toward the pivot when
+ * the requested position is blocked, using any {@link ICameraSceneQuery}. The three.js and
+ * PlayCanvas adapters use the core `QueryOcclusionResolver` instead.
+ */
+export class BabylonQueryOcclusionResolver implements IOcclusionResolver {
   private readonly _query: ICameraSceneQuery;
   private readonly _scratchDirection = new Vector3();
   private readonly _scratchResult = new Vector3();

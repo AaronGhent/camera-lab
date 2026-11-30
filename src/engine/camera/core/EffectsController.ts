@@ -29,8 +29,13 @@ function lerp(a: number, b: number, t: number): number {
 
 // ─── Internal Types ──────────────────────────────────────────────────────────
 
+/** A shake with its axis mask resolved, so `update()` never meets a missing axis. */
+interface ResolvedShakeParams extends Omit<ShakeParams, 'axisMask'> {
+  axisMask: { x: boolean; y: boolean; z: boolean };
+}
+
 interface ShakeInstance {
-  params: ShakeParams;
+  params: ResolvedShakeParams;
   elapsed: number;
   seed: number;
 }
@@ -73,10 +78,15 @@ export class EffectsController implements IEffectsController {
   /**
    * Trigger a new camera shake instance.
    * Multiple shakes combine additively.
+   * An omitted `axisMask`, or an omitted axis in it, moves that axis.
    */
   addShake(params: ShakeParams): void {
+    const mask = params.axisMask;
     this._shakes.push({
-      params: { ...params, axisMask: { ...params.axisMask } },
+      params: {
+        ...params,
+        axisMask: { x: mask?.x ?? true, y: mask?.y ?? true, z: mask?.z ?? true },
+      },
       elapsed: 0,
       seed: Math.random() * 1000,
     });

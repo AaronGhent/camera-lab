@@ -40,7 +40,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'note',
-        text: 'The demo world is in `src/demo-world.ts`. The full guide is in `docs/guide/` and the generated API reference is in `docs/public/api/`. Both ship with the repo, so this drawer works offline.',
+        text: 'The demo world is in `src/demo-world.ts`. The full guide is in `docs/guide/`. Run `pnpm docs:api` to generate the API reference into `docs/public/api/`. That folder is not committed.',
       },
     ],
   },
@@ -143,7 +143,7 @@ export const DOC_TOPICS: DocTopic[] = [
     blocks: [
       {
         kind: 'p',
-        text: '`tryLockOn(candidates)` locks the first candidate that passes the focus system. `releaseLock()` clears the lock. The HUD `Focus nearest` button sorts the demo targets by distance and calls `tryLockOn`. Double-clicking a mesh creates a `BabylonFocusTarget` and locks it; the scene query excludes the player meshes. `QueryOcclusionResolver` pulls the camera in front of geometry instead of letting it pass through, and `BabylonDitheringSystem` fades meshes that block the view. Meshes with `metadata.nonDitherable = true` are skipped.',
+        text: '`tryLockOn(candidates)` locks the first candidate that passes the focus system. `releaseLock()` clears the lock. The HUD `Focus nearest` button sorts the demo targets by distance and calls `tryLockOn`. Double-clicking a mesh creates a `BabylonFocusTarget` and locks it; the scene query excludes the player meshes. `BabylonQueryOcclusionResolver` pulls the camera in front of geometry instead of letting it pass through, and `BabylonDitheringSystem` fades meshes that block the view. Meshes with `metadata.nonDitherable = true` are skipped.',
       },
       {
         kind: 'note',
@@ -188,7 +188,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'note',
-        text: 'Generated API reference: `docs/public/api/`.',
+        text: 'Generated API reference: run `pnpm docs:api`, then read `docs/public/api/`.',
       },
     ],
   },
@@ -236,7 +236,7 @@ export const DOC_TOPICS: DocTopic[] = [
     blocks: [
       {
         kind: 'p',
-        text: '`BabylonSceneQuery` accepts `excludedMeshes` and a `pickPredicate`. `QueryOcclusionResolver` uses the scene query and works with any adapter; `BabylonOcclusionResolver` casts Babylon rays directly.',
+        text: '`BabylonSceneQuery` accepts `excludedMeshes` and a `pickPredicate`. `BabylonQueryOcclusionResolver` uses the scene query; `BabylonOcclusionResolver` casts Babylon rays directly. The three.js and PlayCanvas adapters use the core `QueryOcclusionResolver`.',
       },
       {
         kind: 'note',
@@ -301,7 +301,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'note',
-        text: 'The editable source is `public/cat/cat.blend`. The license is in `public/cat/86110 - LICENSE.html`.',
+        text: 'The editable source is `assets-src/cat/cat.blend`. The license is in `public/cat/86110 - LICENSE.html`. `THIRD_PARTY_NOTICES.md` lists the credit and the changes made to the model.',
       },
     ],
   },

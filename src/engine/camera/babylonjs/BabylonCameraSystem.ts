@@ -80,6 +80,7 @@ const PRIORITY_VEHICLE = 20;
 
 // ─── ICameraSystem Interface ─────────────────────────────────────────────────
 
+/** Mode, update and lifecycle surface of {@link BabylonCameraSystem}. */
 export interface ICameraSystem {
   readonly activeMode: string;
   readonly isTransitioning: boolean;
@@ -108,6 +109,7 @@ export interface ICameraSystem {
 
 // ─── Input Manager Interface ─────────────────────────────────────────────────
 
+/** Look and aim input that {@link BabylonCameraSystem} reads each frame. Deltas are degrees for this frame. */
 export interface ICameraInputManager {
   getMouseDeltaX(): number;
   getMouseDeltaY(): number;
@@ -116,6 +118,12 @@ export interface ICameraInputManager {
 
 // ─── BabylonCameraSystem ─────────────────────────────────────────────────────
 
+/**
+ * Babylon.js camera orchestrator. It owns one `ArcRotateCamera`, reads look input through
+ * {@link ICameraInputManager}, runs the camera pipeline and writes the result to the camera.
+ * Do not call `camera.attachControl()`. Call `update(deltaTime)` once per frame, in seconds.
+ * Unlike the three.js and PlayCanvas systems it does not run on {@link CameraRig}.
+ */
 export class BabylonCameraSystem implements ICameraSystem {
   // ── Dependencies ───────────────────────────────────────────────────────────
 

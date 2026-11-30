@@ -23,6 +23,10 @@ const VEHICLE_ROOT_PATTERN = /^vehicle_/i;
 
 // ─── IOcclusionResolver Interface ────────────────────────────────────────────
 
+/**
+ * Keeps the camera from sitting inside geometry. `resolve` takes the follow target and the
+ * desired camera position and returns the position to use. `deltaTime` is in seconds.
+ */
 export interface IOcclusionResolver {
   resolve(
     followTarget: Vector3,

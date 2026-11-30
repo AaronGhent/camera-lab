@@ -49,12 +49,19 @@ export interface ICameraPerspectiveManager {
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
+/** Side of the follow target that the third-person camera is offset to. */
 export enum ShoulderSide {
   Left = 'left',
   Right = 'right',
   Center = 'center',
 }
 
+/**
+ * Camera modes. `ThirdPerson`, `FirstPerson` and `Isometric` are the player-selectable
+ * perspectives (see {@link Perspective}). `Cinematic` cuts between authored shots and
+ * suspends gameplay control. `Vehicle` selects the vehicle profile. `Aim`, `Spline` and
+ * `Focus` are contextual states.
+ */
 export enum CameraMode {
   ThirdPerson = 'third-person',
   FirstPerson = 'first-person',
@@ -90,23 +97,41 @@ export function isPerspective(value: unknown): value is Perspective {
 
 // ─── Data Interfaces ─────────────────────────────────────────────────────────
 
+/**
+ * One camera shake. On each enabled axis the offset is
+ * `amplitude * exp(-decayRate * t) * sin(2 * PI * frequency * t)`, scaled by a weight
+ * in [-1, 1] picked at random when the shake starts, where `t` is the seconds since it started.
+ */
 export interface ShakeParams {
+  /** Envelope amplitude in world units at `t = 0`, before the per-axis weight. */
   amplitude: number;
+  /** Oscillations per second. */
   frequency: number;
+  /** Exponential decay rate in 1/s. Larger values settle faster. */
   decayRate: number;
+  /** Seconds until the shake is removed. */
   duration: number;
-  axisMask: { x: boolean; y: boolean; z: boolean };
+  /** Axes the shake moves. An omitted mask, or an omitted axis in it, is enabled. */
+  axisMask?: { x?: boolean; y?: boolean; z?: boolean };
 }
 
+/** A camera path for the spline modes. Each segment runs from one control point to the next. */
 export interface SplinePath {
   controlPoints: Vector3Like[];
+  /** Seconds spent on each segment. A missing entry defaults to 1 second. */
   segmentDurations?: number[];
+  /**
+   * What the camera looks at on each segment. A missing entry defaults to `'follow'`, the follow
+   * target. `'fixed'` looks at `fixedLookAtPoints[segment]`. `'interpolated'` blends from
+   * `fixedLookAtPoints[segment]` to `fixedLookAtPoints[segment + 1]`.
+   */
   lookAtTargets?: ('follow' | 'fixed' | 'interpolated')[];
   fixedLookAtPoints?: Vector3Like[];
 }
 
 // ─── Scene Query Abstraction ─────────────────────────────────────────────────
 
+/** Result of a ray cast. `distance` is measured from the ray origin. `point` and `normal` describe the hit surface. */
 export interface RaycastHit {
   distance: number;
   point: Vector3Like;
@@ -170,7 +195,6 @@ export interface FocusTarget {
  * Placeholder for the full SettingsProfile interface.
  * Subsystem implementations will import the concrete type from './SettingsProfile'.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface SettingsProfileLike {
   [key: string]: unknown;
 }

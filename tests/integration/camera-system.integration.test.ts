@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, ArcRotateCamera, Scene } from '@babylonjs/core';
 import { BabylonCameraSystem } from '../../src/engine/camera/babylonjs/BabylonCameraSystem';
-import { QueryOcclusionResolver } from '../../src/engine/camera/babylonjs/QueryOcclusionResolver';
+import { BabylonQueryOcclusionResolver } from '../../src/engine/camera/babylonjs/BabylonQueryOcclusionResolver';
 import { DEFAULT_PROFILES, type SettingsProfile } from '../../src/engine/camera/core/SettingsProfile';
 import type { ICameraSceneQuery, RaycastHit, Vector3Like } from '../../src/engine/camera/core/types';
 
@@ -83,7 +83,7 @@ function createSystem(query = new StubSceneQuery()) {
   const player = makePlayer(playerPosition);
   const system = new BabylonCameraSystem(scene, camera, player, makeInput(), {
     sceneQuery: query,
-    occlusionResolver: new QueryOcclusionResolver(query),
+    occlusionResolver: new BabylonQueryOcclusionResolver(query),
   });
   return { system, camera, player, playerPosition, query };
 }
