@@ -4,8 +4,8 @@ Bug reports, fixes, docs and new engine adapters are welcome. Contributions are 
 
 ## Setup
 
-- Node: the version in `.nvmrc` (22).
-- pnpm: the version in `packageManager` in `package.json`. pnpm only; do not use npm or yarn to install.
+- Node: 22 (the version in `.nvmrc`).
+- pnpm: 12.14.0 (the version in `packageManager` in `package.json`). pnpm only; do not use npm or yarn to install.
 
 ```bash
 pnpm install
