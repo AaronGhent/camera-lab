@@ -5,6 +5,7 @@ import {
   type InstantiatedEntries,
   Mesh,
   MeshBuilder,
+  MeshoptCompression,
   type Scene,
   type Skeleton,
   TransformNode,
@@ -14,6 +15,7 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF';
 
 const CAT_ASSET_URL = 'cat/cat.glb';
+const MESHOPT_DECODER_URL = 'vendor/meshopt_decoder.js';
 const MIN_MOVE_SPEED = 0.05;
 const FOCUS_HEIGHT_RATIO = 0.66;
 const CROUCH_SQUASH = 0.32;
@@ -40,6 +42,12 @@ export class CatModelAsset {
   private constructor(private readonly _container: AssetContainer) {}
 
   static async load(scene: Scene): Promise<CatModelAsset> {
+    // cat.glb is meshopt-compressed and Babylon fetches its decoder from cdn.babylonjs.com
+    // by default. The demo must not fetch code from a third-party host at runtime. The URL
+    // is read when the first buffer is decoded, so it has to be set before the load starts.
+    MeshoptCompression.Configuration = {
+      decoder: { url: new URL(MESHOPT_DECODER_URL, document.baseURI).href },
+    };
     const url = new URL(CAT_ASSET_URL, document.baseURI).href;
     const container = await LoadAssetContainerAsync(url, scene);
     return new CatModelAsset(container);

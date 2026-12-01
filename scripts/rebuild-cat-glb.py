@@ -8,6 +8,34 @@ texture with explicit UVs, and exports the existing rig and walk/run actions.
 Run from the repository root:
 
     blender --background assets-src/cat/cat.blend --python scripts/rebuild-cat-glb.py
+
+This script writes an uncompressed GLB. The committed public/cat/cat.glb is that
+file after the four commands below, which use @gltf-transform/cli 4.5.1 through
+pnpm dlx, so nothing is added to package.json. Copy the Blender output to
+uncompressed.glb and run them from a scratch directory:
+
+    pnpm dlx @gltf-transform/cli@4.5.1 webp uncompressed.glb 1.glb --pattern cat-skin-padded --near-lossless true --quality 60 --effort 100
+    pnpm dlx @gltf-transform/cli@4.5.1 webp 1.glb 2.glb --pattern cat-eye --near-lossless true --quality 80 --effort 100
+    pnpm dlx @gltf-transform/cli@4.5.1 webp 2.glb 3.glb --pattern cat-fur-normal --near-lossless true --quality 80 --effort 100
+    pnpm dlx @gltf-transform/cli@4.5.1 meshopt 3.glb cat.glb --quantization-volume scene --quantize-position 16
+
+Then copy cat.glb to public/cat/cat.glb. The three webp commands each convert one
+texture. The skin colour map is near-lossless at quality 60, and the eye map and
+the fur normal map are near-lossless at quality 80. Plain lossy WebP at quality
+90 softened the fur grain in close-ups. The meshopt command applies
+EXT_meshopt_compression and KHR_mesh_quantization. Two options matter. The scene
+quantization volume keeps the four meshes on one shared skin, where the default
+gives each mesh its own copy. The 16 bit positions keep the whisker tips, which
+the default 14 bits shortened.
+
+Use only these commands. The CLI's optimize, simplify, weld, join, flatten and
+prune commands change the node, mesh or vertex structure that the walk and run
+clips and the rest of the demo rely on, and the result was not checked against
+them.
+
+The compressed file needs the meshopt decoder at runtime. The demo loads it from
+public/vendor/meshopt_decoder.js, see CatModelAsset.load in
+src/engine/player/babylonjs/CatModel.ts.
 """
 
 from pathlib import Path
