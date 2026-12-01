@@ -30,7 +30,7 @@ Exclude the follow transform. Otherwise the ray starts inside the avatar and the
 - `feelerPairs` and `feelerYawOffset` control predictive rays.
 - `collisionCompressionSpeed` and `collisionRecoverySpeed` control smoothing.
 
-Babylon ships `BabylonOcclusionResolver`; three.js and PlayCanvas use the core `QueryOcclusionResolver`.
+Babylon ships `BabylonOcclusionResolver` and `BabylonQueryOcclusionResolver`, the query-based resolver for Babylon vectors. three.js and PlayCanvas use the core `QueryOcclusionResolver`.
 
 ## Prop fading
 

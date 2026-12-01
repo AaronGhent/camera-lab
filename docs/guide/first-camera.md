@@ -9,7 +9,7 @@ import { ArcRotateCamera, Engine, Scene } from '@babylonjs/core';
 import {
   BabylonCameraSystem,
   BabylonSceneQuery,
-  QueryOcclusionResolver,
+  BabylonQueryOcclusionResolver,
 } from 'camera-lab/babylon';
 
 const engine = new Engine(canvas);
@@ -35,7 +35,7 @@ const system = new BabylonCameraSystem(
   },
   {
     sceneQuery: query,
-    occlusionResolver: new QueryOcclusionResolver(query),
+    occlusionResolver: new BabylonQueryOcclusionResolver(query),
   },
 );
 

@@ -63,6 +63,8 @@ const id = system.playAnimation({
 system.stopAnimation(id);
 ```
 
+`axisMask` is optional. Axes it leaves out are enabled, so `axisMask: { y: false }` shakes x and z only.
+
 ## Profiles
 
 Profiles describe framing, rotation, collision, effects and dithering. Push a profile by name to layer it on the stack:

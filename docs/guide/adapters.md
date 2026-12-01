@@ -36,7 +36,7 @@ interface CameraRigBackend {
 | Scene query | `BabylonSceneQuery` | `ThreeSceneQuery` | `PlayCanvasSceneQuery` |
 | Focus target | `BabylonFocusTarget` | `ThreeFocusTarget` | `PlayCanvasFocusTarget` |
 | Mesh reference | `BabylonMeshReference` | `ThreeMeshReference` | `PlayCanvasMeshReference` |
-| Occlusion | `BabylonOcclusionResolver` or core `QueryOcclusionResolver` | core `QueryOcclusionResolver` | core `QueryOcclusionResolver` |
+| Occlusion | `BabylonOcclusionResolver` or `BabylonQueryOcclusionResolver` | core `QueryOcclusionResolver` | core `QueryOcclusionResolver` |
 | Dithering | `BabylonDitheringSystem` | core `QueryDitheringSystem` | core `QueryDitheringSystem` |
 
 ## Babylon is the exception

@@ -1,8 +1,8 @@
 # Camera Lab
 
-A composable camera system with an engine-agnostic TypeScript core and adapters for Babylon.js, three.js and PlayCanvas — third-person framing, first-person, isometric, cinematic shots, focus lock, occlusion, profile blending and transitions, with a playable Babylon demo world.
+A composable camera system with an engine-agnostic TypeScript core and adapters for Babylon.js, three.js and PlayCanvas: third-person framing, first-person, isometric, cinematic shots, focus lock, occlusion, profile blending and transitions, with a playable Babylon demo world.
 
-> The demo is not deployed. Build the full static site with `pnpm build:site`, then serve `dist/` or preview it with `pnpm preview:site`. Deployment is up to the host.
+> No hosted demo yet. Run it locally with `pnpm install` and `pnpm dev` (see [Run the demo](#run-the-demo)).
 
 ![Third person](./docs/third-person.png)
 
@@ -18,13 +18,19 @@ A composable camera system with an engine-agnostic TypeScript core and adapters 
 
 38 s, 1080p30, H.264, 3.8 MB. The recording covers third person presets, first person, isometric, cinematic, the squeeze tunnel, NPC dialogue, and focus lock with shake.
 
+## Status
+
+Version 0.x. The three.js and PlayCanvas adapters run on `CameraRig` and cover the gameplay pipeline: third person, first person, isometric, cinematic, presets, focus, occlusion, splines, shake, dialogue and profile blending.
+
+`BabylonCameraSystem` predates `CameraRig`. It keeps its own orchestrator and shares the core controllers, profiles and contracts. Moving it onto `CameraRig` is the remaining consolidation, and `BabylonCameraSystem.parity.test.ts` guards drift between the two. Prop dithering relies on engine material alpha; PlayCanvas uses `StandardMaterial.opacity`.
+
 ## What it is
 
-- **Pure core**: `src/engine/camera/core` has no engine, DOM or game imports. Controllers, profiles, transitions and `CameraRig` are plain TypeScript + math.
+- **Pure core**: `src/engine/camera/core` has no engine, DOM or game imports. Controllers, profiles, transitions and `CameraRig` are plain TypeScript and math.
 - **Engine adapters**: Babylon's orchestrator keeps its `ArcRotateCamera` handling; three.js and PlayCanvas backends drive `PerspectiveCamera` and PlayCanvas camera entities through the shared `CameraRig` runtime.
 - **Predictable pipeline**: profile stack → rotation follow → anticipation → framing → effects → focus → first person → spherical position → spline → occlusion → dithering → apply.
 - **Fault-isolated**: a subsystem that throws is skipped for that frame and logged; the camera keeps rendering.
-- **Tested**: 265 Vitest tests (including fast-check property tests, adapter coverage and Babylon/CameraRig parity checks) plus Playwright browser tests for the demo and examples.
+- **Tested**: Vitest unit tests with `fast-check` property tests (adapter coverage and Babylon/`CameraRig` parity checks included) and Playwright browser tests for the demo and examples. See [Testing](docs/guide/testing.md).
 
 ## Run the demo
 
@@ -33,7 +39,7 @@ pnpm install
 pnpm dev
 ```
 
-Open the printed local URL. Drag to look, `WASD` to move, `Shift` to sprint, `Space` to jump, `C` to crouch, and double-click any mesh to focus it. Crouch through the low tunnel or squeeze between the close pillars to trigger the squeeze camera, and use **Talk to NPC** for the conversation shot.
+Open the printed local URL. Drag to look, `WASD` to move, `Shift` to sprint, `Space` to jump, `C` to crouch, and double-click any mesh to focus it. Crouch through the low tunnel or squeeze between the close pillars to trigger the squeeze camera, and use **Talk to NPC** for the conversation shot. `pnpm dev` also serves the three.js example at `/examples/three/` and the PlayCanvas example at `/examples/playcanvas/`.
 
 The demo exercises every mode:
 
@@ -54,9 +60,9 @@ The package ships ESM with TypeScript declarations. Engine libraries are optiona
 
 ```bash
 # once published
-pnpm add camera-lab @babylonjs/core   # Babylon.js
-pnpm add camera-lab three             # three.js
-pnpm add camera-lab playcanvas        # PlayCanvas
+pnpm add camera-lab @babylonjs/core      # Babylon.js
+pnpm add camera-lab three @types/three   # three.js, TypeScript types come from @types/three
+pnpm add camera-lab playcanvas           # PlayCanvas
 
 # or from a local checkout
 pnpm build:lib
@@ -81,7 +87,7 @@ import { ArcRotateCamera, Engine, Scene } from '@babylonjs/core';
 import {
   BabylonCameraSystem,
   BabylonSceneQuery,
-  QueryOcclusionResolver,
+  BabylonQueryOcclusionResolver,
 } from 'camera-lab/babylon';
 
 const engine = new Engine(canvas);
@@ -101,7 +107,7 @@ const system = new BabylonCameraSystem(
   },
   {
     sceneQuery: query,
-    occlusionResolver: new QueryOcclusionResolver(query),
+    occlusionResolver: new BabylonQueryOcclusionResolver(query),
   },
 );
 
@@ -111,7 +117,7 @@ scene.onBeforeRenderObservable.add(() => {
 engine.runRenderLoop(() => scene.render());
 ```
 
-`player` is the `AbstractMesh` root the camera follows. Do not call `camera.attachControl()` — the orchestrator owns the camera.
+`player` is the `AbstractMesh` root the camera follows. Do not call `camera.attachControl()`; the orchestrator owns the camera.
 
 ### three.js
 
@@ -132,7 +138,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-`player` is the `Object3D` the camera follows. The system sets `camera.position`, `camera.quaternion` (via `lookAt`), `fov` and `near`, then calls `updateProjectionMatrix()`.
+`player` is the `Object3D` the camera follows. `input` is a `CameraRigInput`: `getMouseDeltaX()` and `getMouseDeltaY()` return this frame's look delta in degrees, and `isAiming()` returns a boolean. The system sets `camera.position`, `camera.quaternion` (via `lookAt`), `fov` and `near`, then calls `updateProjectionMatrix()`.
 
 ### PlayCanvas
 
@@ -155,7 +161,7 @@ const system = new PlayCanvasCameraSystem(cameraEntity, player, input, {
 app.on('update', (dt) => system.update(dt));
 ```
 
-`player` is the follow `Entity`. The system positions the camera entity, calls `lookAt` toward the pivot, and writes `camera.fov` / `nearClip`.
+`player` is the follow `Entity` and `input` is the same `CameraRigInput`. The system positions the camera entity, calls `lookAt` toward the pivot, and writes `camera.fov` / `nearClip`.
 
 ### Modes and controls
 
@@ -193,12 +199,12 @@ system.tryLockOn([new PlayCanvasFocusTarget(entity)]); // camera-lab/playcanvas
 | `ICameraSceneQuery` | `BabylonSceneQuery` | `ThreeSceneQuery` | `PlayCanvasSceneQuery` |
 | `FocusTarget` | `BabylonFocusTarget` | `ThreeFocusTarget` | `PlayCanvasFocusTarget` |
 | `MeshReference` | `BabylonMeshReference` | `ThreeMeshReference` | `PlayCanvasMeshReference` |
-| Occlusion | `BabylonOcclusionResolver` or core `QueryOcclusionResolver` | core `QueryOcclusionResolver` | core `QueryOcclusionResolver` |
+| Occlusion | `BabylonOcclusionResolver` or `BabylonQueryOcclusionResolver` | core `QueryOcclusionResolver` | core `QueryOcclusionResolver` |
 | Dithering | `BabylonDitheringSystem` | core `QueryDitheringSystem` | core `QueryDitheringSystem` |
 
 ## Documentation
 
-The guide lives in [`docs/guide/`](docs/guide/install.md) and ships as a static VitePress site. The API reference is generated from TSDoc.
+The guide lives in [`docs/guide/`](docs/guide/install.md) and ships as a static VitePress site. The API reference is generated from TSDoc. Hosting, the Pages workflow and base paths are in [Demos and hosting](docs/guide/demos.md).
 
 ```bash
 pnpm docs:api     # TypeDoc → docs/public/api
@@ -228,49 +234,19 @@ Profile priorities: base `0`, cycle `5`, first person `6`, combat `10`, vehicle 
 
 ```bash
 pnpm typecheck     # tsc
-pnpm test          # Vitest + fast-check, 265 tests
+pnpm test          # Vitest + fast-check
 pnpm test:e2e      # Chromium, Chrome and Firefox; Opera when OPERA_PATH is set
 pnpm build:demo    # static demo -> dist/
 pnpm build:lib     # ESM package + declarations -> lib/
+pnpm check:package # pack the library and check its entry points (after build:lib)
 ```
 
 The integration suite runs several frames through the orchestrator with a stub scene query and asserts orbit convergence, blended transitions, and occlusion pulling the camera in front of geometry. The three.js and PlayCanvas suites run the real engine math headless with fake scene queries.
 
-## Deploy
-
-`.github/workflows/camera-lab-ci.yml` runs typecheck, Vitest, the static build, the library build and Playwright on every push/PR. `.gitea/workflows/build-site.yml` builds the full site on Gitea.
-
-`pnpm build:site` builds the demos, the guide and the API into `dist/`. `.github/workflows/camera-lab-pages.yml` is an optional GitHub Pages path: it runs `VITEPRESS_BASE=/camera-lab/docs/` so project pages resolve the docs, then uploads `dist`. Nothing deploys until you enable Pages or copy `dist/` to a host.
-
-`.gitea/workflows/build-site.yml` installs dependencies and runs `pnpm build:site` on push and pull request. It has no deploy step.
-
-## Examples and hosting
-
-`pnpm dev` serves all three integrations:
-
-- `http://localhost:5173/` for the Babylon.js demo
-- `http://localhost:5173/examples/three/` for the three.js example
-- `http://localhost:5173/examples/playcanvas/` for the PlayCanvas example
-
-`pnpm build:site` emits the complete site:
-
-```text
-dist/index.html
-dist/examples/three/index.html
-dist/examples/playcanvas/index.html
-dist/docs/index.html
-```
-
-`pnpm preview:site` serves `dist/` locally. The Vite base is relative (`./`), so the demos work under any mount path. VitePress needs an absolute base, so `build:site` defaults `VITEPRESS_BASE` to `/docs/` for serving `dist/` at a site root. The optional GitHub Pages workflow sets `VITEPRESS_BASE=/camera-lab/docs/` for `https://<user>.github.io/camera-lab/`. Set it to the actual docs subpath on other hosts.
-
-## Scope
-
-The core and `CameraRig` stay renderer- and game-agnostic. The three.js and PlayCanvas adapters cover the gameplay pipeline on `CameraRig`: third person, first person, isometric, cinematic, presets, focus, occlusion, splines, shake, dialogue and profile blending. `BabylonCameraSystem` predates `CameraRig` and keeps its own orchestrator plus Babylon-specific avatar and dithering handling; migrating it onto `CameraRig` is the remaining consolidation. Prop dithering relies on engine material alpha; PlayCanvas uses `StandardMaterial.opacity`.
-
 ## Credits
 
-The demo cat is “Rigged and animated Cat” by JonasDichelle, licensed CC BY 3.0. Source: Blend Swap #86110. The bundled license is at [`public/cat/86110 - LICENSE.html`](public/cat/86110%20-%20LICENSE.html).
+The demo cat is "Rigged and animated Cat" by JonasDichelle ([Blend Swap](https://blendswap.com/blend/18519), blend #86110), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). `public/cat/cat.glb` is a modified version: `scripts/rebuild-cat-glb.py` converts the particle hair to skinned strand meshes, bakes the eye texture and exports the rig and the walk and run actions to glTF. The saved license page is at [`public/cat/86110 - LICENSE.html`](public/cat/86110%20-%20LICENSE.html). Fonts and the full list are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). The cat model (`public/cat/`, `assets-src/cat/`) and the fonts in `src/assets/fonts/` keep their own licenses and are not covered by the MIT license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

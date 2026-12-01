@@ -3,9 +3,9 @@
 Camera Lab ships ESM with TypeScript declarations. Engine libraries are optional peer dependencies, so install only the adapter you use.
 
 ```bash
-pnpm add camera-lab @babylonjs/core   # Babylon.js
-pnpm add camera-lab three             # three.js
-pnpm add camera-lab playcanvas        # PlayCanvas
+pnpm add camera-lab @babylonjs/core      # Babylon.js
+pnpm add camera-lab three @types/three   # three.js, TypeScript types come from @types/three
+pnpm add camera-lab playcanvas           # PlayCanvas
 ```
 
 From a local checkout:

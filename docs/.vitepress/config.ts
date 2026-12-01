@@ -25,7 +25,6 @@ export default defineConfig({
           { text: 'Adapters', link: '/guide/adapters' },
           { text: 'Player', link: '/guide/player' },
           { text: 'Testing', link: '/guide/testing' },
-          { text: 'Migration', link: '/guide/migration' },
           { text: 'Demos and hosting', link: '/guide/demos' },
         ],
       },
