@@ -1,10 +1,10 @@
 /**
- * EffectsController — engine-agnostic camera effects subsystem.
+ * EffectsController: engine-agnostic camera effects subsystem.
  *
  * Manages speed-based FOV changes, pitch-based distance adjustments,
  * and camera shake with multiple simultaneous instances.
  *
- * Zero engine dependencies — uses only Vector3Like from types.ts.
+ * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
  *
  * Satisfies Requirements 3.1, 3.2, 3.3, 3.4, 9.1, 9.2, 9.3, 9.4, 9.5, 10.1, 10.2, 10.3, 10.4

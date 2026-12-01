@@ -70,7 +70,7 @@ describe('FramingController Property Tests', () => {
           const ctrl = new FramingController();
           ctrl.setShoulder(side);
 
-          // Settle the controller — azimuth doesn't affect lateral offset computation
+          // Settle the controller: azimuth doesn't affect lateral offset computation
           // but we use it as the pitch parameter to show independence
           settleController(ctrl, profile, azimuth * (180 / Math.PI) * 0.1, false);
 

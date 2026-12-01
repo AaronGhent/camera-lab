@@ -45,13 +45,13 @@ function makeProfile(overrides?: Partial<SettingsProfile['dithering']>): Setting
 
 // ─── Arbitraries ─────────────────────────────────────────────────────────────
 
-/** Minimum opacity in (0, 1) exclusive — must be positive and less than 1. */
+/** Minimum opacity in (0, 1) exclusive: must be positive and less than 1. */
 const minOpacityArb = fc.double({ min: 0.01, max: 0.99, noNaN: true, noDefaultInfinity: true });
 
-/** Dither speed — positive rate for interpolation. */
+/** Dither speed: positive rate for interpolation. */
 const ditherSpeedArb = fc.double({ min: 0.5, max: 20.0, noNaN: true, noDefaultInfinity: true });
 
-/** Number of update frames to simulate — must be at least RAYCAST_INTERVAL (4) so a raycast fires. */
+/** Number of update frames to simulate: must be at least RAYCAST_INTERVAL (4) so a raycast fires. */
 const frameCountArb = fc.integer({ min: 4, max: 100 });
 
 /** Delta time per frame (reasonable range). */
@@ -359,7 +359,7 @@ describe('BabylonDitheringSystem Owner Dithering Property Tests', () => {
             const playerMesh = makeMesh('player');
             const cameraPos = new Vector3(0, 0, -distance);
 
-            // Run in first-person mode — opacity should remain 1.0
+            // Run in first-person mode: opacity should remain 1.0
             for (let f = 0; f < frames; f++) {
               system.updateOwnerDithering(cameraPos, playerMesh, distance, true, profile, dt);
             }

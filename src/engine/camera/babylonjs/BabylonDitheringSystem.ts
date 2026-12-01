@@ -1,5 +1,5 @@
 /**
- * BabylonDitheringSystem — material-based occlusion transparency.
+ * BabylonDitheringSystem: material-based occlusion transparency.
  *
  * Detects meshes intersecting the camera-to-target ray each frame and fades
  * them out to a configurable minimum opacity. When meshes no longer intersect,
@@ -120,7 +120,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
   ): void {
     const dither = profile.dithering;
 
-    // Early out: dithering disabled — restore all meshes.
+    // Early out: dithering disabled, restore all meshes.
     if (!dither.enableDithering) {
       this._restoreAll();
       return;
@@ -258,7 +258,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
   ): void {
     const dither = profile.dithering;
 
-    // Owner dithering disabled or in first-person mode — restore and return
+    // Owner dithering disabled or in first-person mode: restore and return
     if (!dither.enableDithering || !dither.ditherOwner || isFirstPerson) {
       if (this._ownerOriginalOpacity !== null) {
         const lerpFactor = 1 - Math.exp(-dither.ditherSpeed * dt);
@@ -295,7 +295,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
         playerMesh.visibility = minOpacity;
       }
     } else {
-      // Distance exceeds threshold — restore opacity
+      // Distance exceeds threshold: restore opacity
       if (this._ownerOriginalOpacity !== null) {
         const lerpFactor = 1 - Math.exp(-dither.ditherSpeed * dt);
         playerMesh.visibility = playerMesh.visibility + (this._ownerOriginalOpacity - playerMesh.visibility) * lerpFactor;
@@ -339,7 +339,7 @@ export class BabylonDitheringSystem implements IDitheringSystem {
       return false;
     }
 
-    // Skip very small meshes (grass, particles) — not worth dithering
+    // Skip very small meshes (grass, particles): not worth dithering
     if (!mesh.isPickable) return false;
     const bounds = mesh.getBoundingInfo();
     if (bounds) {

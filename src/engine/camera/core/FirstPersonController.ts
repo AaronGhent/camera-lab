@@ -1,5 +1,5 @@
 /**
- * FirstPersonController — engine-agnostic first-person camera subsystem.
+ * FirstPersonController: engine-agnostic first-person camera subsystem.
  *
  * Computes head bob oscillation and viewmodel offset/rotation each frame.
  * Head bob is a periodic vertical + horizontal oscillation synchronized to
@@ -7,7 +7,7 @@
  * Viewmodel offset positions an equipped item relative to the camera with
  * a reduced bob applied via a configurable lag factor.
  *
- * Zero engine dependencies — uses only Vector3Like from types.ts.
+ * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
  *
  * Satisfies Requirements 16.1, 16.2, 16.3, 16.4, 16.5, 18.1, 18.2, 18.4
@@ -144,7 +144,7 @@ export class FirstPersonController implements IFirstPersonController {
     this._scratchViewmodelOffset.y = fp.viewmodelOffsetY + verticalBob * viewmodelBobLag;
     this._scratchViewmodelOffset.z = fp.viewmodelOffsetZ;
 
-    // Step 6: Viewmodel rotation — small tilt based on horizontal bob
+    // Step 6: Viewmodel rotation, small tilt based on horizontal bob
     // Roll tilt proportional to horizontal bob for weapon sway effect
     this._scratchViewmodelRotation.x = 0;
     this._scratchViewmodelRotation.y = 0;

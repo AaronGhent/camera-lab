@@ -1,5 +1,5 @@
 /**
- * Core camera system — engine-agnostic.
+ * Core camera system: engine-agnostic.
  * No @babylonjs/core imports allowed in this directory.
  */
 export * from './types';

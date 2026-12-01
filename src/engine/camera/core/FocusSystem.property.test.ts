@@ -140,7 +140,7 @@ describe('FocusSystem — Property 14: Focus lock-on range boundary', () => {
           const actualDist = distance(playerPos, currentPos);
           expect(actualDist).toBeGreaterThan(autoClearDist);
 
-          // Call update — should release the lock
+          // Call update: should release the lock
           const result = focusSystem.update(playerPos, profile, 0.016);
           expect(result).toBeNull();
           expect(focusSystem.isLocked).toBe(false);
@@ -178,7 +178,7 @@ describe('FocusSystem — Property 14: Focus lock-on range boundary', () => {
           expect(locked).toBe(true);
           expect(focusSystem.isLocked).toBe(true);
 
-          // Update — should remain locked since target is within range
+          // Update: should remain locked since target is within range
           const result = focusSystem.update(playerPos, profile, 0.016);
           expect(result).not.toBeNull();
           expect(focusSystem.isLocked).toBe(true);
@@ -411,7 +411,7 @@ describe('FocusSystem — Property 33: Visibility timeout releases lock', () => 
           // Restore LOS
           focusSystem.setLineOfSight(true);
 
-          // Update once more — should still be locked
+          // Update once more: should still be locked
           const result = focusSystem.update(playerPos, profile, dt);
           expect(result).not.toBeNull();
           expect(focusSystem.isLocked).toBe(true);

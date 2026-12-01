@@ -1,14 +1,14 @@
 /**
  * Engine-agnostic types and interfaces for the camera system plugin.
  *
- * This module contains no engine imports — all subsystems depend only on
+ * This module contains no engine imports: all subsystems depend only on
  * these minimal interfaces and pure math. This allows the camera system
  * to be reused across different engines (Babylon.js, Three.js, etc.).
  */
 
 // ─── Primitive Interfaces ────────────────────────────────────────────────────
 
-/** Minimal 3D vector interface — engine-agnostic */
+/** Minimal 3D vector interface: engine-agnostic */
 export interface Vector3Like {
   x: number;
   y: number;
@@ -138,7 +138,7 @@ export interface RaycastHit {
   normal: Vector3Like;
 }
 
-/** Opaque mesh reference — engine adapter maps this to actual mesh */
+/** Opaque mesh reference: engine adapter maps this to actual mesh */
 export interface MeshReference {
   id: string;
   /** Current opacity (0-1) */

@@ -35,7 +35,7 @@ export class LetterboxOverlay {
   constructor(gui: AdvancedDynamicTexture) {
     this._gui = gui;
 
-    // Top bar — anchored to the top edge of the viewport
+    // Top bar: anchored to the top edge of the viewport
     this._topBar = new Rectangle('letterboxTop');
     this._topBar.width = '100%';
     this._topBar.height = '0%';
@@ -47,7 +47,7 @@ export class LetterboxOverlay {
     this._topBar.isHitTestVisible = false;
     this._gui.addControl(this._topBar);
 
-    // Bottom bar — anchored to the bottom edge of the viewport
+    // Bottom bar: anchored to the bottom edge of the viewport
     this._bottomBar = new Rectangle('letterboxBottom');
     this._bottomBar.width = '100%';
     this._bottomBar.height = '0%';

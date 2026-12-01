@@ -43,13 +43,13 @@ const orderedSpeedPairArb = fc.tuple(
 /** Angle in radians for movement direction. */
 const angleArb = fc.double({ min: -Math.PI, max: Math.PI, noNaN: true, noDefaultInfinity: true });
 
-/** Anticipation strength (maxOffset) — positive value. */
+/** Anticipation strength (maxOffset): positive value. */
 const strengthArb = fc.double({ min: 0.5, max: 10, noNaN: true, noDefaultInfinity: true });
 
-/** Anticipation full speed — the speed at which offset reaches maximum. */
+/** Anticipation full speed: the speed at which offset reaches maximum. */
 const fullSpeedArb = fc.double({ min: 2, max: 15, noNaN: true, noDefaultInfinity: true });
 
-/** Interpolation speed — how fast the offset converges. */
+/** Interpolation speed: how fast the offset converges. */
 const interpSpeedArb = fc.double({ min: 1, max: 20, noNaN: true, noDefaultInfinity: true });
 
 // ─── Tests ───────────────────────────────────────────────────────────────────

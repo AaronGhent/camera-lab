@@ -36,7 +36,7 @@ const directionAngleArb = fc.double({ min: 0, max: Math.PI * 2, noNaN: true, noD
 /** Small positive deltaTime for a single frame. */
 const deltaTimeArb = fc.double({ min: 0.001, max: 0.1, noNaN: true, noDefaultInfinity: true });
 
-/** Vertical velocity — can be positive (going up) or negative (falling). */
+/** Vertical velocity: can be positive (going up) or negative (falling). */
 const verticalVelocityArb = fc.double({ min: -50, max: 50, noNaN: true, noDefaultInfinity: true });
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -274,7 +274,7 @@ describe('RotationFollow Property Tests', () => {
           const effectiveDeltaInZone = resultInZone.elevation - startInZone;
 
           // ── Test outside soft zone (well within bounds) ──
-          // Start at 20° — far from any limit, no soft constraint applies
+          // Start at 20°: far from any limit, no soft constraint applies
           const startOutside = 20;
           const rfOutside = new RotationFollow();
           rfOutside.update(0, startOutside, null, 0, false, true, profile, dt);

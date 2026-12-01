@@ -1,11 +1,11 @@
 /**
- * SplineController — engine-agnostic Catmull-Rom spline camera controller.
+ * SplineController: engine-agnostic Catmull-Rom spline camera controller.
  *
  * Supports two modes:
  * - Tethered: camera tracks the closest point on the spline to the player
  * - Timed: camera moves along the spline at per-segment timing (cutscenes)
  *
- * Pure math — no engine imports. Uses Vector3Like for all 3D operations.
+ * Pure math: no engine imports. Uses Vector3Like for all 3D operations.
  *
  * Satisfies Requirements 14.1, 14.2, 14.3, 14.4, 14.5, 15.1, 15.2, 15.3, 15.4, 15.5
  */
@@ -192,7 +192,7 @@ export class SplineController implements ISplineController {
     this._elapsed = this._totalDuration;
     this._currentSegment = this._currentSpline.controlPoints.length - 2;
 
-    // Deactivate — orchestrator will handle transition back
+    // Deactivate: orchestrator will handle transition back
     this._isActive = false;
     this._isTimed = false;
     this._currentSpline = null;
@@ -404,7 +404,7 @@ export class SplineController implements ISplineController {
     // Check if sequence is complete
     if (this._elapsed >= this._totalDuration) {
       this._elapsed = this._totalDuration;
-      // Deactivate — orchestrator handles transition back
+      // Deactivate: orchestrator handles transition back
       this._isActive = false;
       this._isTimed = false;
 

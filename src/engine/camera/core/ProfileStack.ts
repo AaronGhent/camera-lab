@@ -1,11 +1,11 @@
 /**
- * ProfileStack — priority-ordered profile management.
+ * ProfileStack: priority-ordered profile management.
  *
  * Maintains a registry of named SettingsProfiles and a priority-sorted stack
  * of active profiles. When the effective top profile changes (via push/pop),
  * the ProfileTransitionEngine smoothly blends between the old and new profile.
  *
- * No engine dependencies — pure math.
+ * No engine dependencies: pure math.
  *
  * Satisfies Requirements 19.3, 19.4
  */
@@ -185,7 +185,7 @@ export class ProfileStack implements IProfileStack {
         // Start a smooth transition from current state to new top
         this._transitionEngine.interrupt(newTopProfile, blendDuration);
       } else {
-        // Instant switch — no transition
+        // Instant switch: no transition
         this._currentBlended = newTopProfile;
         // Start a zero-duration transition so the engine settles on the new profile
         this._transitionEngine.start(newTopProfile, newTopProfile, 0);

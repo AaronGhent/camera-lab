@@ -1,13 +1,13 @@
 // src/engine/camera/HudVisibility.ts
 // Hide/restore every Babylon GUI layer (and optional DOM overlays) in one
-// call — used by cinematic mode and photo mode. Restores exactly what it hid,
+// call, used by cinematic mode and photo mode. Restores exactly what it hid,
 // so layers that were already disabled stay disabled.
 
 import type { Scene } from '@babylonjs/core';
 
 /** DOM overlays that are part of the gameplay HUD but not Babylon GUI. */
 export const GAMEPLAY_DOM_SELECTORS = ['#minimap-dom-canvas'] as const;
-/** Dev overlays (build tag, Tweakpane debug menu) — hidden for clean shots. */
+/** Dev overlays (build tag, Tweakpane debug menu): hidden for clean shots. */
 export const DEV_DOM_SELECTORS = ['#build-tag', '.tp-dfwv'] as const;
 
 interface ToggleableLayer {

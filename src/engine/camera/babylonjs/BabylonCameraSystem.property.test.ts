@@ -107,7 +107,7 @@ describe('BabylonCameraSystem Property Tests', () => {
             system.registerProfile('custom', customProfile);
             system.pushProfile('custom', priority, 0); // instant switch, no blend
 
-            // Call update — the change should take effect immediately
+            // Call update: the change should take effect immediately
             system.update(dt);
 
             const expectedCustomFovRad = (customFov + customProfile.framing.fovOffset) * DEG_TO_RAD;
@@ -159,7 +159,7 @@ describe('BabylonCameraSystem Property Tests', () => {
             const expectedCustomFovRad = (customFov + customProfile.framing.fovOffset) * DEG_TO_RAD;
             expect(camera.fov).toBeCloseTo(expectedCustomFovRad, 4);
 
-            // Pop the custom profile (instant, no blend) — should restore defaults
+            // Pop the custom profile (instant, no blend): should restore defaults
             system.popProfile('custom', 0);
             system.update(dt);
 

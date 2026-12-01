@@ -87,7 +87,7 @@ describe('BabylonCameraSystem Integration Tests', () => {
       // Player is at (5, 0, 5), camera should move to follow
       system.update(0.016);
 
-      // Camera should not be at origin — it should be offset from the player
+      // Camera should not be at origin: it should be offset from the player
       const pos = camera.position;
       const isAtOrigin = pos.x === 0 && pos.y === 0 && pos.z === 0;
       expect(isAtOrigin).toBe(false);

@@ -1,11 +1,11 @@
 /**
- * CameraRegistry — engine-agnostic multi-camera switching logic.
+ * CameraRegistry: engine-agnostic multi-camera switching logic.
  *
  * Maintains a registry of named camera instances with their configurations.
  * Supports instant (cut) and smooth blend switching between cameras.
  * Interpolates position, rotation (as target), and FOV during smooth blend.
  *
- * Zero engine dependencies — uses only Vector3Like from types.ts.
+ * Zero engine dependencies: uses only Vector3Like from types.ts.
  *
  * Satisfies Requirements 33.1, 33.2, 33.3, 33.4, 33.5
  */
@@ -105,10 +105,10 @@ export class CameraRegistry implements ICameraRegistry {
       this._activeCameraName = name;
       this._blend = null;
     } else {
-      // Smooth blend — determine source config
+      // Smooth blend: determine source config
       const sourceConfig = this._getCurrentConfig();
       if (!sourceConfig) {
-        // No source — instant switch
+        // No source: instant switch
         this._activeCameraName = name;
         this._blend = null;
         return;
@@ -146,7 +146,7 @@ export class CameraRegistry implements ICameraRegistry {
     }
 
     if (!this._blend) {
-      // No blend active — return active camera config
+      // No blend active: return active camera config
       const config = this._cameras.get(this._activeCameraName);
       if (!config) return null;
       this._scratchPosition.x = config.position.x;

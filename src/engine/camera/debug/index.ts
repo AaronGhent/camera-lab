@@ -1,5 +1,5 @@
 /**
- * Camera debug panel — dev-only, tree-shaken in production.
+ * Camera debug panel: dev-only, tree-shaken in production.
  * Provides comprehensive Tweakpane UI for all subsystem parameters.
  */
 

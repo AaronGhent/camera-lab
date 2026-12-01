@@ -1,5 +1,5 @@
 /**
- * TransitionEngine — smoothly interpolates camera parameters between two states
+ * TransitionEngine: smoothly interpolates camera parameters between two states
  * over a configurable duration using an ease-in-out (smoothstep) curve.
  *
  * Supports both legacy CameraPreset blending and full SettingsProfile blending.
@@ -146,7 +146,7 @@ export class TransitionEngine implements ITransitionEngine {
    */
   update(deltaTime: number): CameraPreset {
     if (!this._active || this._from === null || this._to === null) {
-      // No active transition — return the settled target (or a zero preset if
+      // No active transition: return the settled target (or a zero preset if
       // update() is called before start()).
       if (this._current === null) {
         // Should not happen in normal usage, but guard defensively.
@@ -166,7 +166,7 @@ export class TransitionEngine implements ITransitionEngine {
     this._elapsed += deltaTime;
 
     if (this._elapsed >= this._duration) {
-      // Transition complete — settle on the target.
+      // Transition complete: settle on the target.
       this._current = clonePreset(this._to);
       this._active = false;
       return this._current;
@@ -242,7 +242,7 @@ function cloneProfile(profile: SettingsProfile): SettingsProfile {
 }
 
 /**
- * ProfileTransitionEngine — smoothly interpolates all SettingsProfile fields
+ * ProfileTransitionEngine: smoothly interpolates all SettingsProfile fields
  * between two profiles over a configurable duration using smoothstep.
  *
  * Uses `blendProfiles()` from SettingsProfile for per-field linear interpolation,

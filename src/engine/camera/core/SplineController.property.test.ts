@@ -103,7 +103,7 @@ describe('SplineController Property Tests', () => {
           // The result distance to player should be close to the independently
           // computed closest distance (within sampling tolerance).
           // Use a generous tolerance since the controller samples at 16/segment
-          // while our reference uses 64/segment — different sampling can find
+          // while our reference uses 64/segment: different sampling can find
           // slightly different closest points on curved splines.
           const tolerance = 5.0; // Allow up to 5 units difference due to sampling resolution
           expect(Math.abs(resultDistToPlayer - closestDist)).toBeLessThan(tolerance);

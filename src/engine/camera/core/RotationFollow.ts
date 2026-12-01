@@ -1,5 +1,5 @@
 /**
- * RotationFollow — engine-agnostic rotation follow subsystem.
+ * RotationFollow: engine-agnostic rotation follow subsystem.
  *
  * Computes yaw (azimuth) follow toward player movement direction and
  * pitch (elevation) follow based on vertical velocity. Replaces the
@@ -9,7 +9,7 @@
  * All angles in the public interface are in DEGREES (matching SettingsProfile).
  * Internal math converts to radians where needed.
  *
- * Zero engine dependencies — uses only Vector3Like from types.ts.
+ * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
  *
  * Satisfies Requirements 5.1, 5.2, 5.3, 5.4, 5.5, 6.1, 6.2, 6.3, 6.4
@@ -56,10 +56,10 @@ export class RotationFollow implements IRotationFollow {
   /** Time since last manual pitch input (seconds) */
   private _timeSinceManualPitchInput = Infinity;
 
-  /** Current pitch ease-back progress — tracks easing back to resting pitch */
+  /** Current pitch ease-back progress: tracks easing back to resting pitch */
   private _pitchEaseBackActive = false;
 
-  /** Smoothed ceiling pitch bias — lerps toward target to avoid snapping */
+  /** Smoothed ceiling pitch bias: lerps toward target to avoid snapping */
   private _currentCeilingBias = 0;
 
   /** Previous elevation for soft constraint delta tracking */
@@ -130,7 +130,7 @@ export class RotationFollow implements IRotationFollow {
     ) {
       elevation = this._applyCeilingBias(elevation, ceilingDistance, p, deltaTime);
     } else {
-      // No ceiling detected — ease bias back to zero
+      // No ceiling detected: ease bias back to zero
       this._currentCeilingBias = lerp(this._currentCeilingBias, 0, clamp(p.pitchFollowSpeed * deltaTime, 0, 1));
     }
 
@@ -202,7 +202,7 @@ export class RotationFollow implements IRotationFollow {
   ): number {
     if (!p.enablePitchFollow) return currentElevation;
     if (this._timeSinceManualPitchInput < p.pitchFollowTimeThreshold) {
-      // Manual input suspends pitch follow — also cancel ease-back
+      // Manual input suspends pitch follow: also cancel ease-back
       this._pitchEaseBackActive = false;
       return currentElevation;
     }
@@ -210,7 +210,7 @@ export class RotationFollow implements IRotationFollow {
     const absVelocity = Math.abs(verticalVelocity);
 
     if (absVelocity > p.pitchFollowMinSpeedThreshold) {
-      // Active vertical velocity — adjust pitch proportionally
+      // Active vertical velocity: adjust pitch proportionally
       this._pitchEaseBackActive = false;
 
       // Positive velocity = going up → pitch up (negative elevation offset)
@@ -236,7 +236,7 @@ export class RotationFollow implements IRotationFollow {
       return lerp(currentElevation, targetElevation, t);
     }
 
-    // Vertical velocity below threshold — ease back to resting pitch
+    // Vertical velocity below threshold: ease back to resting pitch
     if (!this._pitchEaseBackActive) {
       this._pitchEaseBackActive = true;
     }

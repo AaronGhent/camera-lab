@@ -1,5 +1,5 @@
 /**
- * CameraAnimationSystem — engine-agnostic keyframe-based camera animation.
+ * CameraAnimationSystem: engine-agnostic keyframe-based camera animation.
  *
  * Plays keyframe animations as an additive layer on top of gameplay camera state.
  * Supports multiple simultaneous animations combining additively, with configurable

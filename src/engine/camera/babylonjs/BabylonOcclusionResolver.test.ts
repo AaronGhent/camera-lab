@@ -76,7 +76,7 @@ const DESIRED_POS = new Vector3(0, 1, -10); // 10 units behind on Z axis
 const DT = 0.016; // ~60fps frame time
 
 // ---------------------------------------------------------------------------
-// Cone ray pattern generation — Requirement 11.1
+// Cone ray pattern generation (Requirement 11.1)
 // ---------------------------------------------------------------------------
 
 describe('cone ray pattern generation', () => {
@@ -161,7 +161,7 @@ describe('cone ray pattern generation', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Predictive pull-in before primary ray obstruction — Requirements 11.2, 12.1
+// Predictive pull-in before primary ray obstruction (Requirements 11.2, 12.1)
 // ---------------------------------------------------------------------------
 
 describe('predictive pull-in (feeler rays hit, primary misses)', () => {
@@ -257,7 +257,7 @@ describe('predictive pull-in (feeler rays hit, primary misses)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Smooth restoration when rays clear — Requirements 11.4, 12.2
+// Smooth restoration when rays clear (Requirements 11.4, 12.2)
 // ---------------------------------------------------------------------------
 
 describe('smooth restoration when rays clear', () => {
@@ -288,7 +288,7 @@ describe('smooth restoration when rays clear', () => {
     const pulledInDist = Vector3.Distance(FOLLOW_TARGET, pulledInResult);
     expect(pulledInDist).toBeLessThan(10); // Confirm we're pulled in
 
-    // Phase 2: clear all hits — switch to a no-hit scene
+    // Phase 2: clear all hits, switch to a no-hit scene
     // We need to change the mock behavior. Since we can't swap scenes on the resolver,
     // we'll create a new resolver that starts at the pulled-in distance.
     // Instead, let's use a mutable approach:
@@ -306,7 +306,7 @@ describe('smooth restoration when rays clear', () => {
     const closeDesired = new Vector3(0, 1, -5);
     resolver2.resolve(FOLLOW_TARGET, closeDesired, initProfile, DT);
 
-    // Now resolve with the full desired distance — should ease back
+    // Now resolve with the full desired distance: should ease back
     const frame1 = resolver2.resolve(FOLLOW_TARGET, DESIRED_POS, initProfile, 0.1);
     const dist1 = Vector3.Distance(FOLLOW_TARGET, frame1);
 
@@ -371,7 +371,7 @@ describe('smooth restoration when rays clear', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Minimum distance enforcement — Requirement 12.3
+// Minimum distance enforcement (Requirement 12.3)
 // ---------------------------------------------------------------------------
 
 describe('minimum distance enforcement', () => {
@@ -456,7 +456,7 @@ describe('minimum distance enforcement', () => {
       minDistanceFromPivot: 0.5,
     });
 
-    // Resolve multiple frames — distance should never exceed desired
+    // Resolve multiple frames: distance should never exceed desired
     for (let i = 0; i < 10; i++) {
       const result = resolver.resolve(FOLLOW_TARGET, DESIRED_POS, profile, 0.1);
       const dist = Vector3.Distance(FOLLOW_TARGET, result);
@@ -466,7 +466,7 @@ describe('minimum distance enforcement', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Embedded-camera containment probe — camera inside a large prop
+// Embedded-camera containment probe: camera inside a large prop
 // ---------------------------------------------------------------------------
 
 describe('containment probe (camera embedded in a large prop)', () => {
@@ -546,7 +546,7 @@ describe('containment probe (camera embedded in a large prop)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Excluded hierarchy — the player's child body meshes never occlude
+// Excluded hierarchy: the player's child body meshes never occlude
 // ---------------------------------------------------------------------------
 
 describe('excluded mesh hierarchy', () => {

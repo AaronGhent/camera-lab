@@ -1,12 +1,12 @@
 /**
- * AnticipationController — engine-agnostic movement anticipation subsystem.
+ * AnticipationController: engine-agnostic movement anticipation subsystem.
  *
  * Offsets the follow target in the player's movement direction, proportional
  * to speed, creating a "look-ahead" effect. The offset builds up smoothly
  * using configurable interpolation speed and eases back to zero when the
  * player stops.
  *
- * Zero engine dependencies — uses only Vector3Like from types.ts.
+ * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
  *
  * Satisfies Requirements 7.1, 7.2, 7.3, 7.4
@@ -89,7 +89,7 @@ export class AnticipationController implements IAnticipationController {
     const isStopped = movementDirection === null || speed < SPEED_EPSILON;
 
     if (isStopped) {
-      // Target is zero — ease back to center
+      // Target is zero: ease back to center
       this._scratchTarget.x = 0;
       this._scratchTarget.y = 0;
       this._scratchTarget.z = 0;

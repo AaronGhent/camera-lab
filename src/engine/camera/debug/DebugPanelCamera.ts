@@ -1,13 +1,13 @@
 /**
- * DebugPanelCamera — Unified camera subsystem debug panel.
+ * DebugPanelCamera: Unified camera subsystem debug panel.
  *
  * Top-level structure (expanded by default):
- *   📊 Status            — live read-only indicators (mode, profile, az/el, dist, fov)
- *   📷 Camera Modes      — ONE big button grid with all modes + context presets
- *   🎚️ Live Tuning       — sliders that mutate the active profile in real-time
- *   ⚙️ Subsystem Details — deep parameter tweaking grouped by subsystem, each
+ *   📊 Status           : live read-only indicators (mode, profile, az/el, dist, fov)
+ *   📷 Camera Modes     : ONE big button grid with all modes + context presets
+ *   🎚️ Live Tuning      : sliders that mutate the active profile in real-time
+ *   ⚙️ Subsystem Details: deep parameter tweaking grouped by subsystem, each
  *                           folder includes a short description of what it does
- *   🧪 Effects & Actions — shake / animation / focus test triggers
+ *   🧪 Effects & Actions: shake / animation / focus test triggers
  *
  * Sliders under "Live Tuning" and subsystem folders apply immediately to the
  * active camera by registering a "tuning-override" profile on top of the
@@ -82,13 +82,13 @@ export class DebugPanelCamera implements CameraDebugPanel {
   private _folder: FolderApi | null = null;
   private _refreshInterval: ReturnType<typeof setInterval> | null = null;
 
-  /** Editable params bound to sliders — flat "group.field" keys. */
+  /** Editable params bound to sliders: flat "group.field" keys. */
   private _params: Record<string, number> = {};
 
   /** Key of the currently highlighted mode button (for visual state). */
   private _activeModeKey: string = 'cycle-medium';
 
-  /** All mode buttons registered with their DOM elements — used for highlight. */
+  /** All mode buttons registered with their DOM elements, used for highlight. */
   private readonly _modeButtonEls = new Map<string, HTMLButtonElement>();
 
   /** Read-only indicator state. */
@@ -177,7 +177,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._syncActiveButtonHighlight();
   }
 
-  // ── 📷 Camera Modes — unified button panel ────────────────────────────────
+  // ── 📷 Camera Modes: unified button panel ────────────────────────────────
 
   private _mountCameraModes(folder: FolderApi): void {
     const f = folder.addFolder({ title: '📷 Camera Modes', expanded: true });
@@ -283,7 +283,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
 
   /**
    * Force-set the camera cycle index. We invoke cycleThirdPerson until the
-   * internal index matches the desired target — this keeps all the mode-switch
+   * internal index matches the desired target: this keeps all the mode-switch
    * bookkeeping (profile push, first-person toggle, cinematic reset) in one place.
    */
   private _forceCycleMode(targetIndex: number): void {
@@ -320,7 +320,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     log.info(`Context preset: ${key}`);
   }
 
-  // ── 🎚️ Live Tuning — top-level, always-useful knobs ──────────────────────
+  // ── 🎚️ Live Tuning: top-level, always-useful knobs ──────────────────────
 
   private _mountLiveTuning(folder: FolderApi): void {
     const f = folder.addFolder({ title: '🎚️ Live Tuning (applies immediately)', expanded: false });
@@ -347,13 +347,13 @@ export class DebugPanelCamera implements CameraDebugPanel {
     });
   }
 
-  // ── ⚙️ Subsystem Details — deep-dive controls grouped with descriptions ──
+  // ── ⚙️ Subsystem Details: deep-dive controls grouped with descriptions ──
 
   private _mountSubsystemDetails(folder: FolderApi): void {
     const f = folder.addFolder({ title: '⚙️ Subsystem Details', expanded: false });
     this._addHelp(f, 'Fine-tune each camera subsystem. Open a folder to see what it does and its parameters.');
 
-    // 📐 Framing — how the camera is positioned relative to the player
+    // 📐 Framing: how the camera is positioned relative to the player
     const framing = f.addFolder({ title: '📐 Framing — shot composition', expanded: false });
     this._addHelp(
       framing,
@@ -368,7 +368,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(framing, 'framing.distanceMax', 'Distance Max', 5, 100, 1);
     this._addSlider(framing, 'framing.shoulderSwapDuration', 'Shoulder Swap (s)', 0.05, 2, 0.05);
 
-    // 🔄 Rotation Follow — how the camera turns to follow player motion
+    // 🔄 Rotation Follow: how the camera turns to follow player motion
     const rot = f.addFolder({ title: '🔄 Rotation Follow — camera turning', expanded: false });
     this._addHelp(
       rot,
@@ -382,7 +382,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(rot, 'rotation.maxPitch', 'Max Pitch (°)', 0, 89, 1);
     this._addSlider(rot, 'rotation.rotationLagSpeed', 'Rotation Lag Speed', 1, 20, 0.5);
 
-    // 🎯 Anticipation — camera leans ahead of movement
+    // 🎯 Anticipation: camera leans ahead of movement
     const ant = f.addFolder({ title: '🎯 Anticipation — lead-ahead offset', expanded: false });
     this._addHelp(
       ant,
@@ -393,7 +393,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(ant, 'anticipation.anticipationInterpSpeed', 'Interp Speed', 0.5, 20, 0.5);
     this._addSlider(ant, 'anticipation.anticipationFullSpeed', 'Full Speed', 1, 20, 0.5);
 
-    // ✨ Speed Effects — FOV & distance tweaks based on player speed
+    // ✨ Speed Effects: FOV & distance tweaks based on player speed
     const fx = f.addFolder({ title: '✨ Speed Effects — FOV zoom, sprint pull-back', expanded: false });
     this._addHelp(
       fx,
@@ -407,7 +407,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(fx, 'speedEffects.speedModifierMaxSpeed', 'Max Speed Threshold', 1, 30, 0.5);
     this._addSlider(fx, 'shake.shakeMaxDisplacement', 'Max Shake Displacement', 0, 2, 0.01);
 
-    // 🧱 Collision — camera pushes off geometry (currently disabled globally)
+    // 🧱 Collision: camera pushes off geometry (currently disabled globally)
     const col = f.addFolder({ title: '🧱 Collision — raycast-based push-off ⚠ DISABLED', expanded: false });
     this._addHelp(
       col,
@@ -421,7 +421,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(col, 'collision.feelerPairs', 'Feeler Pairs', 1, 6, 1);
     this._addSlider(col, 'collision.feelerYawOffset', 'Feeler Yaw Offset (°)', 5, 45, 1);
 
-    // 👻 Dithering — fade out meshes between camera and player (disabled)
+    // 👻 Dithering: fade out meshes between camera and player (disabled)
     const dth = f.addFolder({ title: '👻 Dithering — mesh fade-out ⚠ DISABLED', expanded: false });
     this._addHelp(
       dth,
@@ -431,7 +431,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(dth, 'dithering.ditherSpeed', 'Dither Speed', 0.5, 20, 0.5);
     this._addSlider(dth, 'dithering.ditherSweepRadius', 'Sweep Radius', 0.1, 5, 0.1);
 
-    // 🎯 Focus — lock-on to targets
+    // 🎯 Focus: lock-on to targets
     const focus = f.addFolder({ title: '🎯 Focus — target lock-on', expanded: false });
     this._addHelp(
       focus,
@@ -445,7 +445,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
       log.info('Focus lock released');
     });
 
-    // 👁️ First-Person — head bob, viewmodel
+    // 👁️ First-Person: head bob, viewmodel
     const fp = f.addFolder({ title: '👁️ First-Person — head bob & viewmodel', expanded: false });
     this._addHelp(
       fp,
@@ -459,7 +459,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(fp, 'firstPerson.viewmodelOffsetY', 'Viewmodel Y', -1, 1, 0.05);
     this._addSlider(fp, 'firstPerson.viewmodelOffsetZ', 'Viewmodel Z', -1, 2, 0.05);
 
-    // 🚗 Vehicle — chase camera
+    // 🚗 Vehicle: chase camera
     const veh = f.addFolder({ title: '🚗 Vehicle — chase view', expanded: false });
     this._addHelp(veh, 'Parameters for the vehicle-chase profile (applied when mounted on a vehicle).');
     this._addSlider(veh, 'vehicle.followDistance', 'Follow Distance', 3, 30, 0.5);
@@ -467,7 +467,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(veh, 'vehicle.fov', 'FOV', 40, 120, 1);
     this._addSlider(veh, 'vehicle.followSmoothing', 'Follow Smoothing', 0.01, 1, 0.01);
 
-    // 🎬 Spline — cinematic sequences
+    // 🎬 Spline: cinematic sequences
     const sp = f.addFolder({ title: '🎬 Spline — cinematic paths', expanded: false });
     this._addHelp(sp, 'Timed or tethered spline sequences used for scripted cinematics.');
     this._addSlider(sp, 'spline.easeInDuration', 'Ease In (s)', 0, 3, 0.1);
@@ -494,7 +494,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     });
   }
 
-  // ── 🧪 Effects & Actions — test triggers ──────────────────────────────────
+  // ── 🧪 Effects & Actions: test triggers ──────────────────────────────────
 
   private _mountEffectsAndActions(folder: FolderApi): void {
     const f = folder.addFolder({ title: '🧪 Effects & Actions', expanded: false });
@@ -747,7 +747,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     el.style.lineHeight = '1.35';
     el.style.fontStyle = 'italic';
     // Tweakpane doesn't expose DOM injection directly, so use a button placeholder
-    // and immediately replace its DOM — this keeps the tweakpane bookkeeping sound.
+    // and immediately replace its DOM: this keeps the tweakpane bookkeeping sound.
     const btn: ButtonApi = folder.addButton({ title: '' });
     queueMicrotask(() => {
       const container = (btn as unknown as { element?: HTMLElement }).element;

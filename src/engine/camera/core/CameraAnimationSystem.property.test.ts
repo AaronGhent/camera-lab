@@ -108,7 +108,7 @@ describe('CameraAnimationSystem Property Tests', () => {
           // Advance to mid-animation (no blend-in/out, so full weight)
           const result = system.update(duration * 0.5);
 
-          // The result should be non-zero — the animation contributes additively to the base (zero) state
+          // The result should be non-zero: the animation contributes additively to the base (zero) state
           const totalMagnitude = magnitude(result.positionOffset) + magnitude(result.rotationOffset) + Math.abs(result.fovOffset);
           expect(totalMagnitude).toBeGreaterThan(0);
 

@@ -161,7 +161,7 @@ describe('LetterboxOverlay', () => {
     it('isVisible is false even before animation completes', () => {
       overlay.show(13);
       overlay.hide();
-      // No update called yet — isVisible should already be false
+      // No update called yet: isVisible should already be false
       expect(overlay.isVisible).toBe(false);
     });
   });
@@ -169,7 +169,7 @@ describe('LetterboxOverlay', () => {
   // 4. update() advances animation
   describe('update()', () => {
     it('does nothing when not animating', () => {
-      // No show/hide called — update should be a no-op
+      // No show/hide called: update should be a no-op
       const controls = (gui as any)._controls as Array<{ height: string }>;
       const heightsBefore = controls.map(c => c.height);
       overlay.update(1.0);

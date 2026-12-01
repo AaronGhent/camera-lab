@@ -1,11 +1,11 @@
 /**
- * FramingController — engine-agnostic framing subsystem.
+ * FramingController: engine-agnostic framing subsystem.
  *
  * Computes lateral shoulder offset, dynamic distance (aim state),
  * and pitch-to-height curve. All outputs are pure numbers consumed
  * by the orchestrator to position the camera.
  *
- * Zero engine dependencies — uses only Vector3Like from types.ts.
+ * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
  *
  */
@@ -39,7 +39,7 @@ export class FramingController implements IFramingController {
   /** Target lateral offset based on shoulder side */
   private _targetLateralOffset = 0;
 
-  /** Shoulder swap transition progress [0, 1] — 1 means complete */
+  /** Shoulder swap transition progress [0, 1]: 1 means complete */
   private _shoulderTransitionProgress = 1;
 
   /** Lateral offset at the start of a shoulder swap */

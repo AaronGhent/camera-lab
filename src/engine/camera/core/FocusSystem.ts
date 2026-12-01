@@ -1,5 +1,5 @@
 /**
- * FocusSystem — engine-agnostic lock-on targeting subsystem.
+ * FocusSystem: engine-agnostic lock-on targeting subsystem.
  *
  * Manages hard and soft lock-on: finding valid targets, tracking them with camera
  * azimuth/elevation, and releasing when targets exceed range, become invalid,
@@ -12,7 +12,7 @@
  * - Focus event callbacks (focusStart, focusChange, focusEnd)
  * - Visibility-based auto-clear with grace period
  *
- * Zero engine dependencies — uses only Vector3Like and FocusTarget from types.ts.
+ * Zero engine dependencies: uses only Vector3Like and FocusTarget from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
  *
  * Satisfies Requirements 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 25.1-25.5, 26.1-26.4, 27.1-27.5, 28.1-28.4
@@ -293,8 +293,8 @@ export class FocusSystem implements IFocusSystem {
    * camera angles and the lock target angles, weighted by the soft lock weight.
    * If manual input is active, returns null to let the orchestrator use standard follow.
    *
-   * @param currentAzimuth Current camera azimuth (degrees) — used for soft lock blending
-   * @param currentElevation Current camera elevation (degrees) — used for soft lock blending
+   * @param currentAzimuth Current camera azimuth (degrees), used for soft lock blending
+   * @param currentElevation Current camera elevation (degrees), used for soft lock blending
    * @param deltaTime Frame delta time, in seconds.
    */
   update(
@@ -317,7 +317,7 @@ export class FocusSystem implements IFocusSystem {
       return null;
     }
 
-    // Check distance — release if target exceeds autoClearDistance
+    // Check distance: release if target exceeds autoClearDistance
     const targetPos = this._lockTarget.getPosition();
     const dx = targetPos.x - playerPos.x;
     const dy = targetPos.y - playerPos.y;

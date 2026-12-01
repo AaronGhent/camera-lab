@@ -166,7 +166,7 @@ describe('DebugPanelCamera — Property 30: Debug panel localStorage round-trip'
           expect(loaded).not.toBeNull();
           // JSON.stringify converts -0 to 0, so we compare with Object.is for that case
           if (Object.is(value, -0)) {
-            // JSON round-trip converts -0 to 0 — this is expected JSON behavior
+            // JSON round-trip converts -0 to 0: this is expected JSON behavior
             expect(loaded![key]).toBe(0);
           } else {
             expect(loaded![key]).toBe(value);

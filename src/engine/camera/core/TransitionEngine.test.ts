@@ -10,7 +10,7 @@ import { type CameraPreset } from './SettingsProfile';
 import { type SettingsProfile } from './SettingsProfile';
 
 // ---------------------------------------------------------------------------
-// Test fixtures — CameraPreset
+// Test fixtures: CameraPreset
 // ---------------------------------------------------------------------------
 
 const FROM_PRESET: CameraPreset = {
@@ -56,7 +56,7 @@ function expectedValue(from: number, to: number, linearT: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// start() — Requirement 7.1
+// start() (Requirement 7.1)
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - start()', () => {
@@ -95,7 +95,7 @@ describe('TransitionEngine (CameraPreset) - start()', () => {
 });
 
 // ---------------------------------------------------------------------------
-// update() past full duration — Requirements 7.1, 7.3
+// update() past full duration (Requirements 7.1, 7.3)
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - update() past full duration', () => {
@@ -129,7 +129,7 @@ describe('TransitionEngine (CameraPreset) - update() past full duration', () => 
 });
 
 // ---------------------------------------------------------------------------
-// Interpolation at t=0.5 — Requirement 7.2
+// Interpolation at t=0.5 (Requirement 7.2)
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - interpolation at t=0.5', () => {
@@ -155,7 +155,7 @@ describe('TransitionEngine (CameraPreset) - interpolation at t=0.5', () => {
 });
 
 // ---------------------------------------------------------------------------
-// interrupt() — Requirement 7.4
+// interrupt() (Requirement 7.4)
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - interrupt()', () => {
@@ -248,7 +248,7 @@ describe('TransitionEngine (CameraPreset) - edge cases', () => {
 
 
 // ---------------------------------------------------------------------------
-// ProfileTransitionEngine — SettingsProfile blending
+// ProfileTransitionEngine: SettingsProfile blending
 // ---------------------------------------------------------------------------
 
 /** Minimal valid SettingsProfile for testing. */

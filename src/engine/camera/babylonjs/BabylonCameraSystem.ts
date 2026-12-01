@@ -1,5 +1,5 @@
 /**
- * BabylonCameraSystem — Babylon.js orchestrator for the camera subsystem plugin.
+ * BabylonCameraSystem: Babylon.js orchestrator for the camera subsystem plugin.
  *
  * Wires all engine-agnostic core subsystems to a Babylon.js ArcRotateCamera.
  * Implements the ICameraSystem interface for backward compatibility with the
@@ -127,14 +127,14 @@ export interface ICameraInputManager {
 export class BabylonCameraSystem implements ICameraSystem {
   // ── Dependencies ───────────────────────────────────────────────────────────
 
-  /** Scene reference — used for future ceiling detection raycasts */
+  /** Scene reference, used for future ceiling detection raycasts */
   readonly scene: Scene;
   private readonly _camera: ArcRotateCamera;
   private readonly _playerMesh: AbstractMesh;
   private readonly _inputManager: ICameraInputManager;
 
   /**
-   * Optional terrain height query — when provided, the camera Y position is
+   * Optional terrain height query: when provided, the camera Y position is
    * clamped so it never goes below ground level (+ a small clearance margin).
    */
   private readonly _getGroundHeight: ((x: number, z: number) => number) | undefined;
@@ -211,7 +211,7 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** How far crouching drops the first-person eye and the third-person pivot. */
   static readonly CROUCH_EYE_DROP = 0.9;
   static readonly CROUCH_PIVOT_DROP = 0.7;
-  /** First-person pitch limits (degrees) — wider than third-person. */
+  /** First-person pitch limits (degrees): wider than third-person. */
   static readonly FIRST_PERSON_PITCH_LIMIT = 85;
   /** Near clip planes: tight in first person so the view doesn't clip props. */
   static readonly NEAR_PLANE_THIRD_PERSON = 0.3;
@@ -285,8 +285,8 @@ export class BabylonCameraSystem implements ICameraSystem {
    * 180 = facing them), so shots frame the subject instead of a fixed world
    * direction. Each shot hard-cuts in, then performs one slow camera move for
    * its duration:
-   *   - `pan`   azimuth drift (°/s) — tracking/orbit
-   *   - `crane` elevation drift (°/s) — boom up/down
+   *   - `pan`   azimuth drift (°/s): tracking/orbit
+   *   - `crane` elevation drift (°/s): boom up/down
    *   - `dolly` distance drift (units/s, negative = push in)
    * Distances are sized for the ~3.4-unit avatar; long lenses (low FOV) on the
    * wide shots compress the background for a filmic look.
@@ -442,13 +442,13 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._camera.minZ = BabylonCameraSystem.NEAR_PLANE_THIRD_PERSON;
 
     // Initialize follow target from player position. Use the absolute (world)
-    // position rather than `.position` directly — once the player root is
+    // position rather than `.position` directly, once the player root is
     // parented to a mounted vehicle (e.g. a UFO seat), `.position` holds a
     // small seat-local offset instead of a world-space location, which would
     // otherwise lock the camera onto that constant local anchor.
     this._followTarget.copyFrom(this._playerMesh.getAbsolutePosition());
 
-    // Disable ArcRotateCamera's built-in input handling — we control it entirely
+    // Disable ArcRotateCamera's built-in input handling: we control it entirely
     this._camera.detachControl();
 
     log.info('BabylonCameraSystem initialized');
@@ -466,8 +466,8 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /**
    * Returns the camera's current smoothed follow-target world position as a
-   * plain object (not a `Vector3` instance), so callers — e.g. diagnostic
-   * tooling — can read it without a class dependency or a defensive clone.
+   * plain object (not a `Vector3` instance), so callers (e.g. diagnostic
+   * tooling) can read it without a class dependency or a defensive clone.
    */
   getFollowTargetWorldPosition(): { x: number; y: number; z: number } {
     return { x: this._followTarget.x, y: this._followTarget.y, z: this._followTarget.z };
@@ -918,7 +918,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // ── Rotation Override Processing ─────────────────────────────────────
 
-    // In cinematic mode, skip manual input and rotation follow — camera is autonomous
+    // In cinematic mode, skip manual input and rotation follow: camera is autonomous
     if (this._activeMode === CameraMode.Cinematic) {
       // Don't apply manual input or rotation follow in cinematic mode
       // The cinematic auto-rotation above handles azimuth/elevation
@@ -1112,7 +1112,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // ── Smooth follow target ─────────────────────────────────────────────
 
-    // Absolute position, not `.position` — see note in the constructor about
+    // Absolute position, not `.position`: see note in the constructor about
     // parented vehicle seats (UFOs) making `.position` local-space.
     const rawTarget = this._playerMesh.getAbsolutePosition();
     // Snap to player on the first frame (avoid lerping from origin) and on
@@ -1125,7 +1125,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._followTarget.copyFrom(rawTarget);
       this._followTargetInitialized = true;
     } else if (this._isFirstPerson) {
-      // First person is rigid to the head — lag here reads as motion sickness.
+      // First person is rigid to the head: lag here reads as motion sickness.
       this._followTarget.copyFrom(rawTarget);
     } else {
       const th = 1 - Math.exp(-BabylonCameraSystem.FOLLOW_RATE_HORIZONTAL * dt);
@@ -1142,7 +1142,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // ── 8. Compute desired position from spherical coords ────────────────
 
-    // In cinematic mode, lock the shot — bypass framing/effects distance
+    // In cinematic mode, lock the shot: bypass framing/effects distance
     // so the shot holds its composition for its full duration (no zoom drift).
     const isCinematic = this._activeMode === CameraMode.Cinematic;
     const effectiveRadius = isCinematic
@@ -1274,7 +1274,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._ditheringSystem.restore();
     }
 
-    // ── 11.5. Ground clamp — prevent camera from going below terrain ─────
+    // ── 11.5. Ground clamp: prevent camera from going below terrain ─────
     // When a terrain height query is available, clamp the camera Y so it
     // never clips through the ground. A small clearance (0.5 units) keeps
     // the lens just above the surface rather than sitting flush with it.
@@ -1338,7 +1338,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._camera.rebuildAnglesAndRadius();
 
     // Apply FOV (base + delta + animation offset, converted from degrees to radians)
-    // In cinematic mode, lock the FOV to the per-shot value — no speed-FOV drift.
+    // In cinematic mode, lock the FOV to the per-shot value: no speed-FOV drift.
     const baseFov = profile.framing.baseFov + profile.framing.fovOffset;
     const finalFovDeg = isCinematic
       ? this._cinematicShotFov
@@ -1561,7 +1561,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /**
    * Get the player's movement direction as a normalized Vector3Like, or null if stationary.
-   * Simplified: returns null — in production this would read from PlayerController.
+   * Simplified: returns null, in production this would read from PlayerController.
    */
   private _getPlayerMovementDirection(): Vector3Like | null {
     return null;
@@ -1569,7 +1569,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /**
    * Get the player's vertical velocity.
-   * Simplified: returns 0 — in production this would read from physics.
+   * Simplified: returns 0, in production this would read from physics.
    */
   private _getPlayerVerticalVelocity(): number {
     return 0;
@@ -1599,7 +1599,7 @@ export class BabylonCameraSystem implements ICameraSystem {
   }
 
   /**
-   * Initialize cinematic mode — snap to the first shot's angle/distance/FOV
+   * Initialize cinematic mode: snap to the first shot's angle/distance/FOV
    * instantly and reset the shot timer. Call this whenever cinematic is entered.
    */
   private _beginCinematic(): void {
@@ -1705,7 +1705,7 @@ export class BabylonCameraSystem implements ICameraSystem {
    *
    * The gameplay pose the normal pipeline applied earlier this frame is kept
    * as the blend destination while releasing, so the pull-out lands exactly
-   * where gameplay would have been — even if the player moved during the shot.
+   * where gameplay would have been, even if the player moved during the shot.
    */
   private _applyDialogueShot(dt: number): void {
     this._gameplayPosePos.copyFrom(this._camera.position);

@@ -1,5 +1,5 @@
 /**
- * SettingsProfile — complete camera configuration profile.
+ * SettingsProfile: complete camera configuration profile.
  *
  * Extends the existing CameraPreset concept with parameters for all subsystems.
  * Parameter naming follows PloxTools conventions where applicable.
@@ -11,7 +11,7 @@ import type { Vector3Like } from './types';
 
 // ─── Legacy CameraPreset Interface (kept for TransitionEngine compatibility) ─
 
-/** Simple numeric camera preset — used by the legacy TransitionEngine. */
+/** Simple numeric camera preset, used by the legacy TransitionEngine. */
 export interface CameraPreset {
   radius: number;
   heightOffset: number;
@@ -766,7 +766,7 @@ export const DEFAULT_PROFILES: Record<string, SettingsProfile> = {
   // (BabylonCameraSystem.THIRD_PERSON_PRESETS mirrors these values).
   //
   // Free orbit: the camera stays wherever the player leaves it. Yaw follow
-  // and pitch ease-back are OFF — pitch ease-back was the "snaps back to the
+  // and pitch ease-back are OFF: pitch ease-back was the "snaps back to the
   // default angle 2 s after I let go of the mouse" behaviour.
   exploration: {
     name: 'exploration',

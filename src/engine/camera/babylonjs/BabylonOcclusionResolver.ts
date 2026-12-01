@@ -1,5 +1,5 @@
 /**
- * BabylonOcclusionResolver — predictive collision avoidance using cone raycasting.
+ * BabylonOcclusionResolver: predictive collision avoidance using cone raycasting.
  *
  * Prevents the camera from clipping through world geometry by casting a primary
  * ray plus configurable secondary "feeler" rays in a cone pattern. Secondary rays
@@ -103,7 +103,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
   /** Scratch for feeler ray direction rotation. */
   private readonly _scratchFeelerDir = new Vector3();
 
-  /** Primary ray object — mutated in-place each frame. */
+  /** Primary ray object: mutated in-place each frame. */
   private _primaryRay: Ray | null = null;
 
   /** Reverse containment probe (resolved camera → pivot), mutated in-place. */
@@ -194,7 +194,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
 
   /**
    * True for an excluded mesh or any descendant of one. The player root is
-   * excluded, but its visible body is a child mesh — with the pivot at
+   * excluded, but its visible body is a child mesh: with the pivot at
    * shoulder height the orbit ray starts inside that body and would
    * otherwise collapse the camera onto the player.
    */
@@ -207,7 +207,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
 
   /**
    * Characters and creatures (remote players, NPCs, wildlife) never
-   * push the camera in — GTA/RDR let the camera pass through peds.
+   * push the camera in. GTA/RDR let the camera pass through peds.
    * Matches `metadata.isCharacter` or a known character root name on any
    * ancestor.
    */
@@ -225,7 +225,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
    * lens and rider would snap the camera in and out (GTA/RDR pass through
    * cars). Cost: a vehicle GLB is the heaviest pick target on the road, and
    * every steering sweep would otherwise triangle-scan it across all feeler
-   * rays — the mounted vehicle's own boxes even contain the ray origin.
+   * rays: the mounted vehicle's own boxes even contain the ray origin.
    * Matches a vehicleId on any ancestor or the vehicle root name.
    */
   private _isVehicle(mesh: AbstractMesh): boolean {
@@ -256,7 +256,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
   ): Vector3 {
     const col = profile.collision;
 
-    // Early out: collision disabled — pass through unchanged.
+    // Early out: collision disabled, pass through unchanged.
     if (!col.enableCameraCollision) {
       this._scratchResult.copyFrom(desiredPosition);
       return this._scratchResult;
@@ -431,7 +431,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
     if (primaryHit) {
       // Immediate fallback: snap to safe distance (Req 11.5, 12.1).
       targetDistance = Math.max(primaryHitDistance, col.minDistanceFromPivot);
-      // Snap immediately — compression speed is very fast for primary hits.
+      // Snap immediately: compression speed is very fast for primary hits.
       this._currentDistance = targetDistance;
     } else if (feelerDetected) {
       // Predictive pull-in: ease toward feeler hit distance (Req 11.2, 12.1).
@@ -642,7 +642,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
       const izMin = Math.floor(minWorldZ / cell);
       const izMax = Math.floor(maxWorldZ / cell);
       // Huge footprints (skybox, grass fields, line/particle meshes) would
-      // explode the grid and always match anyway — always test them instead.
+      // explode the grid and always match anyway: always test them instead.
       if (ixMax - ixMin > GRID_MAX_FOOTPRINT_CELLS || izMax - izMin > GRID_MAX_FOOTPRINT_CELLS ||
           Math.abs(ixMin) > GRID_KEY_OFFSET || Math.abs(ixMax) > GRID_KEY_OFFSET ||
           Math.abs(izMin) > GRID_KEY_OFFSET || Math.abs(izMax) > GRID_KEY_OFFSET) {

@@ -272,11 +272,11 @@ describe('EffectsController Property Tests (Extended)', () => {
               },
             });
 
-            // Controller for s1 — settle to steady state
+            // Controller for s1: settle to steady state
             const ctrl1 = new EffectsController();
             const result1 = settleController(ctrl1, profile, s1);
 
-            // Controller for s2 — settle to steady state
+            // Controller for s2: settle to steady state
             const ctrl2 = new EffectsController();
             const result2 = settleController(ctrl2, profile, s2);
 

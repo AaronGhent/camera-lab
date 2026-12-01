@@ -2,7 +2,7 @@
 // Noclip free-fly camera for Level Editor Dev Mode.
 // Takes over the existing ArcRotateCamera and drives it directly each frame
 // via WASD + mouse look, with no physics or terrain constraints.
-// CLIENT-ONLY — no server state or multiplayer visibility.
+// CLIENT-ONLY: no server state or multiplayer visibility.
 
 import { ArcRotateCamera, Vector3, Scene, KeyboardEventTypes, type Observer } from '@babylonjs/core';
 import type { InputManager } from '../core/InputManager';
@@ -48,7 +48,7 @@ const DEFAULT_OPTIONS: FreeFlyCameraOptions = {
 const ELEVATION_MAX = Math.PI / 2 - 0.01;
 const ELEVATION_MIN = -Math.PI / 2 + 0.01;
 
-// World-space up vector (constant — never mutated)
+// World-space up vector (constant, never mutated)
 const WORLD_UP = Vector3.Up();
 
 // ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ export class FreeFlyCamera {
   private _inputEnabled = true;
   private _keyObserver: Observer<{ type: number; event: KeyboardEvent }> | null = null;
 
-  // Smoothed look deltas — low-pass filtered versions of the raw per-frame
+  // Smoothed look deltas: low-pass filtered versions of the raw per-frame
   // lookX/lookY (0 when idle). Reset on activate/deactivate.
   private _smoothLookX = 0;
   private _smoothLookY = 0;
@@ -131,7 +131,7 @@ export class FreeFlyCamera {
     this._scratchPosition.copyFrom(startPosition);
     this._scratchTarget.copyFrom(startTarget);
 
-    // Start from rest — no residual velocity or look smoothing from a
+    // Start from rest: no residual velocity or look smoothing from a
     // previous activation
     this._scratchVelocity.setAll(0);
     this._smoothLookX = 0;
@@ -156,7 +156,7 @@ export class FreeFlyCamera {
     this._camera.position.copyFrom(this._scratchPosition);
     this._camera.setTarget(this._scratchTarget);
     // ArcRotateCamera derives its rendered position from spherical
-    // (alpha, beta, radius) on every view-matrix compute — rebuild them from
+    // (alpha, beta, radius) on every view-matrix compute: rebuild them from
     // the just-written position/target so the render matches (same pattern as
     // BabylonCameraSystem).
     this._camera.rebuildAnglesAndRadius();
@@ -193,7 +193,7 @@ export class FreeFlyCamera {
 
   /**
    * Teleport to a position (optionally looking at a target), resetting
-   * velocity/look state. Works whether active or not — writes the camera
+   * velocity/look state. Works whether active or not: writes the camera
    * directly, exactly like `update()` does. Used by the editor's structure
    * browser focus.
    */
@@ -252,7 +252,7 @@ export class FreeFlyCamera {
       ? this._options.moveSpeed * this._options.sprintMultiplier
       : this._options.moveSpeed;
 
-    // Mouse look — low-pass the raw per-frame delta before applying it
+    // Mouse look: low-pass the raw per-frame delta before applying it
     // (frame-rate independent exponential smoothing, sub-task 1.5)
     const lookT = this._options.lookSmoothing > 0
       ? 1 - Math.exp(-this._options.lookSmoothing * deltaTime)

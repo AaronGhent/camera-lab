@@ -1,9 +1,9 @@
 // src/engine/camera/debug/PhotoMode.ts
 // Dev photo mode: detach the camera from gameplay, hide the HUD, fly freely or
 // frame any mesh/point from a named view. Built for humans taking reference
-// shots and for agents/MCP tools doing visual verification — every action is
+// shots and for agents/MCP tools doing visual verification: every action is
 // scriptable through `window.__cameraLab.photo` and returns plain JSON.
-// CLIENT-ONLY — no server state; the player is frozen in place while active.
+// CLIENT-ONLY: no server state; the player is frozen in place while active.
 
 import { Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, ArcRotateCamera, Node, Scene, TransformNode } from '@babylonjs/core';
