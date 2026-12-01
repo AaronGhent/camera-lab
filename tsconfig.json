@@ -14,8 +14,23 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": {
+      "camera-lab": ["./src/index.ts"],
+      "camera-lab/core": ["./src/engine/camera/core/index.ts"],
+      "camera-lab/babylon": ["./src/engine/camera/babylonjs/index.ts"],
+      "camera-lab/three": ["./src/engine/camera/three/index.ts"],
+      "camera-lab/playcanvas": ["./src/engine/camera/playcanvas/index.ts"],
+      "camera-lab/player": ["./src/engine/player/index.ts"]
+    }
   },
-  "include": ["src", "examples"],
-  "exclude": ["node_modules", "dist", "src/**/*.test.ts"]
+  "include": ["src", "examples", "docs/snippets/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/*.test.ts",
+    "docs/snippets/adapters-1.ts",
+    "docs/snippets/modes-3.ts",
+    "docs/snippets/occlusion-focus-1.ts"
+  ]
 }

@@ -31,17 +31,7 @@ The README screenshots (`docs/third-person.png`, `first-person.png`, `isometric.
 
 `vite.config.ts` declares three HTML inputs:
 
-```ts
-build: {
-  rollupOptions: {
-    input: {
-      'index.html': 'index.html',
-      'examples/three/index.html': 'examples/three/index.html',
-      'examples/playcanvas/index.html': 'examples/playcanvas/index.html',
-    },
-  },
-}
-```
+<<< @/snippets/demos-1.ts#snippet{ts}
 
 `pnpm build:demo` therefore produces:
 

@@ -2,51 +2,17 @@
 
 The camera runtime does not bind DOM events. It asks for three values once per update:
 
-```ts
-interface CameraRigInput {
-  getMouseDeltaX(): number; // degrees for this frame
-  getMouseDeltaY(): number; // degrees for this frame
-  isAiming(): boolean;
-}
-```
+<<< @/snippets/input-1.ts#snippet{ts}
 
 Return the accumulated delta and reset it when read. The bundled demo input (`src/lab-input.ts`) is a reference implementation; the examples show the minimal version.
 
-```ts
-let lookX = 0;
-let lookY = 0;
-
-const input = {
-  getMouseDeltaX: () => {
-    const value = lookX;
-    lookX = 0;
-    return value;
-  },
-  getMouseDeltaY: () => {
-    const value = lookY;
-    lookY = 0;
-    return value;
-  },
-  isAiming: () => aiming,
-};
-
-canvas.addEventListener('pointermove', (event) => {
-  if (!dragging) return;
-  lookX += event.movementX * 0.18;
-  lookY += event.movementY * 0.18;
-});
-```
+<<< @/snippets/input-2.ts#snippet{ts}
 
 ## Movement direction
 
 The runtime can anticipate turns when you supply the player movement direction and vertical velocity:
 
-```ts
-new ThreeCameraSystem(camera, player, input, {
-  getMovementDirection: () => movementDirection, // unit {x,y,z} or null
-  getVerticalVelocity: () => verticalVelocity,
-});
-```
+<<< @/snippets/input-3.ts#snippet{ts}
 
 Without these, rotation follow still works; it just cannot anticipate.
 

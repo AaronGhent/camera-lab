@@ -14,17 +14,7 @@ src/engine/camera/debug/      Optional photo mode and debug panel
 
 `CameraRig` owns modes, presets, profiles and the frame pipeline. An engine backend implements `CameraRigBackend`:
 
-```ts
-interface CameraRigBackend {
-  getFollowPosition(): Vector3Like;
-  getFollowHeadingDeg(): number;
-  setFollowVisible(visible: boolean): void;
-  applyFrame(frame: CameraFrame): void;
-  resolveOcclusion?(desired, pivot, profile, dt): Vector3Like;
-  updateDithering?(camera, pivot, profile, dt): void;
-  restoreDithering?(): void;
-}
-```
+<<< @/snippets/adapters-1.ts#snippet{ts}
 
 `CameraFrame` carries `position`, `target`, vertical `fovDeg` and `nearPlane`. The backend applies it; it does not run its own camera pipeline.
 

@@ -2,22 +2,11 @@
 
 Occlusion and prop fading are optional. They use an `ICameraSceneQuery` so the runtime stays engine-agnostic.
 
-```ts
-interface ICameraSceneQuery {
-  raycast(origin, direction, maxDistance): RaycastHit | null;
-  raycastCone(origin, direction, maxDistance, coneAngle, rayCount): RaycastHit[];
-  findMeshesOnRay(origin, target, sweepRadius): MeshReference[];
-  hasLineOfSight(from, to): boolean;
-  ceilingCheck(origin, maxHeight): number | null;
-}
-```
+<<< @/snippets/occlusion-focus-1.ts#snippet{ts}
 
 Pass a query to the camera system:
 
-```ts
-const query = new ThreeSceneQuery(scene, { excludedObjects: [player] });
-const system = new ThreeCameraSystem(camera, player, input, { sceneQuery: query });
-```
+<<< @/snippets/occlusion-focus-2.ts#snippet{ts}
 
 Exclude the follow transform. Otherwise the ray starts inside the avatar and the camera pulls in to the character’s shoulder.
 
@@ -46,10 +35,7 @@ Raycasts run every fourth frame; opacity eases every frame toward `ditherMinOpac
 
 A focus target wraps an engine object:
 
-```ts
-system.tryLockOn([new ThreeFocusTarget(prop)]);
-system.releaseLock();
-```
+<<< @/snippets/occlusion-focus-3.ts#snippet{ts}
 
 The target must provide `getPosition()` and `isValid()`. While locked, the camera frames the target, manual input releases the lock, and line of sight is checked through the scene query. Focused objects are not faded; the dithering system restores them.
 
@@ -57,7 +43,4 @@ The target must provide `getPosition()` and `isValid()`. While locked, the camer
 
 Both bundled queries cache their mesh candidates for 100 ms. Call `invalidate()` after adding or removing scene objects when the cache would be stale:
 
-```ts
-scene.add(newProp);
-query.invalidate();
-```
+<<< @/snippets/occlusion-focus-4.ts#snippet{ts}
