@@ -30,7 +30,6 @@
     "dist",
     "src/**/*.test.ts",
     "docs/snippets/adapters-1.ts",
-    "docs/snippets/modes-3.ts",
     "docs/snippets/occlusion-focus-1.ts"
   ]
 }

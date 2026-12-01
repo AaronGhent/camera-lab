@@ -19,7 +19,7 @@ The callbacks are world queries:
 
 - `groundHeight(x, z, currentY)` returns the walkable surface height.
 - `resolveCollisions(x, z, currentY, height, heading, grounded)` returns a corrected `{ x, z }`.
-- `ceilingHeight(x, z)` returns the ceiling above a position, or `null`.
+- `ceilingHeight(x, z)` returns the ceiling height above a position, or `Infinity` when nothing is overhead.
 
 The controller is deterministic and frame-rate independent; `deltaTime` is seconds and is clamped by the caller.
 
