@@ -110,7 +110,7 @@ const paramsArb = fc
 // Property 30: Debug panel localStorage round-trip
 // ---------------------------------------------------------------------------
 
-describe('DebugPanelCamera — Property 30: Debug panel localStorage round-trip', () => {
+describe('DebugPanelCamera, Property 30: Debug panel localStorage round-trip', () => {
   beforeEach(() => {
     mockStorage = createLocalStorageMock();
   });

@@ -339,7 +339,7 @@ describe('BabylonCameraSystem Integration Tests', () => {
 
 // ─── GTA-style free orbit, presets and first person ──────────────────────────
 
-describe('BabylonCameraSystem — free orbit camera', () => {
+describe('BabylonCameraSystem: free orbit camera', () => {
   function createDriven() {
     const input = { dx: 0, dy: 0 };
     const scene = makeMockScene();
@@ -365,7 +365,7 @@ describe('BabylonCameraSystem — free orbit camera', () => {
     return { input, system, camera, playerMesh, lastTarget, elevationDeg, run };
   }
 
-  it('stays where the player leaves it — no pitch ease-back after mouse input', () => {
+  it('stays where the player leaves it: no pitch ease-back after mouse input', () => {
     const { input, elevationDeg, run } = createDriven();
     run(30);
     input.dy = 25; // one frame of mouse-down → camera rises

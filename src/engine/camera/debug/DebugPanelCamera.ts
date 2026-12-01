@@ -186,7 +186,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addHelp(
       f,
       'Click a mode to switch the camera. V (D-pad Up on a pad) cycles between them. ' +
-        'Context presets are temporary overlays — use "Reset" to return to the last cycle mode.',
+        'Context presets are temporary overlays: use "Reset" to return to the last cycle mode.',
     );
 
     // ── Cycle modes (V key cycles through these in order) ───────────────────
@@ -354,7 +354,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addHelp(f, 'Fine-tune each camera subsystem. Open a folder to see what it does and its parameters.');
 
     // 📐 Framing: how the camera is positioned relative to the player
-    const framing = f.addFolder({ title: '📐 Framing — shot composition', expanded: false });
+    const framing = f.addFolder({ title: '📐 Framing: shot composition', expanded: false });
     this._addHelp(
       framing,
       'Controls what the shot looks like: distance behind the player, pivot height, field of view, ' +
@@ -369,7 +369,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(framing, 'framing.shoulderSwapDuration', 'Shoulder Swap (s)', 0.05, 2, 0.05);
 
     // 🔄 Rotation Follow: how the camera turns to follow player motion
-    const rot = f.addFolder({ title: '🔄 Rotation Follow — camera turning', expanded: false });
+    const rot = f.addFolder({ title: '🔄 Rotation Follow: camera turning', expanded: false });
     this._addHelp(
       rot,
       'Controls how the camera yaws and pitches to follow the player as they move. ' +
@@ -383,7 +383,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(rot, 'rotation.rotationLagSpeed', 'Rotation Lag Speed', 1, 20, 0.5);
 
     // 🎯 Anticipation: camera leans ahead of movement
-    const ant = f.addFolder({ title: '🎯 Anticipation — lead-ahead offset', expanded: false });
+    const ant = f.addFolder({ title: '🎯 Anticipation: lead-ahead offset', expanded: false });
     this._addHelp(
       ant,
       'When the player moves fast, the look-at point shifts slightly ahead of them so you can see what\'s coming. ' +
@@ -394,7 +394,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(ant, 'anticipation.anticipationFullSpeed', 'Full Speed', 1, 20, 0.5);
 
     // ✨ Speed Effects: FOV & distance tweaks based on player speed
-    const fx = f.addFolder({ title: '✨ Speed Effects — FOV zoom, sprint pull-back', expanded: false });
+    const fx = f.addFolder({ title: '✨ Speed Effects: FOV zoom, sprint pull-back', expanded: false });
     this._addHelp(
       fx,
       'When the player sprints, the FOV widens and the camera optionally pulls back for a speed-rush effect. ' +
@@ -408,7 +408,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(fx, 'shake.shakeMaxDisplacement', 'Max Shake Displacement', 0, 2, 0.01);
 
     // 🧱 Collision: camera pushes off geometry (currently disabled globally)
-    const col = f.addFolder({ title: '🧱 Collision — raycast-based push-off ⚠ DISABLED', expanded: false });
+    const col = f.addFolder({ title: '🧱 Collision: raycast-based push-off ⚠ DISABLED', expanded: false });
     this._addHelp(
       col,
       'Predictive cone raycasting to prevent the camera clipping through walls. ' +
@@ -422,7 +422,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(col, 'collision.feelerYawOffset', 'Feeler Yaw Offset (°)', 5, 45, 1);
 
     // 👻 Dithering: fade out meshes between camera and player (disabled)
-    const dth = f.addFolder({ title: '👻 Dithering — mesh fade-out ⚠ DISABLED', expanded: false });
+    const dth = f.addFolder({ title: '👻 Dithering: mesh fade-out ⚠ DISABLED', expanded: false });
     this._addHelp(
       dth,
       'Transparency fade for any mesh that occludes the player. Disabled for the same grass/terrain reason as Collision.',
@@ -432,7 +432,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(dth, 'dithering.ditherSweepRadius', 'Sweep Radius', 0.1, 5, 0.1);
 
     // 🎯 Focus: lock-on to targets
-    const focus = f.addFolder({ title: '🎯 Focus — target lock-on', expanded: false });
+    const focus = f.addFolder({ title: '🎯 Focus: target lock-on', expanded: false });
     this._addHelp(
       focus,
       'Lock-on-to-target behavior (enemies, NPCs). The camera steers toward a focus target automatically until released.',
@@ -446,7 +446,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     });
 
     // 👁️ First-Person: head bob, viewmodel
-    const fp = f.addFolder({ title: '👁️ First-Person — head bob & viewmodel', expanded: false });
+    const fp = f.addFolder({ title: '👁️ First-Person: head bob & viewmodel', expanded: false });
     this._addHelp(
       fp,
       'Head-bob simulation and viewmodel (arms/weapon) offset. Active only in first-person mode.',
@@ -460,7 +460,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(fp, 'firstPerson.viewmodelOffsetZ', 'Viewmodel Z', -1, 2, 0.05);
 
     // 🚗 Vehicle: chase camera
-    const veh = f.addFolder({ title: '🚗 Vehicle — chase view', expanded: false });
+    const veh = f.addFolder({ title: '🚗 Vehicle: chase view', expanded: false });
     this._addHelp(veh, 'Parameters for the vehicle-chase profile (applied when mounted on a vehicle).');
     this._addSlider(veh, 'vehicle.followDistance', 'Follow Distance', 3, 30, 0.5);
     this._addSlider(veh, 'vehicle.heightOffset', 'Height Offset', 0, 15, 0.5);
@@ -468,7 +468,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(veh, 'vehicle.followSmoothing', 'Follow Smoothing', 0.01, 1, 0.01);
 
     // 🎬 Spline: cinematic sequences
-    const sp = f.addFolder({ title: '🎬 Spline — cinematic paths', expanded: false });
+    const sp = f.addFolder({ title: '🎬 Spline: cinematic paths', expanded: false });
     this._addHelp(sp, 'Timed or tethered spline sequences used for scripted cinematics.');
     this._addSlider(sp, 'spline.easeInDuration', 'Ease In (s)', 0, 3, 0.1);
     this._addSlider(sp, 'spline.easeOutDuration', 'Ease Out (s)', 0, 3, 0.1);

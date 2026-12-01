@@ -45,7 +45,7 @@ function createSystem() {
   return { system, camera, playerMesh, run, activeProfile, elevationDeg };
 }
 
-describe('BabylonCameraSystem — Camera_Cycle order', () => {
+describe('BabylonCameraSystem: Camera_Cycle order', () => {
   it('starts on mid and steps far, first person, isometric, cinematic, near, mid', () => {
     const { system, camera, playerMesh, run } = createSystem();
     expect(system.cycleStep).toBe('medium');
