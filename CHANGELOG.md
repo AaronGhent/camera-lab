@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-02
+
+### Changed
+
+- Bumped Babylon.js to 9.38.0, Vite to 8.4.0 and Vitest to 5.1.2.
+- Updated GitHub Actions: checkout 7, setup-node 6, pnpm/action-setup 6, upload-pages-artifact 5 and deploy-pages 5.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
