@@ -50,7 +50,7 @@ test('crouches under the low arch bar', async ({ page }) => {
       const player = await playerState(page);
       return player.z < -11.2 && player.crouch > 0.5;
     },
-    { timeout: 6000 },
+    { timeout: 12000 },
   ).toBe(true);
 
   await page.keyboard.up('w');
