@@ -5,7 +5,16 @@
  */
 
 // Re-export core types for convenience when importing from the babylonjs layer.
-export type { ICameraSceneQuery, MeshReference, RaycastHit } from '../core/types';
+export type {
+  CameraFrameState,
+  CameraPipelinePlugin,
+  ICameraSceneQuery,
+  MeshReference,
+  RaycastHit,
+} from '../core/types';
+export { UNDERWATER_CAMERA_MARGIN, waterCameraCeiling } from '../core/WaterClearance';
+export { WaterClearancePlugin } from '../core/WaterClearancePlugin';
+export type { WaterClearancePluginOptions } from '../core/WaterClearancePlugin';
 
 // Babylon.js adapters
 export { BabylonOcclusionResolver } from './BabylonOcclusionResolver';

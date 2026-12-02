@@ -95,6 +95,88 @@ export function isPerspective(value: unknown): value is Perspective {
   );
 }
 
+// ─── Frame Pipeline Plugins ──────────────────────────────────────────────────
+
+/**
+ * Mutable per-frame snapshot shared with pipeline plugins. The orchestrator
+ * writes the pose it computed, runs `afterPosition` plugins, then applies the
+ * fields below to the engine camera. A plugin may edit `position`, `target`,
+ * `fovDeg`, `underwater` and `underwaterDepth`.
+ */
+export interface CameraFrameState {
+  /** Final lens position, after occlusion and ground clearance. */
+  position: Vector3Like;
+  /** Point the camera looks at this frame. */
+  target: Vector3Like;
+  /** Smoothed follow target, before anticipation. */
+  followTarget: Vector3Like;
+  /** Player head position, used by water and other eye-height effects. */
+  headPosition: Vector3Like;
+  fovDeg: number;
+  mode: string;
+  isCinematic: boolean;
+  isFirstPerson: boolean;
+  underwater: boolean;
+  underwaterDepth: number;
+  /** Current orbit azimuth in degrees, for rotation-stage hooks. */
+  azimuthDeg?: number;
+  /** Current orbit elevation in degrees, for rotation-stage hooks. */
+  elevationDeg?: number;
+  /** Requested third-person orbit radius. */
+  radius?: number;
+  /** Third-person pivot height above the follow target. */
+  heightOffset?: number;
+  /** Third-person shoulder offset. */
+  lateralOffset?: number;
+  /** Name of the blended profile for this frame. */
+  profileName?: string;
+}
+
+/**
+ * Pipeline locations that plugins can observe or modify. The named hook on
+ * {@link CameraPipelinePlugin} runs first; `onStage` runs after it.
+ */
+export type CameraPipelineStage =
+  | 'beforeUpdate'
+  | 'afterProfile'
+  | 'afterRotation'
+  | 'afterFraming'
+  | 'afterEffects'
+  | 'afterFocus'
+  | 'afterFirstPerson'
+  | 'afterSpline'
+  | 'afterOcclusion'
+  | 'afterAnimation'
+  | 'afterDithering'
+  | 'afterGround'
+  | 'afterPosition';
+
+/**
+ * Per-frame extension point for game-specific camera behaviour. Plugins run in
+ * registration order. `beforeUpdate` runs before the position pipeline;
+ * `afterPosition` runs after ground clearance and before the pose is applied to
+ * the engine camera, so it can perform final clearance such as water ceilings.
+ */
+export interface CameraPipelinePlugin {
+  id: string;
+  beforeUpdate?(state: CameraFrameState, deltaTime: number): void;
+  afterProfile?(state: CameraFrameState, deltaTime: number): void;
+  afterRotation?(state: CameraFrameState, deltaTime: number): void;
+  afterFraming?(state: CameraFrameState, deltaTime: number): void;
+  afterEffects?(state: CameraFrameState, deltaTime: number): void;
+  afterFocus?(state: CameraFrameState, deltaTime: number): void;
+  afterFirstPerson?(state: CameraFrameState, deltaTime: number): void;
+  afterSpline?(state: CameraFrameState, deltaTime: number): void;
+  afterOcclusion?(state: CameraFrameState, deltaTime: number): void;
+  afterAnimation?(state: CameraFrameState, deltaTime: number): void;
+  afterDithering?(state: CameraFrameState, deltaTime: number): void;
+  afterGround?(state: CameraFrameState, deltaTime: number): void;
+  afterPosition?(state: CameraFrameState, deltaTime: number): void;
+  /** Catch-all invoked at every stage, after the named hook. */
+  onStage?(stage: CameraPipelineStage, state: CameraFrameState, deltaTime: number): void;
+  dispose?(): void;
+}
+
 // ─── Data Interfaces ─────────────────────────────────────────────────────────
 
 /**

@@ -6,17 +6,21 @@
  * existing game code.
  *
  * Per-frame pipeline:
- *   1. ProfileStack → get blended profile
- *   2. RotationFollow → compute azimuth/elevation
+ *   1. ProfileStack → get blended profile            (afterProfile hook)
+ *   2. RotationFollow → compute azimuth/elevation    (afterRotation hook)
  *   3. AnticipationController → compute target offset
- *   4. FramingController → compute radius/height/lateral
- *   5. EffectsController → compute FOV delta, distance delta, shake
- *   6. FocusSystem → override azimuth/elevation if locked
- *   7. FirstPersonController → head bob (if first-person mode)
+ *   4. FramingController → compute radius/height/lateral (afterFraming hook)
+ *   5. EffectsController → compute FOV delta, distance delta, shake (afterEffects hook)
+ *   6. FocusSystem → override azimuth/elevation if locked (afterFocus hook)
+ *   7. FirstPersonController → head bob (if first-person mode) (afterFirstPerson hook)
+ *   beforeUpdate plugins
  *   8. Compute desired position from spherical coords
- *   9. SplineController → override position if active
- *  10. OcclusionResolver → resolve safe position
- *  11. DitheringSystem → update mesh opacity
+ *   9. SplineController → override position if active (afterSpline hook)
+ *  10. OcclusionResolver → resolve safe position    (afterOcclusion hook)
+ *  10.5. CameraAnimationSystem → additive offsets   (afterAnimation hook)
+ *  11. DitheringSystem → update mesh opacity        (afterDithering hook)
+ *  11.5. Ground clamp                               (afterGround hook)
+ *  afterPosition plugins (water clearance)
  *  12. Apply to ArcRotateCamera
  *
  * Graceful degradation: each subsystem update is wrapped in try/catch.
@@ -42,11 +46,12 @@ import { FirstPersonController } from '../core/FirstPersonController';
 import { CameraAnimationSystem } from '../core/CameraAnimationSystem';
 import { CameraRegistry } from '../core/CameraRegistry';
 import { cinematicLensLift } from '../core/CinematicClearance';
+import { WaterClearancePlugin } from '../core/WaterClearancePlugin';
 import { BabylonOcclusionResolver } from './BabylonOcclusionResolver';
 import type { IOcclusionResolver } from './BabylonOcclusionResolver';
 import { BabylonDitheringSystem } from './BabylonDitheringSystem';
 import { CameraMode } from '../core/types';
-import type { Vector3Like, VehicleRootProvider, SettingsProfileLike, FocusTarget, ShakeParams, SplinePath, CameraAnimation, DialogueCameraPose, ICameraSceneQuery } from '../core/types';
+import type { Vector3Like, VehicleRootProvider, SettingsProfileLike, FocusTarget, ShakeParams, SplinePath, CameraAnimation, DialogueCameraPose, ICameraSceneQuery, CameraFrameState, CameraPipelinePlugin, CameraPipelineStage } from '../core/types';
 import { createLogger } from '../../../utils/log';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -99,6 +104,10 @@ export interface ICameraSystem {
   getIsometricForward?(): { x: number; z: number };
   /** Override the follow target with the currently driven vehicle root. */
   setVehicleRootProvider?(provider: VehicleRootProvider | null): void;
+  /** True when the lens is below the sampled water surface. */
+  isUnderwater?(): boolean;
+  /** Depth of the lens below the sampled water surface, world units. */
+  getUnderwaterDepth?(): number;
   /**
    * Take over the camera with a framed shot (dialogue close-up), or release
    * it with `null`. The transition blends from the live pose, so the shot
@@ -141,6 +150,21 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /** Optional engine-agnostic scene query used for line-of-sight and ceilings. */
   private readonly _sceneQuery: ICameraSceneQuery | undefined;
+
+  /** Optional live sea height query, for the underwater camera ceiling. */
+  private readonly _getWaterLevel: ((x: number, z: number) => number | null) | undefined;
+
+  /** True once the lens is below the sampled sea surface. */
+  private _isUnderwater = false;
+
+  /** Depth of the lens below the sampled surface, world units. */
+  private _underwaterDepth = 0;
+
+  /** Per-frame plugins, run in registration order. */
+  private readonly _plugins: CameraPipelinePlugin[] = [];
+
+  /** Plugin failure keys already logged, so each fault logs once. */
+  private readonly _pluginFailureLog = new Set<string>();
 
   // ── Core Subsystems ────────────────────────────────────────────────────────
 
@@ -206,6 +230,8 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /** Camera_Cycle order: near, mid, far, first person, isometric, cinematic, then back to near. */
   static readonly CYCLE_ORDER = ['close', 'medium', 'far', 'first-person', 'isometric', 'cinematic'] as const;
+  /** Head height used by the water ceiling, matching the player body scale. */
+  private static readonly PLAYER_HEAD_HEIGHT = 3.2;
   /** First-person eye height above the player's feet (avatar ≈ 3.4 units tall). */
   static readonly FIRST_PERSON_EYE_HEIGHT = 3.2;
   /** How far crouching drops the first-person eye and the third-person pivot. */
@@ -370,6 +396,46 @@ export class BabylonCameraSystem implements ICameraSystem {
   private readonly _scratchDesiredPos = new Vector3();
   private readonly _scratchCameraPos = new Vector3();
   private readonly _scratchTargetPos = new Vector3();
+  private readonly _scratchHeadPosition = new Vector3();
+
+  /** Reused frame snapshot handed to pipeline plugins. */
+  private readonly _frameState: CameraFrameState = {
+    position: this._scratchCameraPos,
+    target: this._scratchTargetPos,
+    followTarget: this._followTarget,
+    headPosition: this._scratchHeadPosition,
+    fovDeg: 0,
+    mode: CameraMode.ThirdPerson,
+    isCinematic: false,
+    isFirstPerson: false,
+    underwater: false,
+    underwaterDepth: 0,
+  };
+
+  /** Reused rollback snapshot for plugin fault isolation. */
+  private readonly _pluginSnapshot: {
+    position: Vector3Like;
+    target: Vector3Like;
+    px: number;
+    py: number;
+    pz: number;
+    tx: number;
+    ty: number;
+    tz: number;
+    underwater: boolean;
+    underwaterDepth: number;
+  } = {
+    position: this._scratchCameraPos,
+    target: this._scratchTargetPos,
+    px: 0,
+    py: 0,
+    pz: 0,
+    tx: 0,
+    ty: 0,
+    tz: 0,
+    underwater: false,
+    underwaterDepth: 0,
+  };
 
   // ── Constructor ────────────────────────────────────────────────────────────
 
@@ -381,6 +447,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     options?: {
       excludedMeshes?: AbstractMesh[];
       getGroundHeight?: (x: number, z: number) => number;
+      getWaterLevel?: (x: number, z: number) => number | null;
       sceneQuery?: ICameraSceneQuery;
       occlusionResolver?: IOcclusionResolver;
     },
@@ -390,6 +457,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._playerMesh = playerMesh;
     this._inputManager = inputManager;
     this._getGroundHeight = options?.getGroundHeight;
+    this._getWaterLevel = options?.getWaterLevel;
     this._sceneQuery = options?.sceneQuery;
 
     // ── Instantiate core subsystems ────────────────────────────────────────
@@ -451,6 +519,12 @@ export class BabylonCameraSystem implements ICameraSystem {
     // Disable ArcRotateCamera's built-in input handling: we control it entirely
     this._camera.detachControl();
 
+    if (this._getWaterLevel) {
+      this.addPlugin(new WaterClearancePlugin({
+        getWaterLevel: this._getWaterLevel,
+      }));
+    }
+
     log.info('BabylonCameraSystem initialized');
   }
 
@@ -510,6 +584,16 @@ export class BabylonCameraSystem implements ICameraSystem {
         z: this._followTarget.z,
       },
     };
+  }
+
+  /** True when the lens is below the sampled water surface. */
+  isUnderwater(): boolean {
+    return this._isUnderwater;
+  }
+
+  /** Depth of the lens below the sampled water surface, world units. */
+  getUnderwaterDepth(): number {
+    return this._underwaterDepth;
   }
 
   setMode(modeName: string, transitionDuration: number = 0.4): void {
@@ -877,6 +961,10 @@ export class BabylonCameraSystem implements ICameraSystem {
     // Cast profile to SettingsProfileLike for subsystem calls
     const profileLike = profile as unknown as SettingsProfileLike;
 
+    this._syncFrameState(this._activeMode === CameraMode.Cinematic);
+    this._frameState.profileName = profile.name;
+    this._runPlugins('afterProfile', dt);
+
     // ── Read input ───────────────────────────────────────────────────────
 
     let mouseDeltaX = 0;
@@ -997,6 +1085,11 @@ export class BabylonCameraSystem implements ICameraSystem {
       }
     }
 
+    this._frameState.azimuthDeg = this._azimuthDeg;
+    this._frameState.elevationDeg = this._elevationDeg;
+    this._runPlugins('afterRotation', dt);
+    this._adoptStateAngles();
+
     // ── 3. AnticipationController → compute target offset ────────────────
 
     let anticipationOffset: Vector3Like = { x: 0, y: 0, z: 0 };
@@ -1045,6 +1138,23 @@ export class BabylonCameraSystem implements ICameraSystem {
       log.error('FramingController error, using defaults', e);
     }
 
+    this._frameState.radius = radius;
+    this._frameState.heightOffset = heightOffset;
+    this._frameState.lateralOffset = lateralOffset;
+    this._runPlugins('afterFraming', dt);
+    const hookRadius = this._frameState.radius;
+    if (typeof hookRadius === 'number' && Number.isFinite(hookRadius)) {
+      radius = Math.max(0, hookRadius);
+    }
+    const hookHeight = this._frameState.heightOffset;
+    if (typeof hookHeight === 'number' && Number.isFinite(hookHeight)) {
+      heightOffset = hookHeight;
+    }
+    const hookLateral = this._frameState.lateralOffset;
+    if (typeof hookLateral === 'number' && Number.isFinite(hookLateral)) {
+      lateralOffset = hookLateral;
+    }
+
     // ── 5. EffectsController → compute FOV delta, distance delta, shake ──
 
     let fovDelta = 0;
@@ -1061,6 +1171,8 @@ export class BabylonCameraSystem implements ICameraSystem {
     } catch (e) {
       log.error('EffectsController error, skipping', e);
     }
+
+    this._runPlugins('afterEffects', dt);
 
     // ── 6. FocusSystem → override azimuth/elevation if locked ────────────
 
@@ -1095,6 +1207,11 @@ export class BabylonCameraSystem implements ICameraSystem {
       log.error('FocusSystem error, skipping', e);
     }
 
+    this._frameState.azimuthDeg = this._azimuthDeg;
+    this._frameState.elevationDeg = this._elevationDeg;
+    this._runPlugins('afterFocus', dt);
+    this._adoptStateAngles();
+
     // ── 7. FirstPersonController → head bob (if first-person mode) ───────
 
     let headBobOffset: Vector3Like = { x: 0, y: 0, z: 0 };
@@ -1109,6 +1226,8 @@ export class BabylonCameraSystem implements ICameraSystem {
         log.error('FirstPersonController error, skipping', e);
       }
     }
+
+    this._runPlugins('afterFirstPerson', dt);
 
     // ── Smooth follow target ─────────────────────────────────────────────
 
@@ -1140,11 +1259,16 @@ export class BabylonCameraSystem implements ICameraSystem {
     const effectiveTargetY = this._followTarget.y + anticipationOffset.y;
     const effectiveTargetZ = this._followTarget.z + anticipationOffset.z;
 
+    const isCinematic = this._activeMode === CameraMode.Cinematic;
+
+    // ── Plugin hook: beforeUpdate ─────────────────────────────────────────
+    this._syncFrameState(isCinematic);
+    this._runPlugins('beforeUpdate', dt);
+
     // ── 8. Compute desired position from spherical coords ────────────────
 
     // In cinematic mode, lock the shot: bypass framing/effects distance
     // so the shot holds its composition for its full duration (no zoom drift).
-    const isCinematic = this._activeMode === CameraMode.Cinematic;
     const effectiveRadius = isCinematic
       ? this._cinematicShotDistance
       : radius + distanceDelta;
@@ -1181,6 +1305,16 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._scratchDesiredPos.z += shakeOffset.z;
     }
 
+    // Third-person target is independent of the final lens position, so it can
+    // be resolved before the spline stage. First-person needs the final lens.
+    if (!this._isFirstPerson) {
+      this._scratchTargetPos.set(
+        effectiveTargetX + shoulderX,
+        effectiveTargetY + heightOffset,
+        effectiveTargetZ + shoulderZ,
+      );
+    }
+
     // ── 9. SplineController → override position if active ────────────────
 
     let splineActive = false;
@@ -1209,6 +1343,11 @@ export class BabylonCameraSystem implements ICameraSystem {
       log.error('SplineController error, skipping', e);
     }
 
+    this._frameState.position = this._scratchDesiredPos;
+    this._frameState.target = this._scratchTargetPos;
+    this._runPlugins('afterSpline', dt);
+    this._adoptDesiredPose();
+
     // ── 10. OcclusionResolver → resolve safe position ────────────────────
     // Resolve from the same pivot used by the third-person look-at target.
     // The resolver keeps the preferred orbit radius as a maximum and smoothly
@@ -1235,6 +1374,11 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._scratchCameraPos.copyFrom(this._scratchDesiredPos);
     }
 
+    this._frameState.position = this._scratchCameraPos;
+    this._frameState.target = this._scratchTargetPos;
+    this._runPlugins('afterOcclusion', dt);
+    this._adoptFramePose();
+
     // ── 10.5. CameraAnimationSystem → additive offsets ───────────────────
 
     let animFovOffset = 0;
@@ -1247,6 +1391,11 @@ export class BabylonCameraSystem implements ICameraSystem {
     } catch (e) {
       log.error('CameraAnimationSystem error, skipping', e);
     }
+
+    this._frameState.position = this._scratchCameraPos;
+    this._frameState.target = this._scratchTargetPos;
+    this._runPlugins('afterAnimation', dt);
+    this._adoptFramePose();
 
     // ── 11. DitheringSystem → update mesh opacity ────────────────────────
     // Fade props that still sit between the lens and the player after the
@@ -1273,6 +1422,11 @@ export class BabylonCameraSystem implements ICameraSystem {
     } else {
       this._ditheringSystem.restore();
     }
+
+    this._frameState.position = this._scratchCameraPos;
+    this._frameState.target = this._scratchTargetPos;
+    this._runPlugins('afterDithering', dt);
+    this._adoptFramePose();
 
     // ── 11.5. Ground clamp: prevent camera from going below terrain ─────
     // When a terrain height query is available, clamp the camera Y so it
@@ -1301,33 +1455,50 @@ export class BabylonCameraSystem implements ICameraSystem {
       }
     }
 
-    // ── 12. Apply to ArcRotateCamera ─────────────────────────────────────
+    this._frameState.position = this._scratchCameraPos;
+    this._frameState.target = this._scratchTargetPos;
+    this._runPlugins('afterGround', dt);
+    this._adoptFramePose();
 
-    this._camera.position.copyFrom(this._scratchCameraPos);
-
-    if (splineActive) {
-      // Spline provides its own look-at target
-      this._camera.setTarget(this._scratchTargetPos);
-    } else if (this._isFirstPerson) {
-      // First-person uses the eye heading. Entering the mode aligns the orbit
-      // to the player's facing direction, so this view starts where the
-      // character looks instead of inheriting the third-person orbit.
+    // ── 11.6. Resolve the first-person look target before plugins ────────
+    if (!splineActive && this._isFirstPerson) {
+      // First-person uses the eye heading. Entering the mode aligns the
+      // orbit to the player's facing direction, so this view starts where
+      // the character looks instead of inheriting the third-person orbit.
       const lookDirX = -Math.sin(azRad) * Math.cos(elRad);
       const lookDirY = -Math.sin(elRad);
       const lookDirZ = -Math.cos(azRad) * Math.cos(elRad);
-      this._camera.setTarget(new Vector3(
+      this._scratchTargetPos.set(
         this._scratchCameraPos.x + lookDirX,
         this._scratchCameraPos.y + lookDirY,
         this._scratchCameraPos.z + lookDirZ,
-      ));
-    } else {
-      // Third-person: look at follow target with height offset
-      this._camera.setTarget(new Vector3(
-        effectiveTargetX + shoulderX,
-        effectiveTargetY + heightOffset,
-        effectiveTargetZ + shoulderZ,
-      ));
+      );
     }
+
+    // Apply FOV (base + delta + animation offset, converted from degrees to radians)
+    // In cinematic mode, lock the FOV to the per-shot value: no speed-FOV drift.
+    const baseFov = profile.framing.baseFov + profile.framing.fovOffset;
+    const finalFovDeg = isCinematic
+      ? this._cinematicShotFov
+      : baseFov + fovDelta + animFovOffset;
+    this._frameState.position = this._scratchCameraPos;
+    this._frameState.target = this._scratchTargetPos;
+    this._frameState.fovDeg = finalFovDeg;
+
+    // ── 11.7. Plugin hook: afterPosition ─────────────────────────────────
+    // Runs after ground clearance and before the pose reaches the camera, so
+    // final clearance such as the water ceiling can win over the ground clamp.
+    this._runPlugins('afterPosition', dt);
+
+    // Adopt plugin output, including a replaced position or target object.
+    this._adoptFramePose();
+    this._isUnderwater = this._frameState.underwater;
+    this._underwaterDepth = this._frameState.underwaterDepth;
+
+    // ── 12. Apply to ArcRotateCamera ─────────────────────────────────────
+
+    this._camera.position.copyFrom(this._scratchCameraPos);
+    this._camera.setTarget(this._scratchTargetPos);
 
     // ArcRotateCamera derives its rendered position from (target + spherical(alpha,
     // beta, radius)) on each view-matrix compute. Since we set `position` and
@@ -1337,13 +1508,8 @@ export class BabylonCameraSystem implements ICameraSystem {
     // so they faithfully reflect what we computed.
     this._camera.rebuildAnglesAndRadius();
 
-    // Apply FOV (base + delta + animation offset, converted from degrees to radians)
-    // In cinematic mode, lock the FOV to the per-shot value: no speed-FOV drift.
-    const baseFov = profile.framing.baseFov + profile.framing.fovOffset;
-    const finalFovDeg = isCinematic
-      ? this._cinematicShotFov
-      : baseFov + fovDelta + animFovOffset;
-    this._camera.fov = finalFovDeg * DEG_TO_RAD;
+    // Keep the FOV on the frame state so a plugin may override it.
+    this._camera.fov = this._frameState.fovDeg * DEG_TO_RAD;
 
     // ── 13. Dialogue shot override ──────────────────────────────────────
     // Runs last so the framed conversation pose wins over follow, focus and
@@ -1375,6 +1541,17 @@ export class BabylonCameraSystem implements ICameraSystem {
   dispose(): void {
     this._isFirstPerson = false;
     this._exitFirstPersonVisibility();
+
+    for (const plugin of this._plugins) {
+      try {
+        plugin.dispose?.();
+      } catch (e) {
+        log.error(`Plugin "${plugin.id}" dispose error`, e);
+      }
+    }
+    this._plugins.length = 0;
+    this._pluginFailureLog.clear();
+
     this._ditheringSystem.dispose();
     log.info('BabylonCameraSystem disposed');
   }
@@ -1446,6 +1623,160 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Access the CameraRegistry for multi-camera switching */
   get cameraRegistry(): CameraRegistry {
     return this._cameraRegistry;
+  }
+
+  /** Registered frame plugins, in execution order. */
+  get plugins(): readonly CameraPipelinePlugin[] {
+    return this._plugins;
+  }
+
+  /** Add a per-frame plugin. Registering an existing id replaces it in place. */
+  addPlugin(plugin: CameraPipelinePlugin): void {
+    if (!plugin || typeof plugin.id !== 'string' || plugin.id.length === 0) {
+      log.warn('addPlugin: plugin must have a non-empty id');
+      return;
+    }
+    const existingIndex = this._plugins.findIndex((entry) => entry.id === plugin.id);
+    if (existingIndex >= 0) {
+      const previous = this._plugins[existingIndex];
+      this._plugins[existingIndex] = plugin;
+      if (previous !== plugin) {
+        try {
+          previous.dispose?.();
+        } catch (e) {
+          log.error(`Plugin "${plugin.id}" dispose error`, e);
+        }
+      }
+    } else {
+      this._plugins.push(plugin);
+    }
+    this._clearPluginFailureLog(plugin.id);
+  }
+
+  /** Remove a plugin by id and dispose it. */
+  removePlugin(id: string): void {
+    const index = this._plugins.findIndex((plugin) => plugin.id === id);
+    if (index < 0) return;
+    const [removed] = this._plugins.splice(index, 1);
+    this._clearPluginFailureLog(id);
+    try {
+      removed.dispose?.();
+    } catch (e) {
+      log.error(`Plugin "${id}" dispose error`, e);
+    }
+  }
+
+  private _clearPluginFailureLog(id: string): void {
+    const suffix = `:${id}`;
+    for (const key of [...this._pluginFailureLog]) {
+      if (key.endsWith(suffix)) this._pluginFailureLog.delete(key);
+    }
+  }
+
+  private _syncFrameState(isCinematic: boolean): void {
+    const state = this._frameState;
+    state.position = this._scratchCameraPos;
+    state.target = this._scratchTargetPos;
+    state.followTarget = this._followTarget;
+    this._scratchHeadPosition.set(
+      this._followTarget.x,
+      this._followTarget.y + BabylonCameraSystem.PLAYER_HEAD_HEIGHT,
+      this._followTarget.z,
+    );
+    state.headPosition = this._scratchHeadPosition;
+    state.fovDeg = this._camera.fov / DEG_TO_RAD;
+    state.mode = this._activeMode;
+    state.isCinematic = isCinematic;
+    state.isFirstPerson = this._isFirstPerson;
+    state.underwater = this._isUnderwater;
+    state.underwaterDepth = this._underwaterDepth;
+  }
+
+  private _runPlugins(stage: CameraPipelineStage, dt: number): void {
+    for (const plugin of this._plugins) {
+      if (plugin[stage]) this._invokePlugin(plugin, stage, 'named', dt);
+      if (plugin.onStage) this._invokePlugin(plugin, stage, 'onStage', dt);
+    }
+  }
+
+  private _invokePlugin(
+    plugin: CameraPipelinePlugin,
+    stage: CameraPipelineStage,
+    kind: 'named' | 'onStage',
+    dt: number,
+  ): void {
+    const state = this._frameState;
+    const position = state.position;
+    const target = state.target;
+    const snapshot = this._pluginSnapshot;
+    snapshot.position = position;
+    snapshot.target = target;
+    snapshot.px = position.x;
+    snapshot.py = position.y;
+    snapshot.pz = position.z;
+    snapshot.tx = target.x;
+    snapshot.ty = target.y;
+    snapshot.tz = target.z;
+    snapshot.underwater = state.underwater;
+    snapshot.underwaterDepth = state.underwaterDepth;
+
+    try {
+      if (kind === 'named') {
+        (plugin[stage] as (state: CameraFrameState, deltaTime: number) => void)
+          .call(plugin, state, dt);
+      } else {
+        plugin.onStage!(stage, state, dt);
+      }
+    } catch (e) {
+      // Restore the pose so a failing plugin cannot leave a half-applied edit.
+      state.position = snapshot.position;
+      state.target = snapshot.target;
+      snapshot.position.x = snapshot.px;
+      snapshot.position.y = snapshot.py;
+      snapshot.position.z = snapshot.pz;
+      snapshot.target.x = snapshot.tx;
+      snapshot.target.y = snapshot.ty;
+      snapshot.target.z = snapshot.tz;
+      state.underwater = snapshot.underwater;
+      state.underwaterDepth = snapshot.underwaterDepth;
+
+      const failureKey = `${stage}:${kind}:${plugin.id}`;
+      if (!this._pluginFailureLog.has(failureKey)) {
+        this._pluginFailureLog.add(failureKey);
+        log.error(`Plugin "${plugin.id}" ${stage} (${kind}) error, skipping`, e);
+      }
+    }
+  }
+
+  /** Copy a plugin-replaced pose back into the orchestrator scratch vectors. */
+  private _adoptFramePose(): void {
+    const position = this._frameState.position;
+    this._scratchCameraPos.set(position.x, position.y, position.z);
+    this._frameState.position = this._scratchCameraPos;
+    const target = this._frameState.target;
+    this._scratchTargetPos.set(target.x, target.y, target.z);
+    this._frameState.target = this._scratchTargetPos;
+  }
+
+  /** Copy a plugin-replaced pre-occlusion pose back into the desired scratch vector. */
+  private _adoptDesiredPose(): void {
+    const position = this._frameState.position;
+    this._scratchDesiredPos.set(position.x, position.y, position.z);
+    this._frameState.position = this._scratchDesiredPos;
+    const target = this._frameState.target;
+    this._scratchTargetPos.set(target.x, target.y, target.z);
+    this._frameState.target = this._scratchTargetPos;
+  }
+
+  private _adoptStateAngles(): void {
+    const azimuth = this._frameState.azimuthDeg;
+    if (typeof azimuth === 'number' && Number.isFinite(azimuth)) {
+      this._azimuthDeg = azimuth;
+    }
+    const elevation = this._frameState.elevationDeg;
+    if (typeof elevation === 'number' && Number.isFinite(elevation)) {
+      this._elevationDeg = elevation;
+    }
   }
 
   /** Push a profile onto the stack (convenience wrapper) */

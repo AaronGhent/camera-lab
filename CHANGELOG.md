@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- `CameraPipelinePlugin` and `CameraFrameState` frame hooks on `BabylonCameraSystem`: `addPlugin`, `removePlugin` and a read-only `plugins` getter. Plugins run in registration order and are fault-isolated per frame. Stage hooks cover profile, rotation, framing, effects, focus, first person, spline, occlusion, animation, dithering, ground and final pose; `onStage` observes every location.
+- `WaterClearancePlugin` and the pure `waterCameraCeiling` helper with `UNDERWATER_CAMERA_MARGIN = 0.3`. `BabylonCameraSystem` accepts `getWaterLevel(x, z)` and exposes `isUnderwater()` and `getUnderwaterDepth()`.
+- `CameraPerspectiveManager` and `PerspectivePreferenceStore`, with an injectable storage backend and key. The default key is `camera-lab.perspective`, not a game-specific key.
+- Optional `isUnderwater?()` and `getUnderwaterDepth?()` members on `ICameraSystem`, so thin adapters can wrap the interface instead of the concrete class.
+
+### Changed
+
+- The Babylon water ceiling runs after ground clearance, so water wins outside the heightfield. Cinematic shots cross the surface without clamping; gameplay, aim and vehicle modes keep the hard ceiling.
+
 ## [0.3.0] - 2026-12-02
 
 ### Changed

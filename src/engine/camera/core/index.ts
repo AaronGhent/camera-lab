@@ -18,3 +18,7 @@ export * from './CameraRegistry';
 export * from './CameraRig';
 export { QueryOcclusionResolver } from './QueryOcclusionResolver';
 export * from './QueryDitheringSystem';
+export * from './WaterClearance';
+export * from './WaterClearancePlugin';
+export * from './PerspectivePreferenceStore';
+export * from './CameraPerspectiveManager';
