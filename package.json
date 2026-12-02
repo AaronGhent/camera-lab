@@ -101,7 +101,7 @@
   "devDependencies": {
     "@babylonjs/core": "^9.37.1",
     "@babylonjs/gui": "^9.37.1",
-    "@babylonjs/loaders": "9.37.1",
+    "@babylonjs/loaders": "9.38.0",
     "@playwright/test": "^1.65.1",
     "@types/three": "^0.187.0",
     "fast-check": "^4.10.2",
