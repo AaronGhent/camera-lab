@@ -2,7 +2,7 @@
 
 A composable camera system with an engine-agnostic TypeScript core and adapters for Babylon.js, three.js and PlayCanvas: third-person framing, first-person, isometric, cinematic shots, focus lock, occlusion, profile blending and transitions, with a playable Babylon demo world.
 
-> No hosted demo yet. Run it locally with `pnpm install` and `pnpm dev` (see [Run the demo](#run-the-demo)).
+> [Live demo](https://aaronghent.github.io/camera-lab/) · [Docs](https://aaronghent.github.io/camera-lab/docs/). Run it locally with `pnpm install` and `pnpm dev` (see [Run the demo](#run-the-demo)).
 
 ![Third person](./docs/third-person.png)
 
@@ -59,7 +59,6 @@ Mode, orbit angles and player position are written to the URL, so any view is sh
 The package ships ESM with TypeScript declarations. Engine libraries are optional peer dependencies: install only the adapter you use.
 
 ```bash
-# once published
 pnpm add camera-lab @babylonjs/core      # Babylon.js
 pnpm add camera-lab three @types/three   # three.js, TypeScript types come from @types/three
 pnpm add camera-lab playcanvas           # PlayCanvas
