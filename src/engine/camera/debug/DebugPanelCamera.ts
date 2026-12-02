@@ -369,7 +369,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(framing, 'framing.shoulderSwapDuration', 'Shoulder Swap (s)', 0.05, 2, 0.05);
 
     // 🔄 Rotation Follow: how the camera turns to follow player motion
-    const rot = f.addFolder({ title: '🔄 Rotation Follow: camera turning', expanded: false });
+    const rot = f.addFolder({ title: '🔄 Rotation Follow: turning', expanded: false });
     this._addHelp(
       rot,
       'Controls how the camera yaws and pitches to follow the player as they move. ' +
@@ -383,7 +383,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(rot, 'rotation.rotationLagSpeed', 'Rotation Lag Speed', 1, 20, 0.5);
 
     // 🎯 Anticipation: camera leans ahead of movement
-    const ant = f.addFolder({ title: '🎯 Anticipation: lead-ahead offset', expanded: false });
+    const ant = f.addFolder({ title: '🎯 Anticipation: look-ahead', expanded: false });
     this._addHelp(
       ant,
       'When the player moves fast, the look-at point shifts slightly ahead of them so you can see what\'s coming. ' +
@@ -394,7 +394,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(ant, 'anticipation.anticipationFullSpeed', 'Full Speed', 1, 20, 0.5);
 
     // ✨ Speed Effects: FOV & distance tweaks based on player speed
-    const fx = f.addFolder({ title: '✨ Speed Effects: FOV zoom, sprint pull-back', expanded: false });
+    const fx = f.addFolder({ title: '✨ Speed Effects: FOV zoom', expanded: false });
     this._addHelp(
       fx,
       'When the player sprints, the FOV widens and the camera optionally pulls back for a speed-rush effect. ' +
@@ -408,7 +408,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(fx, 'shake.shakeMaxDisplacement', 'Max Shake Displacement', 0, 2, 0.01);
 
     // 🧱 Collision: camera pushes off geometry (currently disabled globally)
-    const col = f.addFolder({ title: '🧱 Collision: raycast-based push-off ⚠ DISABLED', expanded: false });
+    const col = f.addFolder({ title: '🧱 Collision ⚠ DISABLED', expanded: false });
     this._addHelp(
       col,
       'Predictive cone raycasting to prevent the camera clipping through walls. ' +
@@ -422,7 +422,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(col, 'collision.feelerYawOffset', 'Feeler Yaw Offset (°)', 5, 45, 1);
 
     // 👻 Dithering: fade out meshes between camera and player (disabled)
-    const dth = f.addFolder({ title: '👻 Dithering: mesh fade-out ⚠ DISABLED', expanded: false });
+    const dth = f.addFolder({ title: '👻 Dithering ⚠ DISABLED', expanded: false });
     this._addHelp(
       dth,
       'Transparency fade for any mesh that occludes the player. Disabled for the same grass/terrain reason as Collision.',
@@ -446,7 +446,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     });
 
     // 👁️ First-Person: head bob, viewmodel
-    const fp = f.addFolder({ title: '👁️ First-Person: head bob & viewmodel', expanded: false });
+    const fp = f.addFolder({ title: '👁️ First-Person: head bob', expanded: false });
     this._addHelp(
       fp,
       'Head-bob simulation and viewmodel (arms/weapon) offset. Active only in first-person mode.',
