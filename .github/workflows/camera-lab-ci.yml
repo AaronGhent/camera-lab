@@ -53,4 +53,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium firefox
-      - run: pnpm exec playwright test --project=chromium --project=firefox
+      - run: xvfb-run --auto-servernum pnpm exec playwright test --project=chromium --project=firefox

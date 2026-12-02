@@ -32,6 +32,8 @@ const projects: Project[] = [
     name: 'firefox',
     use: {
       ...devices['Desktop Firefox'],
+      // Headless Firefox on Linux has no WebGL. CI runs headed under Xvfb.
+      headless: !process.env.CI,
       firefoxUserPrefs: {
         'webgl.disabled': false,
         'webgl.force-enabled': true,
