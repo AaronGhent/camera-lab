@@ -19,6 +19,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      - name: npm with trusted publishing support
+        run: npm install --global npm@11.21.3
       - run: pnpm install --frozen-lockfile
       - name: Tag matches package.json
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
@@ -27,5 +29,3 @@ jobs:
       - run: pnpm build:lib
       - run: pnpm check:package
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
