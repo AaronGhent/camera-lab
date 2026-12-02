@@ -5,7 +5,13 @@ import { CameraMode } from '../../src/engine/camera/core';
 const canvas = document.querySelector('canvas') ?? document.createElement('canvas');
 document.body.append(canvas);
 
-const app = new Application(canvas, { devtools: true });
+// 2.0.0 typings lack the `devtools` option, and the peer range starts there. Intersecting the
+// parameter type adds the key at 2.0.0 and agrees with the real type on newer versions, where
+// the value is still checked. Older runtimes ignore the unknown key.
+const appOptions: NonNullable<ConstructorParameters<typeof Application>[1]> & { devtools?: boolean } = {
+  devtools: true,
+};
+const app = new Application(canvas, appOptions);
 app.setCanvasFillMode('FILL_WINDOW');
 app.setCanvasResolution('AUTO');
 app.resizeCanvas();
