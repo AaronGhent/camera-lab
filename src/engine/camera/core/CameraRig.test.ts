@@ -83,6 +83,25 @@ describe('CameraRig', () => {
     expect(frame.position.y).toBeCloseTo(3.2, 2);
   });
 
+  it('eases crouch changes instead of snapping', () => {
+    const backend = makeBackend();
+    const rig = new CameraRig(backend, input());
+    rig.setMode(CameraMode.FirstPerson);
+    run(rig, 5);
+    const standingY = backend.frames.at(-1)!.position.y;
+
+    rig.setCrouchAmount(1);
+    rig.update(1 / 60);
+    const firstY = backend.frames.at(-1)!.position.y;
+    expect(firstY).toBeLessThan(standingY);
+    expect(standingY - firstY).toBeLessThan(0.45);
+
+    run(rig, 120);
+    const crouchedY = backend.frames.at(-1)!.position.y;
+    expect(crouchedY).toBeLessThan(firstY);
+    expect(standingY - crouchedY).toBeCloseTo(0.9, 1);
+  });
+
   it('moves the camera farther out for the far preset', () => {
     const backend = makeBackend();
     const rig = new CameraRig(backend, input());

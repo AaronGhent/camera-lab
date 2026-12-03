@@ -515,7 +515,7 @@ describe('BabylonCameraSystem: free orbit camera', () => {
   });
 
   it('lowers the first-person eye when crouched', () => {
-    const { system, camera, playerMesh, run } = createDriven();
+    const { system, camera, playerMesh, run } = createDriven({ crouchSmoothingTau: 0 });
     system.setCrouchAmount(1);
     system.toggleFirstPerson();
     run(5);
@@ -523,6 +523,26 @@ describe('BabylonCameraSystem: free orbit camera', () => {
       BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT - BabylonCameraSystem.CROUCH_EYE_DROP,
       1,
     );
+  });
+
+  it('eases crouch changes instead of snapping', () => {
+    const { system } = createDriven();
+    expect(system.crouchSmoothingTau).toBeCloseTo(0.12, 6);
+
+    system.setCrouchAmount(1);
+    system.update(1 / 60);
+    expect(system.crouchAmount).toBeGreaterThan(0);
+    expect(system.crouchAmount).toBeLessThan(1);
+
+    for (let i = 0; i < 120; i++) system.update(1 / 60);
+    expect(system.crouchAmount).toBeCloseTo(1, 5);
+  });
+
+  it('snaps crouch changes when the smoothing time constant is zero', () => {
+    const { system } = createDriven({ crouchSmoothingTau: 0 });
+    system.setCrouchAmount(1);
+    system.update(1 / 60);
+    expect(system.crouchAmount).toBe(1);
   });
 
   it('follows the player at the same lag regardless of frame rate', () => {
