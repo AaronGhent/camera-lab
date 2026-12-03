@@ -89,6 +89,15 @@ const TIGHT_SPACE_PROFILE_NAME = 'tight-space';
 const PRIORITY_COMBAT = 10;
 const PRIORITY_VEHICLE = 20;
 
+// ─── Character Metrics ──────────────────────────────────────────────────────
+
+/** Pivot heights for the close, medium and far third-person presets. */
+export interface ThirdPersonPivots {
+  close: number;
+  medium: number;
+  far: number;
+}
+
 // ─── ICameraSystem Interface ─────────────────────────────────────────────────
 
 /** Mode, update and lifecycle surface of {@link BabylonCameraSystem}. */
@@ -97,6 +106,12 @@ export interface ICameraSystem {
   readonly isTransitioning: boolean;
   /** Resolved first-person eye height above the follow target. */
   readonly firstPersonEyeHeight?: number;
+  /** Resolved third-person pivot heights. */
+  readonly thirdPersonPivots?: Readonly<ThirdPersonPivots>;
+  /** Resolved pivot height for the base exploration profile. */
+  readonly explorationPivotHeight?: number;
+  /** Resolved player head height used by the water ceiling. */
+  readonly playerHeadHeight?: number;
   verboseLogging: boolean;
   setMode(modeName: string, transitionDuration?: number): void;
   setTightSpace?(active: boolean, transitionDuration?: number): void;
@@ -238,8 +253,16 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /** Camera_Cycle order: near, mid, far, first person, isometric, cinematic, then back to near. */
   static readonly CYCLE_ORDER = ['close', 'medium', 'far', 'first-person', 'isometric', 'cinematic'] as const;
-  /** Head height used by the water ceiling, matching the player body scale. */
-  private static readonly PLAYER_HEAD_HEIGHT = 3.2;
+  /** Default third-person pivot heights. */
+  static readonly DEFAULT_THIRD_PERSON_PIVOTS: Readonly<ThirdPersonPivots> = Object.freeze({
+    close: 2.9,
+    medium: 2.9,
+    far: 3.2,
+  });
+  /** Default pivot height for the base exploration profile. */
+  static readonly DEFAULT_EXPLORATION_PIVOT_HEIGHT = 2.9;
+  /** Default player head height used by the water ceiling. */
+  private static readonly DEFAULT_PLAYER_HEAD_HEIGHT = 3.2;
   /** Default first-person eye height above the follow target. */
   static readonly FIRST_PERSON_EYE_HEIGHT = 3.2;
   /** How far crouching drops the first-person eye and the third-person pivot. */
@@ -278,6 +301,12 @@ export class BabylonCameraSystem implements ICameraSystem {
   private _firstPersonProfileActive = false;
   /** Resolved first-person eye height above the follow target. */
   private readonly _firstPersonEyeHeight: number;
+  /** Resolved pivot heights for the close, medium and far presets. */
+  private readonly _thirdPersonPivots: Readonly<ThirdPersonPivots>;
+  /** Resolved pivot height for the base exploration profile. */
+  private readonly _explorationPivotHeight: number;
+  /** Resolved player head height used by the water ceiling. */
+  private readonly _playerHeadHeight: number;
   /** Whether the contextual squeeze profile is active. */
   private _tightSpaceActive = false;
   /** Smoothed crouch amount (0 standing, 1 fully crouched). */
@@ -468,6 +497,21 @@ export class BabylonCameraSystem implements ICameraSystem {
        * Non-finite values are ignored and fall back to the default.
        */
       firstPersonEyeHeight?: number;
+      /**
+       * Pivot heights for the close, medium and far third-person presets.
+       * Omitted or non-finite entries fall back to 2.9, 2.9 and 3.2.
+       */
+      thirdPersonPivots?: Partial<ThirdPersonPivots>;
+      /**
+       * Pivot height for the base exploration profile. Defaults to 2.9.
+       * When `thirdPersonPivots.medium` is set, that value wins.
+       */
+      explorationPivotHeight?: number;
+      /**
+       * Player head height used by the water ceiling. The default is 3.2.
+       * Non-finite values are ignored and fall back to the default.
+       */
+      playerHeadHeight?: number;
     },
   ) {
     this.scene = scene;
@@ -482,6 +526,32 @@ export class BabylonCameraSystem implements ICameraSystem {
       Number.isFinite(options.firstPersonEyeHeight)
         ? options.firstPersonEyeHeight
         : BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT;
+
+    const requestedPivots = options?.thirdPersonPivots;
+    const defaultPivots = BabylonCameraSystem.DEFAULT_THIRD_PERSON_PIVOTS;
+    const close = typeof requestedPivots?.close === 'number' && Number.isFinite(requestedPivots.close)
+      ? requestedPivots.close
+      : defaultPivots.close;
+    const medium = typeof requestedPivots?.medium === 'number' && Number.isFinite(requestedPivots.medium)
+      ? requestedPivots.medium
+      : defaultPivots.medium;
+    const far = typeof requestedPivots?.far === 'number' && Number.isFinite(requestedPivots.far)
+      ? requestedPivots.far
+      : defaultPivots.far;
+    this._thirdPersonPivots = Object.freeze({ close, medium, far });
+
+    const mediumWasSet = typeof requestedPivots?.medium === 'number' && Number.isFinite(requestedPivots.medium);
+    this._explorationPivotHeight = mediumWasSet
+      ? medium
+      : typeof options?.explorationPivotHeight === 'number' &&
+          Number.isFinite(options.explorationPivotHeight)
+        ? options.explorationPivotHeight
+        : BabylonCameraSystem.DEFAULT_EXPLORATION_PIVOT_HEIGHT;
+
+    this._playerHeadHeight =
+      typeof options?.playerHeadHeight === 'number' && Number.isFinite(options.playerHeadHeight)
+        ? options.playerHeadHeight
+        : BabylonCameraSystem.DEFAULT_PLAYER_HEAD_HEIGHT;
 
     // ── Instantiate core subsystems ────────────────────────────────────────
 
@@ -509,7 +579,13 @@ export class BabylonCameraSystem implements ICameraSystem {
     // ── Register default profiles ──────────────────────────────────────────
 
     for (const [name, profile] of Object.entries(DEFAULT_PROFILES)) {
-      this._profileStack.register(name, profile);
+      if (name === 'exploration') {
+        const exploration: SettingsProfile = JSON.parse(JSON.stringify(profile));
+        exploration.framing.pivotHeight = this._explorationPivotHeight;
+        this._profileStack.register(name, exploration);
+      } else {
+        this._profileStack.register(name, profile);
+      }
     }
 
     // First-person override: exploration framing with a wide pitch range.
@@ -564,6 +640,21 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Resolved first-person eye height above the follow target. */
   get firstPersonEyeHeight(): number {
     return this._firstPersonEyeHeight;
+  }
+
+  /** Resolved third-person pivot heights. */
+  get thirdPersonPivots(): Readonly<ThirdPersonPivots> {
+    return this._thirdPersonPivots;
+  }
+
+  /** Resolved pivot height for the base exploration profile. */
+  get explorationPivotHeight(): number {
+    return this._explorationPivotHeight;
+  }
+
+  /** Resolved player head height used by the water ceiling. */
+  get playerHeadHeight(): number {
+    return this._playerHeadHeight;
   }
 
   /**
@@ -695,7 +786,7 @@ export class BabylonCameraSystem implements ICameraSystem {
         const override: SettingsProfile = JSON.parse(JSON.stringify(base));
         override.name = `exploration-${nextMode}`;
         override.framing.cameraDistance = preset.distance;
-        override.framing.pivotHeight = preset.pivotHeight;
+        override.framing.pivotHeight = this._thirdPersonPivots[nextMode];
         override.framing.cameraOffset.x = preset.shoulder;
         override.framing.baseFov = preset.fov;
         this._profileStack.register(override.name, override);
@@ -780,7 +871,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     const override: SettingsProfile = JSON.parse(JSON.stringify(DEFAULT_PROFILES.exploration));
     override.name = `exploration-${preset}`;
     override.framing.cameraDistance = config.distance;
-    override.framing.pivotHeight = config.pivotHeight;
+    override.framing.pivotHeight = this._thirdPersonPivots[preset];
     override.framing.cameraOffset.x = config.shoulder;
     override.framing.baseFov = config.fov;
     this._profileStack.register(override.name, override);
@@ -1706,7 +1797,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     state.followTarget = this._followTarget;
     this._scratchHeadPosition.set(
       this._followTarget.x,
-      this._followTarget.y + BabylonCameraSystem.PLAYER_HEAD_HEIGHT,
+      this._followTarget.y + this._playerHeadHeight,
       this._followTarget.z,
     );
     state.headPosition = this._scratchHeadPosition;
