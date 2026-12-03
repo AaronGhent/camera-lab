@@ -118,6 +118,8 @@ engine.runRenderLoop(() => scene.render());
 
 `player` is the `AbstractMesh` root the camera follows. Do not call `camera.attachControl()`; the orchestrator owns the camera.
 
+Pass `firstPersonEyeHeight` in the options to match a project's committed eye height. The default is `3.2`; non-finite values are ignored and fall back to the default. `system.firstPersonEyeHeight` returns the resolved value for diagnostics.
+
 ### three.js
 
 ```ts
