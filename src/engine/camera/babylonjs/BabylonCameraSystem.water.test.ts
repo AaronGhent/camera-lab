@@ -45,6 +45,7 @@ function makeSystem(
   options: {
     getWaterLevel?: (x: number, z: number) => number | null;
     getGroundHeight?: (x: number, z: number) => number;
+    playerHeadHeight?: number;
   } = {},
 ): Harness {
   const camera = makeMockCamera();
@@ -90,6 +91,21 @@ describe('BabylonCameraSystem water clearance', () => {
     expect(harness.camera.position.y).toBeCloseTo(expectedY, 6);
     expect(harness.system.isUnderwater()).toBe(true);
     expect(harness.system.getUnderwaterDepth()).toBeCloseTo(UNDERWATER_CAMERA_MARGIN, 6);
+  });
+
+  it('uses the configured player head height for the water ceiling', () => {
+    // Default head is 3 + 3.2 = 6.2, above the water, so no clamp.
+    const tallHead = makeSystem(3, { getWaterLevel: () => 5 });
+    run(tallHead);
+    expect(tallHead.system.isUnderwater()).toBe(false);
+    expect(tallHead.system.playerHeadHeight).toBe(3.2);
+
+    // A 1 unit head is submerged, so the gameplay lens clamps to 4.7.
+    const shortHead = makeSystem(3, { getWaterLevel: () => 5, playerHeadHeight: 1 });
+    run(shortHead);
+    expect(shortHead.system.playerHeadHeight).toBe(1);
+    expect(shortHead.camera.position.y).toBeCloseTo(5 - UNDERWATER_CAMERA_MARGIN, 6);
+    expect(shortHead.system.isUnderwater()).toBe(true);
   });
 
   it('does not clamp a cinematic lens that crosses the surface', () => {

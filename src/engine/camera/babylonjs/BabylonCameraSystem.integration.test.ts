@@ -340,7 +340,7 @@ describe('BabylonCameraSystem Integration Tests', () => {
 // ─── GTA-style free orbit, presets and first person ──────────────────────────
 
 describe('BabylonCameraSystem: free orbit camera', () => {
-  function createDriven(options?: { firstPersonEyeHeight?: number }) {
+  function createDriven(options?: ConstructorParameters<typeof BabylonCameraSystem>[4]) {
     const input = { dx: 0, dy: 0 };
     const scene = makeMockScene();
     const camera = makeMockCamera();
@@ -472,6 +472,46 @@ describe('BabylonCameraSystem: free orbit camera', () => {
   it('ignores a non-finite first-person eye height', () => {
     const { system } = createDriven({ firstPersonEyeHeight: Number.NaN });
     expect(system.firstPersonEyeHeight).toBe(BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT);
+  });
+
+  it('uses configured pivots for presets, cycle and third-person mode', () => {
+    const pivots = { close: 1.2, medium: 1.6, far: 2.2 };
+    const { system } = createDriven({ thirdPersonPivots: pivots });
+
+    expect(system.thirdPersonPivots).toEqual(pivots);
+    expect(system.explorationPivotHeight).toBe(1.6);
+
+    system.setThirdPersonPreset('close');
+    expect(system.profileStack.activeProfile.framing.pivotHeight).toBe(1.2);
+
+    system.cycleThirdPerson();
+    expect(system.profileStack.activeProfile.name).toBe('exploration-medium');
+    expect(system.profileStack.activeProfile.framing.pivotHeight).toBe(1.6);
+
+    system.setThirdPersonPreset('far');
+    expect(system.profileStack.activeProfile.framing.pivotHeight).toBe(2.2);
+  });
+
+  it('uses explorationPivotHeight when medium is not configured', () => {
+    const { system } = createDriven({
+      explorationPivotHeight: 1.7,
+      thirdPersonPivots: { close: 1.2, far: 2.2 },
+    });
+
+    expect(system.explorationPivotHeight).toBe(1.7);
+    system.setMode('third-person');
+    expect(system.profileStack.activeProfile.framing.pivotHeight).toBe(1.7);
+  });
+
+  it('keeps the default character metrics', () => {
+    const { system } = createDriven();
+
+    expect(system.thirdPersonPivots).toEqual({ close: 2.9, medium: 2.9, far: 3.2 });
+    expect(system.explorationPivotHeight).toBe(2.9);
+    expect(system.playerHeadHeight).toBe(3.2);
+    expect(system.firstPersonEyeHeight).toBe(3.2);
+    system.setMode('third-person');
+    expect(system.profileStack.activeProfile.framing.pivotHeight).toBe(2.9);
   });
 
   it('lowers the first-person eye when crouched', () => {
