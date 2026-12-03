@@ -1,6 +1,6 @@
 {
   "name": "camera-lab",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "A composable camera system with an engine-agnostic core and Babylon.js, three.js and PlayCanvas adapters.",
   "license": "MIT",
   "author": "Aaron Ghent <aaron@ghent.net.nz>",
@@ -25,6 +25,14 @@
     "./core": {
       "types": "./lib/engine/camera/core/index.d.ts",
       "import": "./lib/core.js"
+    },
+    "./game": {
+      "types": "./lib/engine/camera/game/index.d.ts",
+      "import": "./lib/game.js"
+    },
+    "./debug": {
+      "types": "./lib/engine/camera/debug/index.d.ts",
+      "import": "./lib/debug.js"
     },
     "./babylon": {
       "types": "./lib/engine/camera/babylonjs/index.d.ts",
@@ -94,9 +102,11 @@
   ],
   "peerDependencies": {
     "@babylonjs/core": "^9.0.0",
+    "@babylonjs/gui": "^9.0.0",
     "@types/three": ">=0.180.0 <0.188.0",
     "playcanvas": ">=2.0.0 <3",
-    "three": ">=0.180.0 <0.188.0"
+    "three": ">=0.180.0 <0.188.0",
+    "tweakpane": "^4.0.0"
   },
   "devDependencies": {
     "@babylonjs/core": "^9.37.1",
@@ -117,6 +127,9 @@
     "@babylonjs/core": {
       "optional": true
     },
+    "@babylonjs/gui": {
+      "optional": true
+    },
     "@types/three": {
       "optional": true
     },
@@ -124,6 +137,9 @@
       "optional": true
     },
     "playcanvas": {
+      "optional": true
+    },
+    "tweakpane": {
       "optional": true
     }
   }

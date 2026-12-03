@@ -10,6 +10,8 @@ export default defineConfig({
       entry: {
         index: 'src/index.ts',
         core: 'src/engine/camera/core/index.ts',
+        game: 'src/engine/camera/game/index.ts',
+        debug: 'src/engine/camera/debug/index.ts',
         babylon: 'src/engine/camera/babylonjs/index.ts',
         three: 'src/engine/camera/three/index.ts',
         playcanvas: 'src/engine/camera/playcanvas/index.ts',

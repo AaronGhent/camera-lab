@@ -18,6 +18,8 @@
     "paths": {
       "camera-lab": ["./src/index.ts"],
       "camera-lab/core": ["./src/engine/camera/core/index.ts"],
+      "camera-lab/game": ["./src/engine/camera/game/index.ts"],
+      "camera-lab/debug": ["./src/engine/camera/debug/index.ts"],
       "camera-lab/babylon": ["./src/engine/camera/babylonjs/index.ts"],
       "camera-lab/three": ["./src/engine/camera/three/index.ts"],
       "camera-lab/playcanvas": ["./src/engine/camera/playcanvas/index.ts"],

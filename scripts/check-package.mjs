@@ -37,7 +37,7 @@ const entries = Object.keys(pkg.exports)
   .map((key) => (key === '.' ? pkg.name : `${pkg.name}/${key.slice(2)}`));
 
 const pinned = (name) => pkg.devDependencies[name].replace(/^[\^~]/, '');
-const installs = ['@babylonjs/core', 'three', '@types/three', 'playcanvas', 'typescript'].map(
+const installs = ['@babylonjs/core', '@babylonjs/gui', 'three', '@types/three', 'playcanvas', 'tweakpane', 'typescript'].map(
   (name) => `${name}@${pinned(name)}`,
 );
 

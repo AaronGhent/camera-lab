@@ -2,14 +2,25 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ArcRotateCamera, MeshBuilder, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { AdvancedDynamicTexture } from '@babylonjs/gui';
 import { PhotoMode, type PhotoPose } from './PhotoMode';
+import type { InputManager } from '../../core/InputManager';
 
 describe('PhotoMode', () => {
   let engine: NullEngine;
   let scene: Scene;
   let camera: ArcRotateCamera;
   let photo: PhotoMode;
-  const input = {
-    state: { forward: false, back: false, left: false, right: false, sprint: false, lookX: 0, lookY: 0 },
+  const input: InputManager = {
+    state: {
+      forward: false,
+      back: false,
+      left: false,
+      right: false,
+      sprint: false,
+      jump: false,
+      crouch: false,
+      lookX: 0,
+      lookY: 0,
+    },
   };
 
   beforeEach(() => {
@@ -22,7 +33,7 @@ describe('PhotoMode', () => {
     photo = new PhotoMode({
       scene,
       camera,
-      inputManager: input as never,
+      inputManager: input,
       getPlayerRoot: () => player,
     });
   });

@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- `camera-lab/game` export with `HudVisibility`, `stepIdleCinematic`, `CINEMATIC_IDLE_TIMEOUT_SECONDS` and `LetterboxOverlay`.
+- `camera-lab/debug` export with `PhotoMode`, `DebugPanelCamera`, `DebugPanelStats`, `PHOTO_VIEWS` and their public types.
+- `@babylonjs/gui` and `tweakpane` are optional peer dependencies for the new subpath exports.
+
+### Fixed
+
+- `GAMEPLAY_DOM_SELECTORS` again includes `#world-overlay-canvas`, so `HudVisibility` hides and restores both gameplay DOM overlays.
+
 ## [0.4.1] - 2026-12-03
 
 ### Fixed
