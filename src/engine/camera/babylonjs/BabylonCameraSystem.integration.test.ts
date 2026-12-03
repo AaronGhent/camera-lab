@@ -340,17 +340,23 @@ describe('BabylonCameraSystem Integration Tests', () => {
 // ─── GTA-style free orbit, presets and first person ──────────────────────────
 
 describe('BabylonCameraSystem: free orbit camera', () => {
-  function createDriven() {
+  function createDriven(options?: { firstPersonEyeHeight?: number }) {
     const input = { dx: 0, dy: 0 };
     const scene = makeMockScene();
     const camera = makeMockCamera();
     (camera as any).minZ = 1;
     const playerMesh = makeMockPlayerMesh();
-    const system = new BabylonCameraSystem(scene, camera, playerMesh, {
-      getMouseDeltaX: () => input.dx,
-      getMouseDeltaY: () => input.dy,
-      isAiming: () => false,
-    });
+    const system = new BabylonCameraSystem(
+      scene,
+      camera,
+      playerMesh,
+      {
+        getMouseDeltaX: () => input.dx,
+        getMouseDeltaY: () => input.dy,
+        isAiming: () => false,
+      },
+      options,
+    );
     const lastTarget = () => {
       const calls = (camera.setTarget as any).mock.calls;
       return calls[calls.length - 1][0] as Vector3;
@@ -448,6 +454,24 @@ describe('BabylonCameraSystem: free orbit camera', () => {
     system.toggleFirstPerson();
     run(1);
     expect((camera as any).minZ).toBe(BabylonCameraSystem.NEAR_PLANE_THIRD_PERSON);
+  });
+
+  it('places the first-person eye at the configured height', () => {
+    const standard = createDriven();
+    const game = createDriven({ firstPersonEyeHeight: 3.1 });
+    standard.system.toggleFirstPerson();
+    game.system.toggleFirstPerson();
+    standard.run(5);
+    game.run(5);
+
+    expect(standard.system.firstPersonEyeHeight).toBe(3.2);
+    expect(game.system.firstPersonEyeHeight).toBe(3.1);
+    expect(standard.camera.position.y - game.camera.position.y).toBeCloseTo(0.1, 5);
+  });
+
+  it('ignores a non-finite first-person eye height', () => {
+    const { system } = createDriven({ firstPersonEyeHeight: Number.NaN });
+    expect(system.firstPersonEyeHeight).toBe(BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT);
   });
 
   it('lowers the first-person eye when crouched', () => {
