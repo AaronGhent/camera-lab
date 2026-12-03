@@ -124,6 +124,7 @@ Pass character metrics in the options to match a project's committed character s
 - `thirdPersonPivots`: `{ close, medium, far }` pivot heights, default `2.9 / 2.9 / 3.2`.
 - `explorationPivotHeight`: base third-person pivot, default `2.9`. When `thirdPersonPivots.medium` is set, that value wins.
 - `playerHeadHeight`: water-ceiling head height, default `3.2`.
+- `crouchSmoothingTau`: crouch easing time constant in seconds, default `0.12`. Set to `0` to snap.
 
 Non-finite values are ignored and fall back to the defaults. `system.firstPersonEyeHeight`, `system.thirdPersonPivots`, `system.explorationPivotHeight` and `system.playerHeadHeight` return the resolved values for diagnostics.
 

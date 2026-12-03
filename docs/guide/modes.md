@@ -44,7 +44,7 @@ Profiles describe framing, rotation, collision, effects and dithering. Push a pr
 
 Higher priority wins. Blending is per profile stack; the runtime blends values over the requested duration. Register a custom profile with `registerProfile(name, profile)` before pushing it.
 
-`setTightSpace(true)` pushes the built-in `tight-space` profile at priority 5.5; first person (6) still wins. `setCrouchAmount(0..1)` lowers the eye and pivot without switching modes.
+`setTightSpace(true)` pushes the built-in `tight-space` profile at priority 5.5; first person (6) still wins. `setCrouchAmount(0..1)` eases the eye and pivot toward the requested crouch without switching modes. The default time constant is 0.12 s.
 
 ## Inversion and direct rotation
 

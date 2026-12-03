@@ -127,7 +127,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'All three presets use a 55 degree field of view. The framing controller smooths distance changes into a short dolly instead of a pop. `setCrouchAmount(amount)` drops the third-person pivot and the first-person eye, and `swapShoulder()` swaps the shoulder side through the profile stack.',
+        text: 'All three presets use a 55 degree field of view. The framing controller smooths distance changes into a short dolly instead of a pop. `setCrouchAmount(amount)` eases the third-person pivot and the first-person eye toward the requested amount, and `swapShoulder()` swaps the shoulder side through the profile stack.',
       },
       {
         kind: 'note',
