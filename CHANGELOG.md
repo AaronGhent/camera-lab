@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-03
+
+### Added
+
+- `BabylonCameraSystem` accepts `firstPersonEyeHeight` in its options, defaulting to `3.2`. Use it to match a project's committed first-person eye height without forking. Non-finite values are ignored, and `firstPersonEyeHeight` exposes the resolved value read-only.
+- `PLAYER_HEAD_HEIGHT` remains fixed at `3.2` for the water ceiling and is independent of the first-person eye height.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added
