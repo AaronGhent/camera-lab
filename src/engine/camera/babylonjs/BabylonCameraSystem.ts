@@ -52,6 +52,7 @@ import {
   stepCinematicGroundClearance,
 } from '../core/CinematicGroundClearance';
 import type { CinematicGroundState } from '../core/CinematicGroundClearance';
+import { DEFAULT_CROUCH_SMOOTHING_TAU, stepCrouchAmount } from '../core/CrouchSmoothing';
 import { WaterClearancePlugin } from '../core/WaterClearancePlugin';
 import { BabylonOcclusionResolver } from './BabylonOcclusionResolver';
 import type { IOcclusionResolver } from './BabylonOcclusionResolver';
@@ -112,6 +113,10 @@ export interface ICameraSystem {
   readonly explorationPivotHeight?: number;
   /** Resolved player head height used by the water ceiling. */
   readonly playerHeadHeight?: number;
+  /** Current eased crouch amount, 0 standing to 1 crouched. */
+  readonly crouchAmount?: number;
+  /** Resolved crouch smoothing time constant in seconds. */
+  readonly crouchSmoothingTau?: number;
   verboseLogging: boolean;
   setMode(modeName: string, transitionDuration?: number): void;
   setTightSpace?(active: boolean, transitionDuration?: number): void;
@@ -311,6 +316,10 @@ export class BabylonCameraSystem implements ICameraSystem {
   private _tightSpaceActive = false;
   /** Smoothed crouch amount (0 standing, 1 fully crouched). */
   private _crouchAmount = 0;
+  /** Target crouch amount requested by the controller. */
+  private _crouchTarget = 0;
+  /** Easing time constant for the crouch amount, in seconds. */
+  private readonly _crouchSmoothingTau: number;
 
   /** Smoothed horizontal player speed (u/s) measured from the follow target. */
   private _playerSpeed = 0;
@@ -512,6 +521,11 @@ export class BabylonCameraSystem implements ICameraSystem {
        * Non-finite values are ignored and fall back to the default.
        */
       playerHeadHeight?: number;
+      /**
+       * Time constant for easing crouch changes, in seconds. The default is
+       * 0.12. Set to 0 to snap; negative or non-finite values use the default.
+       */
+      crouchSmoothingTau?: number;
     },
   ) {
     this.scene = scene;
@@ -552,6 +566,13 @@ export class BabylonCameraSystem implements ICameraSystem {
       typeof options?.playerHeadHeight === 'number' && Number.isFinite(options.playerHeadHeight)
         ? options.playerHeadHeight
         : BabylonCameraSystem.DEFAULT_PLAYER_HEAD_HEIGHT;
+
+    this._crouchSmoothingTau =
+      typeof options?.crouchSmoothingTau === 'number' &&
+      Number.isFinite(options.crouchSmoothingTau) &&
+      options.crouchSmoothingTau >= 0
+        ? options.crouchSmoothingTau
+        : DEFAULT_CROUCH_SMOOTHING_TAU;
 
     // ── Instantiate core subsystems ────────────────────────────────────────
 
@@ -655,6 +676,16 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Resolved player head height used by the water ceiling. */
   get playerHeadHeight(): number {
     return this._playerHeadHeight;
+  }
+
+  /** Current eased crouch amount, 0 standing to 1 crouched. */
+  get crouchAmount(): number {
+    return this._crouchAmount;
+  }
+
+  /** Resolved crouch smoothing time constant in seconds. */
+  get crouchSmoothingTau(): number {
+    return this._crouchSmoothingTau;
   }
 
   /**
@@ -835,7 +866,7 @@ export class BabylonCameraSystem implements ICameraSystem {
    */
   /** Drive the camera's crouch framing from the character controller. */
   setCrouchAmount(amount: number): void {
-    this._crouchAmount = Math.min(1, Math.max(0, amount));
+    this._crouchTarget = Math.min(1, Math.max(0, amount));
   }
 
   setTightSpace(active: boolean, transitionDuration: number = 0.35): void {
@@ -1048,6 +1079,13 @@ export class BabylonCameraSystem implements ICameraSystem {
   update(deltaTime: number): void {
     // Clamp deltaTime to prevent spiral-of-death on lag spikes
     const dt = Math.min(deltaTime, 0.1);
+
+    this._crouchAmount = stepCrouchAmount(
+      this._crouchAmount,
+      this._crouchTarget,
+      dt,
+      this._crouchSmoothingTau,
+    );
 
     // Other systems may change player visibility while first-person is active
     // (for example, vehicle mount/dismount), so enforce the render-only hide.

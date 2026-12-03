@@ -20,6 +20,7 @@ export { QueryOcclusionResolver } from './QueryOcclusionResolver';
 export * from './QueryDitheringSystem';
 export * from './CinematicClearance';
 export * from './CinematicGroundClearance';
+export * from './CrouchSmoothing';
 export * from './WaterClearance';
 export * from './WaterClearancePlugin';
 export * from './PerspectivePreferenceStore';

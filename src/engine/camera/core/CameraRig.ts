@@ -22,6 +22,7 @@ import { FirstPersonController } from './FirstPersonController';
 import { CameraAnimationSystem } from './CameraAnimationSystem';
 import { CameraRegistry } from './CameraRegistry';
 import { cinematicLensLift } from './CinematicClearance';
+import { DEFAULT_CROUCH_SMOOTHING_TAU, stepCrouchAmount } from './CrouchSmoothing';
 import { CameraMode } from './types';
 import type {
   Vector3Like,
@@ -120,6 +121,11 @@ export interface CameraRigOptions {
   profiles?: Record<string, SettingsProfile>;
   /** Start profile name. Defaults to `exploration`. */
   initialProfile?: string;
+  /**
+   * Time constant for easing crouch changes, in seconds. Defaults to 0.12.
+   * Set to 0 to snap; negative or non-finite values use the default.
+   */
+  crouchSmoothingTau?: number;
 }
 
 interface CinematicShot {
@@ -197,6 +203,8 @@ export class CameraRig {
   private _firstPersonProfileActive = false;
   private _tightSpaceActive = false;
   private _crouchAmount = 0;
+  private _crouchTarget = 0;
+  private readonly _crouchSmoothingTau: number;
   private _invertX = false;
   private _invertY = false;
   private _cycleIndex = 1;
@@ -262,6 +270,12 @@ export class CameraRig {
     this._getGroundHeight = options.getGroundHeight;
     this._getMovementDirection = options.getMovementDirection;
     this._getVerticalVelocity = options.getVerticalVelocity;
+    this._crouchSmoothingTau =
+      typeof options.crouchSmoothingTau === 'number' &&
+      Number.isFinite(options.crouchSmoothingTau) &&
+      options.crouchSmoothingTau >= 0
+        ? options.crouchSmoothingTau
+        : DEFAULT_CROUCH_SMOOTHING_TAU;
 
     for (const [name, profile] of Object.entries(DEFAULT_PROFILES)) {
       this._profileStack.register(name, profile);
@@ -441,7 +455,7 @@ export class CameraRig {
   }
 
   setCrouchAmount(amount: number): void {
-    this._crouchAmount = clamp(amount, 0, 1);
+    this._crouchTarget = clamp(amount, 0, 1);
   }
 
   setTightSpace(active: boolean, transitionDuration = 0.35): void {
@@ -568,6 +582,13 @@ export class CameraRig {
 
   update(deltaTime: number): void {
     const dt = Math.min(deltaTime, 0.1);
+
+    this._crouchAmount = stepCrouchAmount(
+      this._crouchAmount,
+      this._crouchTarget,
+      dt,
+      this._crouchSmoothingTau,
+    );
 
     this._syncFirstPersonProfile();
     this._samplePlayerSpeed(dt);
