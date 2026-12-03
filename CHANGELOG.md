@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- `BabylonCameraSystem` accepts `thirdPersonPivots`, `explorationPivotHeight` and `playerHeadHeight` for game-side character tuning. Defaults remain `2.9 / 2.9 / 3.2`, `2.9` and `3.2`.
+- Resolved metrics are exposed read-only through `thirdPersonPivots`, `explorationPivotHeight` and `playerHeadHeight`.
+- `setThirdPersonPreset`, `cycleThirdPerson` and the base third-person mode use the configured pivots. Water clearance uses `playerHeadHeight`.
+
+### Changed
+
+- `explorationPivotHeight` provides the base third-person pivot. Setting `thirdPersonPivots.medium` overrides it for the base profile as well as the medium preset.
+
 ## [0.5.1] - 2026-12-03
 
 ### Added
