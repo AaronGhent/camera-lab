@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-03
+
+### Fixed
+
+- `setCrouchAmount()` now eases toward the requested amount instead of snapping, matching its documented behaviour. The default time constant is 0.12 s and is configurable through `crouchSmoothingTau`; set it to `0` to snap.
+- The Babylon orchestrator and the shared `CameraRig` use the same easing helper, so three.js and PlayCanvas get the same behaviour.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
