@@ -95,6 +95,8 @@ const PRIORITY_VEHICLE = 20;
 export interface ICameraSystem {
   readonly activeMode: string;
   readonly isTransitioning: boolean;
+  /** Resolved first-person eye height above the follow target. */
+  readonly firstPersonEyeHeight?: number;
   verboseLogging: boolean;
   setMode(modeName: string, transitionDuration?: number): void;
   setTightSpace?(active: boolean, transitionDuration?: number): void;
@@ -238,7 +240,7 @@ export class BabylonCameraSystem implements ICameraSystem {
   static readonly CYCLE_ORDER = ['close', 'medium', 'far', 'first-person', 'isometric', 'cinematic'] as const;
   /** Head height used by the water ceiling, matching the player body scale. */
   private static readonly PLAYER_HEAD_HEIGHT = 3.2;
-  /** First-person eye height above the player's feet (avatar ≈ 3.4 units tall). */
+  /** Default first-person eye height above the follow target. */
   static readonly FIRST_PERSON_EYE_HEIGHT = 3.2;
   /** How far crouching drops the first-person eye and the third-person pivot. */
   static readonly CROUCH_EYE_DROP = 0.9;
@@ -274,6 +276,8 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   /** Whether the first-person profile is currently pushed on the stack. */
   private _firstPersonProfileActive = false;
+  /** Resolved first-person eye height above the follow target. */
+  private readonly _firstPersonEyeHeight: number;
   /** Whether the contextual squeeze profile is active. */
   private _tightSpaceActive = false;
   /** Smoothed crouch amount (0 standing, 1 fully crouched). */
@@ -459,6 +463,11 @@ export class BabylonCameraSystem implements ICameraSystem {
       getWaterLevel?: (x: number, z: number) => number | null;
       sceneQuery?: ICameraSceneQuery;
       occlusionResolver?: IOcclusionResolver;
+      /**
+       * First-person eye height above the follow target. The default is 3.2.
+       * Non-finite values are ignored and fall back to the default.
+       */
+      firstPersonEyeHeight?: number;
     },
   ) {
     this.scene = scene;
@@ -468,6 +477,11 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._getGroundHeight = options?.getGroundHeight;
     this._getWaterLevel = options?.getWaterLevel;
     this._sceneQuery = options?.sceneQuery;
+    this._firstPersonEyeHeight =
+      typeof options?.firstPersonEyeHeight === 'number' &&
+      Number.isFinite(options.firstPersonEyeHeight)
+        ? options.firstPersonEyeHeight
+        : BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT;
 
     // ── Instantiate core subsystems ────────────────────────────────────────
 
@@ -545,6 +559,11 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   get isTransitioning(): boolean {
     return this._isTransitioning;
+  }
+
+  /** Resolved first-person eye height above the follow target. */
+  get firstPersonEyeHeight(): number {
+    return this._firstPersonEyeHeight;
   }
 
   /**
@@ -1299,7 +1318,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._scratchDesiredPos.set(
         this._followTarget.x + headBobOffset.x,
         this._followTarget.y +
-          BabylonCameraSystem.FIRST_PERSON_EYE_HEIGHT -
+          this._firstPersonEyeHeight -
           BabylonCameraSystem.CROUCH_EYE_DROP * this._crouchAmount +
           headBobOffset.y,
         this._followTarget.z + headBobOffset.z,
