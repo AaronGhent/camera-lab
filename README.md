@@ -118,7 +118,14 @@ engine.runRenderLoop(() => scene.render());
 
 `player` is the `AbstractMesh` root the camera follows. Do not call `camera.attachControl()`; the orchestrator owns the camera.
 
-Pass `firstPersonEyeHeight` in the options to match a project's committed eye height. The default is `3.2`; non-finite values are ignored and fall back to the default. `system.firstPersonEyeHeight` returns the resolved value for diagnostics.
+Pass character metrics in the options to match a project's committed character size. Defaults are unchanged:
+
+- `firstPersonEyeHeight`: first-person eye height above the follow target, default `3.2`.
+- `thirdPersonPivots`: `{ close, medium, far }` pivot heights, default `2.9 / 2.9 / 3.2`.
+- `explorationPivotHeight`: base third-person pivot, default `2.9`. When `thirdPersonPivots.medium` is set, that value wins.
+- `playerHeadHeight`: water-ceiling head height, default `3.2`.
+
+Non-finite values are ignored and fall back to the defaults. `system.firstPersonEyeHeight`, `system.thirdPersonPivots`, `system.explorationPivotHeight` and `system.playerHeadHeight` return the resolved values for diagnostics.
 
 ### three.js
 
