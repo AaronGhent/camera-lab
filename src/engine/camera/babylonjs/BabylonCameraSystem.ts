@@ -45,7 +45,13 @@ import { SplineController } from '../core/SplineController';
 import { FirstPersonController } from '../core/FirstPersonController';
 import { CameraAnimationSystem } from '../core/CameraAnimationSystem';
 import { CameraRegistry } from '../core/CameraRegistry';
-import { cinematicLensLift } from '../core/CinematicClearance';
+import {
+  CINEMATIC_GROUND_CLEARANCE,
+  CINEMATIC_GROUND_REST,
+  cinematicGroundFloor,
+  stepCinematicGroundClearance,
+} from '../core/CinematicGroundClearance';
+import type { CinematicGroundState } from '../core/CinematicGroundClearance';
 import { WaterClearancePlugin } from '../core/WaterClearancePlugin';
 import { BabylonOcclusionResolver } from './BabylonOcclusionResolver';
 import type { IOcclusionResolver } from './BabylonOcclusionResolver';
@@ -340,6 +346,9 @@ export class BabylonCameraSystem implements ICameraSystem {
   private _cinematicShotDistance = 0;
   private _cinematicShotFov = 0;
 
+  /** Eased cinematic ground lift and dolly, reset on every shot cut. */
+  private _cinematicGroundState: CinematicGroundState = CINEMATIC_GROUND_REST;
+
   // ── Dialogue Shot State ────────────────────────────────────────────────────
 
   /**
@@ -605,6 +614,10 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     const previousMode = this._activeMode;
     this._activeMode = modeName;
+
+    if (previousMode === CameraMode.Cinematic && modeName !== CameraMode.Cinematic) {
+      this._cinematicGroundState = CINEMATIC_GROUND_REST;
+    }
 
     // Handle first-person transitions
     if (modeName === CameraMode.FirstPerson) {
@@ -1430,28 +1443,22 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // ── 11.5. Ground clamp: prevent camera from going below terrain ─────
     // When a terrain height query is available, clamp the camera Y so it
-    // never clips through the ground. A small clearance (0.5 units) keeps
-    // the lens just above the surface rather than sitting flush with it.
+    // never clips through the ground. Cinematic shots use an eased lift and
+    // dolly-out; gameplay keeps the existing 0.5 unit clamp.
     if (this._getGroundHeight) {
-      const groundY = this._getGroundHeight(this._scratchCameraPos.x, this._scratchCameraPos.z);
-      const GROUND_CLEARANCE = 0.5;
-      if (this._scratchCameraPos.y < groundY + GROUND_CLEARANCE) {
-        this._scratchCameraPos.y = groundY + GROUND_CLEARANCE;
-      }
-
-      // Cinematic shots are autonomous and include low/long-lens angles, so
-      // keep the lens and its sightline to the player above the grass tips
-      // instead of panning through blades.
       if (isCinematic && !splineActive) {
-        this._scratchCameraPos.y += cinematicLensLift(
-          this._scratchCameraPos,
-          {
-            x: effectiveTargetX + shoulderX,
-            y: effectiveTargetY + heightOffset,
-            z: effectiveTargetZ + shoulderZ,
-          },
-          this._getGroundHeight,
+        this._applyCinematicGroundClearance(
+          effectiveTargetX + shoulderX,
+          effectiveTargetY + heightOffset,
+          effectiveTargetZ + shoulderZ,
+          dt,
         );
+      } else {
+        const groundY = this._getGroundHeight(this._scratchCameraPos.x, this._scratchCameraPos.z);
+        const GROUND_CLEARANCE = 0.5;
+        if (this._scratchCameraPos.y < groundY + GROUND_CLEARANCE) {
+          this._scratchCameraPos.y = groundY + GROUND_CLEARANCE;
+        }
       }
     }
 
@@ -1930,6 +1937,37 @@ export class BabylonCameraSystem implements ICameraSystem {
   }
 
   /**
+   * Apply the eased cinematic ground lift and dolly-out around the framing
+   * pivot. The dolly is applied before the deficit is sampled so the next
+   * frame sees the new distance, then the lift and hard floor run in order.
+   */
+  private _applyCinematicGroundClearance(
+    pivotX: number,
+    pivotY: number,
+    pivotZ: number,
+    dt: number,
+  ): void {
+    if (!this._getGroundHeight) return;
+
+    const state = this._cinematicGroundState;
+    const offsetX = this._scratchCameraPos.x - pivotX;
+    const offsetY = this._scratchCameraPos.y - pivotY;
+    const offsetZ = this._scratchCameraPos.z - pivotZ;
+    this._scratchCameraPos.x = pivotX + offsetX * state.dolly;
+    this._scratchCameraPos.y = pivotY + offsetY * state.dolly;
+    this._scratchCameraPos.z = pivotZ + offsetZ * state.dolly;
+
+    const groundY = this._getGroundHeight(this._scratchCameraPos.x, this._scratchCameraPos.z);
+    const deficit = Number.isFinite(groundY)
+      ? groundY + CINEMATIC_GROUND_CLEARANCE - this._scratchCameraPos.y
+      : 0;
+
+    this._cinematicGroundState = stepCinematicGroundClearance(deficit, state, dt);
+    this._scratchCameraPos.y += this._cinematicGroundState.lift;
+    this._scratchCameraPos.y = cinematicGroundFloor(this._scratchCameraPos.y, groundY);
+  }
+
+  /**
    * Initialize cinematic mode: snap to the first shot's angle/distance/FOV
    * instantly and reset the shot timer. Call this whenever cinematic is entered.
    */
@@ -1953,6 +1991,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._elevationDeg = shot.elevation;
     this._cinematicShotDistance = shot.distance;
     this._cinematicShotFov = shot.fov;
+    this._cinematicGroundState = CINEMATIC_GROUND_REST;
     // Snap the framing controller's distance so there's no zoom-in lerp
     this._framingController.snapDistance(shot.distance);
   }
@@ -1984,6 +2023,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._elevationDeg = this._preCinematicElevationDeg;
     }
     this._preCinematicAzimuthDeg = NaN;
+    this._cinematicGroundState = CINEMATIC_GROUND_REST;
   }
 
   /** Player heading in degrees (atan2(x, z) convention) from the root quaternion. */
