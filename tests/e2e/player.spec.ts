@@ -95,3 +95,24 @@ test('jumps and lands', async ({ page }) => {
   );
   expect(landed.y).toBeCloseTo(ground, 1);
 });
+
+test('holding C crouches and checks the crouch toggle after a pointer click', async ({ page }) => {
+  await openLab(page);
+  const crouchToggle = page.locator('#crouch');
+
+  await crouchToggle.click();
+  await crouchToggle.click();
+  await expect(crouchToggle).not.toBeChecked();
+
+  await page.keyboard.down('c');
+  await expect.poll(async () => (await playerState(page)).crouch, {
+    timeout: 3000,
+  }).toBeGreaterThan(0.5);
+  await expect(crouchToggle).toBeChecked();
+
+  await page.keyboard.up('c');
+  await expect.poll(async () => (await playerState(page)).crouch, {
+    timeout: 3000,
+  }).toBeLessThan(0.1);
+  await expect(crouchToggle).not.toBeChecked();
+});

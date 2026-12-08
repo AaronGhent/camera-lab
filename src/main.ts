@@ -349,6 +349,12 @@ const statusOutput = document.querySelector<HTMLOutputElement>('#status');
 const talkButton = document.querySelector<HTMLButtonElement>('#talk');
 const endTalkButton = document.querySelector<HTMLButtonElement>('#end-talk');
 
+// A pointer click leaves focus on a checkbox, and LabInputManager ignores keys
+// while an input owns focus. Keyboard activation keeps focus for accessibility.
+const releasePointerFocus = (control: HTMLElement): void => {
+  if (!control.matches(':focus-visible')) control.blur();
+};
+
 for (const button of modeButtons) {
   button.addEventListener('click', () => setMode(button.dataset.mode as ModeName));
 }
@@ -378,11 +384,18 @@ if (autoRotateInput) {
   autoRotateInput.disabled = reducedMotion;
   autoRotateInput.addEventListener('change', () => {
     autoRotate = autoRotateInput.checked && !reducedMotion;
+    releasePointerFocus(autoRotateInput);
   });
 }
 
-aimInput?.addEventListener('change', () => input.setAiming(aimInput.checked));
-crouchInput?.addEventListener('change', () => input.setCrouching(crouchInput.checked));
+aimInput?.addEventListener('change', () => {
+  input.setAiming(aimInput.checked);
+  releasePointerFocus(aimInput);
+});
+crouchInput?.addEventListener('change', () => {
+  input.setCrouching(crouchInput.checked);
+  releasePointerFocus(crouchInput);
+});
 
 scene.onPointerObservable.add((info) => {
   if (info.type !== PointerEventTypes.POINTERDOUBLETAP) return;
