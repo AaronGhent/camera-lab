@@ -9,6 +9,10 @@ import {
 import { BabylonQueryOcclusionResolver } from './engine/camera/babylonjs/BabylonQueryOcclusionResolver';
 import { CameraMode } from './engine/camera/core/types';
 import { DebugPanelStats } from './engine/camera/debug/DebugPanelStats';
+import { DebugPanelCamera } from './engine/camera/debug/DebugPanelCamera';
+import { KickPlugin } from './engine/camera/core/KickPlugin';
+import { RhythmPlugin } from './engine/camera/core/RhythmPlugin';
+import { Pane } from 'tweakpane';
 import { createDemoWorld } from './demo-world';
 import { mountDocsDrawer } from './docs';
 import { CharacterController, cameraRelativeDirection } from './engine/player/CharacterController';
@@ -58,6 +62,9 @@ const cameraSystem = new BabylonCameraSystem(
 );
 // Same gate as auto-rotate: reduced motion turns the body mount and the kick and rhythm plugins off.
 cameraSystem.setMotionScale(reducedMotion ? 0 : 1);
+// The kick and rhythm plugins read the same motion scale as the body mount.
+cameraSystem.addPlugin(new KickPlugin({ getMotionScale: () => cameraSystem.motionScale }));
+cameraSystem.addPlugin(new RhythmPlugin({ getMotionScale: () => cameraSystem.motionScale }));
 
 const statsContainer = document.querySelector<HTMLElement>('#stats');
 const statsPanel = statsContainer
@@ -434,6 +441,11 @@ scene.onBeforeRenderObservable.add(() => {
   updateHud();
   updateUrl();
 });
+
+// Camera debug controls sit with the stats overlay. Their kick button fires from a fixed point to
+// the right of the spawn.
+const cameraDebugPane = new Pane({ title: 'Camera', expanded: false, container: statsContainer ?? undefined });
+new DebugPanelCamera(cameraSystem, { kickSource: { x: 4, y: 1.5, z: 0 } }).mount(cameraDebugPane);
 
 scene.onAfterRenderObservable.add(() => statsPanel?.update());
 

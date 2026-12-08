@@ -339,9 +339,9 @@ export const DOC_TOPICS: DocTopic[] = [
       {
         kind: 'list',
         items: [
-          'Wired in the demo: third person, first person, isometric, cinematic, squeeze, conversation, focus, occlusion, dithering, player controller, cat avatar and this docs drawer.',
+          'Wired in the demo: third person, first person, isometric, cinematic, squeeze, conversation, focus, occlusion, dithering, player controller, cat avatar, this docs drawer, and the camera debug panel with its kick and rhythm controls.',
           'Wired in the library: the same feature set through the Babylon, three.js and PlayCanvas adapters.',
-          'Not wired: vehicle profiles, spline demos, `DebugPanelCamera`, `PhotoMode`, `IdleCinematic` and `LetterboxOverlay`.',
+          'Not wired: vehicle profiles, spline demos, `PhotoMode`, `IdleCinematic` and `LetterboxOverlay`.',
         ],
       },
       {

@@ -19,6 +19,9 @@ import type { ButtonApi, FolderApi, Pane } from 'tweakpane';
 import type { BabylonCameraSystem } from '../babylonjs/BabylonCameraSystem';
 import { type SettingsProfile, DEFAULT_PROFILES } from '../core/SettingsProfile';
 import { createLogger } from '../../../utils/log';
+import type { CameraPipelinePlugin, Vector3Like } from '../core/types';
+import { KickPlugin } from '../core/KickPlugin';
+import { RhythmPlugin, type RhythmChannel } from '../core/RhythmPlugin';
 
 const log = createLogger('DebugPanelCamera');
 
@@ -105,8 +108,16 @@ export class DebugPanelCamera implements CameraDebugPanel {
   /** Shake & animation test state. */
   private readonly _shakeTest = { amplitude: 0.3, duration: 0.5 };
 
-  constructor(system: BabylonCameraSystem) {
+  /** Fixed world point the kick button fires from. Omit it to fire a vertical dip. */
+  private readonly _kickSource: Vector3Like | undefined;
+  private readonly _kickSettings = { strengthDeg: 12 };
+  /** Amplitudes are slider values. Rates are set by the preset and the defaults. */
+  private readonly _rhythmAmplitude: Record<RhythmChannel, number> = { breath: 0.04, heartbeat: 0.03 };
+  private readonly _rhythmRateHz: Record<RhythmChannel, number> = { breath: 0.25, heartbeat: 1.2 };
+
+  constructor(system: BabylonCameraSystem, options: { kickSource?: Vector3Like } = {}) {
     this._system = system;
+    this._kickSource = options.kickSource;
   }
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -124,6 +135,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._mountSubsystemDetails(this._folder);
     this._mountEffectsAndActions(this._folder);
     this._mountMotion(this._folder);
+    this._mountEffectsPlugins(this._folder);
 
     // If there were persisted params, apply them now so the override takes effect
     if (persisted) {
@@ -646,6 +658,59 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._addSlider(f, 'bodyMount.dampingRatio', 'Damping (ratio)', 0, 2, 0.05);
     this._addSlider(f, 'bodyMount.noiseAmplitude', 'Noise amplitude', 0, 0.1, 0.002);
     this._addSlider(f, 'bodyMount.reseatStrength', 'Re-seat strength', 0, 0.2, 0.005);
+  }
+
+  /**
+   * Kick and rhythm controls. The plugins are found on the system by class, so the panel drives
+   * whichever instances the host added. With no plugin added, the controls do nothing.
+   */
+  private _mountEffectsPlugins(folder: FolderApi): void {
+    const kick = folder.addFolder({ title: '💥 Kick (flinch)', expanded: false });
+    this._addHelp(
+      kick,
+      'Turns the view away from the fixed test source, or dips it when there is no source. Strength is capped at 30 degrees, and the lens moves at most 0.25 units.',
+    );
+    kick.addBinding(this._kickSettings, 'strengthDeg', { label: 'Strength (°)', min: 0, max: 30, step: 0.5 });
+    kick.addButton({ title: 'Fire kick from test source' }).on('click', () => {
+      this._findPlugin(KickPlugin)?.kick({
+        strengthDeg: this._kickSettings.strengthDeg,
+        durationSeconds: 0.6,
+        source: this._kickSource,
+      });
+    });
+
+    const rhythm = folder.addFolder({ title: '🫀 Rhythm (breath and heartbeat)', expanded: false });
+    this._addHelp(
+      rhythm,
+      'Breathing and heartbeat motion driven by the host. Amplitude 0 turns a channel off. The preset raises the breath rate and the heartbeat rate with their amplitudes.',
+    );
+    rhythm.addBinding(this._rhythmAmplitude, 'breath', { label: 'Breath amplitude', min: 0, max: 0.15, step: 0.005 })
+      .on('change', () => this._applyRhythm('breath'));
+    rhythm.addBinding(this._rhythmAmplitude, 'heartbeat', { label: 'Heartbeat amplitude', min: 0, max: 0.15, step: 0.005 })
+      .on('change', () => this._applyRhythm('heartbeat'));
+    rhythm.addButton({ title: 'Preset: low stamina and low health' }).on('click', () => {
+      this._rhythmRateHz.breath = 0.5;
+      this._rhythmAmplitude.breath = 0.08;
+      this._rhythmRateHz.heartbeat = 1.6;
+      this._rhythmAmplitude.heartbeat = 0.06;
+      this._applyRhythm('breath');
+      this._applyRhythm('heartbeat');
+      rhythm.refresh();
+    });
+  }
+
+  private _applyRhythm(channel: RhythmChannel): void {
+    this._findPlugin(RhythmPlugin)?.setRhythm(channel, {
+      rateHz: this._rhythmRateHz[channel],
+      amplitude: this._rhythmAmplitude[channel],
+    });
+  }
+
+  private _findPlugin<T extends CameraPipelinePlugin>(type: new (...args: never[]) => T): T | undefined {
+    for (const plugin of this._system.plugins) {
+      if (plugin instanceof type) return plugin;
+    }
+    return undefined;
   }
 
   private _initParams(base: SettingsProfile, persisted: Record<string, number> | null): void {
