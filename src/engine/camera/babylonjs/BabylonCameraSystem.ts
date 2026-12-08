@@ -325,6 +325,13 @@ export class BabylonCameraSystem implements ICameraSystem {
   private _playerSpeed = 0;
   private _lastRawTargetX = NaN;
   private _lastRawTargetZ = NaN;
+  private _lastRawTargetY = NaN;
+  private _lastPlayerYawRad = 0;
+  /** Body velocity (u/s) and turn rate (deg/s) sampled each frame for the body mount. */
+  private readonly _playerVelocity: Vector3Like = { x: 0, y: 0, z: 0 };
+  private _playerYawRateDeg = 0;
+  /** Shake offset from the last frame, read through `lastShakeOffset`. */
+  private readonly _lastShakeOffset: Vector3Like = { x: 0, y: 0, z: 0 };
 
   /** Smoothed follow target position */
   private readonly _followTarget = new Vector3(0, 0, 0);
@@ -1325,12 +1332,21 @@ export class BabylonCameraSystem implements ICameraSystem {
     try {
       const speed = this._getPlayerSpeed();
       const pitchRad = this._elevationDeg * DEG_TO_RAD;
-      const effects = this._effectsController.update(profileLike, speed, pitchRad, dt);
+      const effects = this._effectsController.update(profileLike, speed, pitchRad, dt, {
+        velocity: this._playerVelocity,
+        yawRate: this._playerYawRateDeg,
+      });
       fovDelta = effects.fovDelta;
       distanceDelta = effects.distanceDelta;
       shakeOffset = effects.shakeOffset;
+      this._lastShakeOffset.x = shakeOffset.x;
+      this._lastShakeOffset.y = shakeOffset.y;
+      this._lastShakeOffset.z = shakeOffset.z;
     } catch (e) {
       log.error('EffectsController error, skipping', e);
+      this._lastShakeOffset.x = 0;
+      this._lastShakeOffset.y = 0;
+      this._lastShakeOffset.z = 0;
     }
 
     this._runPlugins('afterEffects', dt);
@@ -1760,6 +1776,39 @@ export class BabylonCameraSystem implements ICameraSystem {
     return this._splineController;
   }
 
+  /** Strain target in [0, 1]. The effects controller eases toward it. */
+  setStrain(value: number): void {
+    this._effectsController.setStrain(value);
+  }
+
+  /** Current eased strain in [0, 1]. */
+  get strain(): number {
+    return this._effectsController.strain;
+  }
+
+  /**
+   * Comfort scale for the body mount and the kick and rhythm plugins, in [0, 1]. Hosts set it to 0
+   * for reduced motion.
+   */
+  setMotionScale(value: number): void {
+    this._effectsController.setMotionScale(value);
+  }
+
+  /** Current comfort scale in [0, 1]. */
+  get motionScale(): number {
+    return this._effectsController.motionScale;
+  }
+
+  /** Forces the body mount on or off for every profile. Null follows the profile again. */
+  setBodyMountOverride(enabled: boolean | null): void {
+    this._effectsController.setBodyMountOverride(enabled);
+  }
+
+  /** Shake offset from the last frame, in world units. Returns a copy. */
+  get lastShakeOffset(): Vector3Like {
+    return { x: this._lastShakeOffset.x, y: this._lastShakeOffset.y, z: this._lastShakeOffset.z };
+  }
+
   /** Access the EffectsController for triggering shakes */
   get effectsController(): EffectsController {
     return this._effectsController;
@@ -2072,6 +2121,7 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Sample player horizontal velocity; call once per frame with dt in seconds. */
   private _samplePlayerSpeed(dt: number): void {
     const p = this._playerMesh.getAbsolutePosition();
+    this._sampleBodyMotion(p, dt);
     if (dt > 0 && Number.isFinite(this._lastRawTargetX)) {
       const dx = p.x - this._lastRawTargetX;
       const dz = p.z - this._lastRawTargetZ;
@@ -2081,7 +2131,40 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._playerSpeed += (instant - this._playerSpeed) * (1 - Math.exp(-10 * dt));
     }
     this._lastRawTargetX = p.x;
+    this._lastRawTargetY = p.y;
     this._lastRawTargetZ = p.z;
+    this._lastPlayerYawRad = this._playerYaw();
+  }
+
+  /**
+   * Body velocity (u/s) and turn rate (deg/s) for the body mount, from finite differences of the
+   * player's world position and root heading. A jump faster than 60 u/s counts as a teleport and
+   * reads as rest, so a spawn or portal arrival does not kick the camera.
+   */
+  /** Root heading in radians. A mesh without a rotation reads as facing zero. */
+  private _playerYaw(): number {
+    return this._playerMesh.rotation?.y ?? 0;
+  }
+
+  private _sampleBodyMotion(p: Vector3Like, dt: number): void {
+    const v = this._playerVelocity;
+    if (dt > 0 && Number.isFinite(this._lastRawTargetY)) {
+      const vx = (p.x - this._lastRawTargetX) / dt;
+      const vy = (p.y - this._lastRawTargetY) / dt;
+      const vz = (p.z - this._lastRawTargetZ) / dt;
+      const teleport = Math.sqrt(vx * vx + vy * vy + vz * vz) > 60;
+      v.x = teleport ? 0 : vx;
+      v.y = teleport ? 0 : vy;
+      v.z = teleport ? 0 : vz;
+      let dyaw = this._playerYaw() - this._lastPlayerYawRad;
+      dyaw = ((((dyaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      this._playerYawRateDeg = teleport ? 0 : (dyaw / dt) * (180 / Math.PI);
+    } else {
+      v.x = 0;
+      v.y = 0;
+      v.z = 0;
+      this._playerYawRateDeg = 0;
+    }
   }
 
   /**

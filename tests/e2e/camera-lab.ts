@@ -31,6 +31,11 @@ export interface CameraLabApi {
   getGroundHeight(x: number, z: number): number;
   setMode(mode: 'third' | 'first' | 'iso' | 'cinematic'): void;
   setAutoRotate(enabled: boolean): void;
+  setStrain(value: number): void;
+  setBodyMount(enabled: boolean | null): void;
+  readonly strain: number;
+  readonly motionScale: number;
+  readonly lastShakeOffset: { x: number; y: number; z: number };
   openDocs(topicId?: string): void;
   closeDocs(): void;
 }

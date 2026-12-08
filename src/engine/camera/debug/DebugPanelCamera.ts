@@ -123,6 +123,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     this._mountLiveTuning(this._folder);
     this._mountSubsystemDetails(this._folder);
     this._mountEffectsAndActions(this._folder);
+    this._mountMotion(this._folder);
 
     // If there were persisted params, apply them now so the override takes effect
     if (persisted) {
@@ -615,6 +616,38 @@ export class DebugPanelCamera implements CameraDebugPanel {
 
   // ── Tuning override application ────────────────────────────────────────────
 
+  /**
+   * Body mount, strain and motion scale. The mount values are live tuning, so they go through the
+   * tuning profile. Strain and motion scale are runtime settings on the system and are not saved.
+   */
+  private _mountMotion(folder: FolderApi): void {
+    const f = folder.addFolder({ title: '🫀 Body Mount & Motion', expanded: false });
+    this._addHelp(
+      f,
+      'The camera lags acceleration, sways in turns and drifts like a handheld rig. The mount is off unless the profile enables it or the switch below forces it on. Strain scales every shake. Motion scale turns the mount down, and reduced motion sets it to zero.',
+    );
+
+    const runtime = {
+      forceMount: false,
+      strain: this._system.strain,
+      motionScale: this._system.motionScale,
+    };
+    f.addBinding(runtime, 'forceMount', { label: 'Force body mount on' }).on('change', () => {
+      this._system.setBodyMountOverride(runtime.forceMount ? true : null);
+    });
+    f.addBinding(runtime, 'strain', { label: 'Strain', min: 0, max: 1, step: 0.05 }).on('change', () => {
+      this._system.setStrain(runtime.strain);
+    });
+    f.addBinding(runtime, 'motionScale', { label: 'Motion scale', min: 0, max: 1, step: 0.05 }).on('change', () => {
+      this._system.setMotionScale(runtime.motionScale);
+    });
+
+    this._addSlider(f, 'bodyMount.naturalFrequencyHz', 'Stiffness (Hz)', 0.5, 6, 0.1);
+    this._addSlider(f, 'bodyMount.dampingRatio', 'Damping (ratio)', 0, 2, 0.05);
+    this._addSlider(f, 'bodyMount.noiseAmplitude', 'Noise amplitude', 0, 0.1, 0.002);
+    this._addSlider(f, 'bodyMount.reseatStrength', 'Re-seat strength', 0, 0.2, 0.005);
+  }
+
   private _initParams(base: SettingsProfile, persisted: Record<string, number> | null): void {
     this._params = {
       'framing.cameraDistance': base.framing.cameraDistance,
@@ -624,6 +657,11 @@ export class DebugPanelCamera implements CameraDebugPanel {
       'framing.distanceMin': base.framing.distanceMin,
       'framing.distanceMax': base.framing.distanceMax,
       'framing.shoulderSwapDuration': base.framing.shoulderSwapDuration,
+
+      'bodyMount.naturalFrequencyHz': base.bodyMount.naturalFrequencyHz,
+      'bodyMount.dampingRatio': base.bodyMount.dampingRatio,
+      'bodyMount.noiseAmplitude': base.bodyMount.noiseAmplitude,
+      'bodyMount.reseatStrength': base.bodyMount.reseatStrength,
 
       'rotation.yawFollowSpeed': base.rotation.yawFollowSpeed,
       'rotation.pitchFollowSpeed': base.rotation.pitchFollowSpeed,

@@ -56,6 +56,8 @@ const cameraSystem = new BabylonCameraSystem(
     occlusionResolver: occlusion,
   },
 );
+// Same gate as auto-rotate: reduced motion turns the body mount and the kick and rhythm plugins off.
+cameraSystem.setMotionScale(reducedMotion ? 0 : 1);
 
 const statsContainer = document.querySelector<HTMLElement>('#stats');
 const statsPanel = statsContainer
@@ -459,6 +461,11 @@ interface CameraLabApi {
   shake(): void;
   reset(): void;
   setAutoRotate(enabled: boolean): void;
+  setStrain(value: number): void;
+  setBodyMount(enabled: boolean | null): void;
+  readonly strain: number;
+  readonly motionScale: number;
+  readonly lastShakeOffset: { x: number; y: number; z: number };
   openDocs(topicId?: string): void;
   closeDocs(): void;
 }
@@ -496,6 +503,17 @@ window.__cameraLab = {
   releaseFocus,
   shake,
   reset,
+  setStrain: (value: number) => cameraSystem.setStrain(value),
+  setBodyMount: (enabled: boolean | null) => cameraSystem.setBodyMountOverride(enabled),
+  get strain() {
+    return cameraSystem.strain;
+  },
+  get motionScale() {
+    return cameraSystem.motionScale;
+  },
+  get lastShakeOffset() {
+    return cameraSystem.lastShakeOffset;
+  },
   setAutoRotate: (enabled: boolean) => {
     autoRotate = enabled && !reducedMotion;
     if (autoRotateInput) autoRotateInput.checked = autoRotate;
