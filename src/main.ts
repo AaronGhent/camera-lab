@@ -338,6 +338,7 @@ const cycleButton = document.querySelector<HTMLButtonElement>('#cycle');
 const focusButton = document.querySelector<HTMLButtonElement>('#focus');
 const releaseFocusButton = document.querySelector<HTMLButtonElement>('#release-focus');
 const shakeButton = document.querySelector<HTMLButtonElement>('#shake');
+const bodyMountButton = document.querySelector<HTMLButtonElement>('#body-mount');
 const resetButton = document.querySelector<HTMLButtonElement>('#reset');
 const autoRotateInput = document.querySelector<HTMLInputElement>('#auto-rotate');
 const aimInput = document.querySelector<HTMLInputElement>('#aim');
@@ -361,6 +362,11 @@ releaseFocusButton?.addEventListener('click', releaseFocus);
 shakeButton?.addEventListener('click', shake);
 // Reduced motion zeroes all shake, so the button is disabled, as auto-rotate is.
 if (shakeButton) shakeButton.disabled = reducedMotion;
+bodyMountButton?.addEventListener('click', () => {
+  cameraSystem.setBodyMountOverride(cameraSystem.bodyMountOverride === true ? null : true);
+});
+// Reduced motion scales the mount to zero, so the toggle would do nothing.
+if (bodyMountButton) bodyMountButton.disabled = reducedMotion;
 resetButton?.addEventListener('click', reset);
 talkButton?.addEventListener('click', startDialogue);
 endTalkButton?.addEventListener('click', endDialogue);
@@ -402,6 +408,7 @@ function updateHud(): void {
   }
 
   if (focusButton) focusButton.setAttribute('aria-pressed', String(state.focusTargetId !== null));
+  if (bodyMountButton) bodyMountButton.setAttribute('aria-pressed', String(cameraSystem.bodyMountOverride === true));
 
   const npc = world.npc.root.position;
   const nearNpc =
@@ -479,6 +486,7 @@ interface CameraLabApi {
   setBodyMount(enabled: boolean | null): void;
   readonly strain: number;
   readonly motionScale: number;
+  readonly bodyMountOverride: boolean | null;
   readonly lastShakeOffset: { x: number; y: number; z: number };
   openDocs(topicId?: string): void;
   closeDocs(): void;
@@ -524,6 +532,9 @@ window.__cameraLab = {
   },
   get motionScale() {
     return cameraSystem.motionScale;
+  },
+  get bodyMountOverride() {
+    return cameraSystem.bodyMountOverride;
   },
   get lastShakeOffset() {
     return cameraSystem.lastShakeOffset;

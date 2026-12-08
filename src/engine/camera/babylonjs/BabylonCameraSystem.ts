@@ -1804,6 +1804,11 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._effectsController.setBodyMountOverride(enabled);
   }
 
+  /** The forced body mount state, or null when the profile decides. */
+  get bodyMountOverride(): boolean | null {
+    return this._effectsController.bodyMountOverride;
+  }
+
   /** Shake offset from the last frame, in world units. Returns a copy. */
   get lastShakeOffset(): Vector3Like {
     return { x: this._lastShakeOffset.x, y: this._lastShakeOffset.y, z: this._lastShakeOffset.z };

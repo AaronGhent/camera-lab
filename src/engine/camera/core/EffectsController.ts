@@ -190,6 +190,11 @@ export class EffectsController implements IEffectsController {
     this._bodyMountOverride = enabled;
   }
 
+  /** The forced state set by `setBodyMountOverride`, or null when the profile decides. */
+  get bodyMountOverride(): boolean | null {
+    return this._bodyMountOverride;
+  }
+
   /**
    * Update all effects for this frame.
    *

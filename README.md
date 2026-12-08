@@ -39,7 +39,7 @@ pnpm install
 pnpm dev
 ```
 
-Open the printed local URL. Drag to look, `WASD` to move, `Shift` to sprint, `Space` to jump, `C` to crouch, and double-click any mesh to focus it. Crouch through the low tunnel or squeeze between the close pillars to trigger the squeeze camera, and use **Talk to NPC** for the conversation shot. `pnpm dev` also serves the three.js example at `/examples/three/` and the PlayCanvas example at `/examples/playcanvas/`.
+Open the printed local URL. Drag to look, `WASD` to move, `Shift` to sprint, `Space` to jump, `C` to crouch, and double-click any mesh to focus it. Crouch through the low tunnel or squeeze between the close pillars to trigger the squeeze camera, and use **Talk to NPC** for the conversation shot. **Body mount** toggles the handheld camera model, which lags acceleration, sways in turns and drifts. `pnpm dev` also serves the three.js example at `/examples/three/` and the PlayCanvas example at `/examples/playcanvas/`.
 
 The demo exercises every mode:
 
@@ -52,7 +52,7 @@ The demo exercises every mode:
 - **Focus**: lock onto the nearest target, release with one click
 - **Cycle**: walks the full mode cycle
 
-Mode, orbit angles and player position are written to the URL, so any view is shareable. `prefers-reduced-motion` disables auto-rotate, all camera shake and the Shake button.
+Mode, orbit angles and player position are written to the URL, so any view is shareable. `prefers-reduced-motion` disables auto-rotate, all camera shake and the body mount. The Shake and Body mount buttons are disabled in that case.
 
 ## Install
 

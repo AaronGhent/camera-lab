@@ -381,6 +381,7 @@ export interface IEffectsController {
   readonly motionScale: number;
   /** Forces the body mount on or off for every profile. Null follows the profile again. */
   setBodyMountOverride(enabled: boolean | null): void;
+  readonly bodyMountOverride: boolean | null;
 }
 
 // ─── IDitheringSystem ────────────────────────────────────────────────────────

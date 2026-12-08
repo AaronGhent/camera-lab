@@ -114,6 +114,8 @@ export class DebugPanelCamera implements CameraDebugPanel {
   /** Amplitudes are slider values. Rates are set by the preset and the defaults. */
   private readonly _rhythmAmplitude: Record<RhythmChannel, number> = { breath: 0.04, heartbeat: 0.03 };
   private readonly _rhythmRateHz: Record<RhythmChannel, number> = { breath: 0.25, heartbeat: 1.2 };
+  /** Runtime values behind the body mount switch. The refresh loop keeps `forceMount` in step with the system. */
+  private _mountRuntime: { forceMount: boolean } | null = null;
 
   constructor(system: BabylonCameraSystem, options: { kickSource?: Vector3Like } = {}) {
     this._system = system;
@@ -185,6 +187,12 @@ export class DebugPanelCamera implements CameraDebugPanel {
     }
 
     this._indicators.lockOn = sys.focusSystem.isLocked ? 'LOCKED' : 'none';
+    // The HUD body mount button can change the override too, so the panel switch follows it.
+    const forced = sys.bodyMountOverride === true;
+    if (this._mountRuntime && this._mountRuntime.forceMount !== forced) {
+      this._mountRuntime.forceMount = forced;
+      this._folder?.refresh();
+    }
 
     // Keep button highlight in sync with actual mode
     this._syncActiveButtonHighlight();
@@ -644,6 +652,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
       strain: this._system.strain,
       motionScale: this._system.motionScale,
     };
+    this._mountRuntime = runtime;
     f.addBinding(runtime, 'forceMount', { label: 'Force body mount on' }).on('change', () => {
       this._system.setBodyMountOverride(runtime.forceMount ? true : null);
     });

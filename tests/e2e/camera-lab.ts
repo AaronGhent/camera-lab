@@ -33,8 +33,10 @@ export interface CameraLabApi {
   setAutoRotate(enabled: boolean): void;
   setStrain(value: number): void;
   setBodyMount(enabled: boolean | null): void;
+  shake(): void;
   readonly strain: number;
   readonly motionScale: number;
+  readonly bodyMountOverride: boolean | null;
   readonly lastShakeOffset: { x: number; y: number; z: number };
   openDocs(topicId?: string): void;
   closeDocs(): void;

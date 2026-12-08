@@ -58,3 +58,24 @@ test('reduced motion turns off all camera shake, including the Shake action', as
   await page.evaluate(() => window.__cameraLab!.shake());
   expect(await shakeRms(page, 10)).toBe(0);
 });
+
+test('the Body mount button toggles the forced body mount', async ({ page }) => {
+  await openLab(page);
+  const button = page.getByRole('button', { name: 'Body mount', exact: true });
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.__cameraLab!.bodyMountOverride)).toBeNull();
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => window.__cameraLab!.bodyMountOverride)).toBe(true);
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.__cameraLab!.bodyMountOverride)).toBeNull();
+});
+
+test('the Body mount button is disabled under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openLab(page);
+  await expect(page.getByRole('button', { name: 'Body mount', exact: true })).toBeDisabled();
+});

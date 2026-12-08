@@ -53,7 +53,7 @@ export const DOC_TOPICS: DocTopic[] = [
       { kind: 'code', code: 'pnpm install\npnpm dev' },
       {
         kind: 'p',
-        text: 'The URL stores `mode`, `az`, `el`, `px` and `pz`. Copy the URL to share a view. `prefers-reduced-motion` disables auto-rotate, all camera shake and transition motion.',
+        text: 'The URL stores `mode`, `az`, `el`, `px` and `pz`. Copy the URL to share a view. `prefers-reduced-motion` disables auto-rotate, all camera shake, the body mount and transition motion. The Shake and Body mount buttons are disabled in that case.',
       },
       {
         kind: 'note',
@@ -79,7 +79,7 @@ export const DOC_TOPICS: DocTopic[] = [
       },
       {
         kind: 'p',
-        text: 'The top bar switches modes and cycles the full mode order. The bottom bar sets presets, focuses, releases focus, shakes, resets and starts or ends the conversation. The tunnel and the close pillars trigger the squeeze camera when the player enters them.',
+        text: 'The top bar switches modes and cycles the full mode order. The bottom bar sets presets, focuses, releases focus, shakes, toggles the body mount, resets and starts or ends the conversation. The tunnel and the close pillars trigger the squeeze camera when the player enters them.',
       },
       {
         kind: 'note',
