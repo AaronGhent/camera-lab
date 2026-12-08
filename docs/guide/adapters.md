@@ -51,6 +51,7 @@ src/engine/camera/debug/      Optional photo mode and debug panel
 - Babylon owns avatar visibility (a per-mesh snapshot across the player hierarchy), `BabylonDitheringSystem`, and dialogue-shot visibility overrides. `CameraRig` only calls `setFollowVisible` and exposes `setDialogueShot`.
 - Babylon's dialogue shot restores a visibility snapshot; the rig toggles one follow transform. Migration must keep the snapshot behaviour in the Babylon backend or demo layer.
 - The parity test currently surfaces no behavioural divergence in the covered contracts: settle distance, far step, eye height, near plane, cinematic FOV and transition state match. It does not cover dialogue visibility, dithering or occlusion, which remain Babylon-owned.
+- The body mount, strain, motion scale, kick and rhythm run in `BabylonCameraSystem` only. The three.js and PlayCanvas adapters do not expose them, and `CameraRig` has no plugin hook. See [Camera motion](/guide/camera-motion).
 
 ### Migration path
 

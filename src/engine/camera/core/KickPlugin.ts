@@ -28,6 +28,7 @@ export interface KickRequest {
   source?: Vector3Like;
 }
 
+/** Options for KickPlugin. */
 export interface KickPluginOptions {
   /** Comfort scale in [0, 1], read every frame. Defaults to 1. */
   getMotionScale?: () => number;

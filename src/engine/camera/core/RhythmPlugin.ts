@@ -10,8 +10,10 @@
 
 import type { CameraFrameState, CameraPipelinePlugin } from './types';
 
+/** The two rhythm channels: a slow breath cycle and the heartbeat. */
 export type RhythmChannel = 'breath' | 'heartbeat';
 
+/** Rate and amplitude for one rhythm channel. */
 export interface RhythmSettings {
   /** Cycles per second. Clamped to 0.1 to 3. */
   rateHz: number;
@@ -19,13 +21,17 @@ export interface RhythmSettings {
   amplitude: number;
 }
 
+/** Options for RhythmPlugin. */
 export interface RhythmPluginOptions {
   /** Comfort scale in [0, 1], read every frame. Defaults to 1. */
   getMotionScale?: () => number;
 }
 
+/** Slowest rate a channel accepts, in cycles per second. */
 export const RHYTHM_MIN_RATE_HZ = 0.1;
+/** Fastest rate a channel accepts, in cycles per second. */
 export const RHYTHM_MAX_RATE_HZ = 3;
+/** Largest amplitude a channel accepts, in world units. */
 export const RHYTHM_MAX_AMPLITUDE = 0.15;
 
 const MAX_STEP_SECONDS = 0.1;

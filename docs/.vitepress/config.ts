@@ -22,6 +22,7 @@ export default defineConfig({
           { text: 'Modes and presets', link: '/guide/modes' },
           { text: 'Input', link: '/guide/input' },
           { text: 'Occlusion and focus', link: '/guide/occlusion-focus' },
+          { text: 'Camera motion', link: '/guide/camera-motion' },
           { text: 'Adapters', link: '/guide/adapters' },
           { text: 'Player', link: '/guide/player' },
           { text: 'Testing', link: '/guide/testing' },
