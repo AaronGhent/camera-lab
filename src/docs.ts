@@ -340,7 +340,7 @@ export const DOC_TOPICS: DocTopic[] = [
         kind: 'list',
         items: [
           'Wired in the demo: third person, first person, isometric, cinematic, squeeze, conversation, focus, occlusion, dithering, player controller, cat avatar, this docs drawer, and the camera debug panel with its kick and rhythm controls.',
-          'Wired in the library: the same feature set through the Babylon, three.js and PlayCanvas adapters.',
+          'Wired in the library: the same feature set through the Babylon, three.js and PlayCanvas adapters. The body mount, strain, kick and rhythm are Babylon-only: the three.js and PlayCanvas adapters do not pass motion or call the plugins.',
           'Not wired: vehicle profiles, spline demos, `PhotoMode`, `IdleCinematic` and `LetterboxOverlay`.',
         ],
       },
