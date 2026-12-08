@@ -369,3 +369,97 @@ describe('EffectsController shake axisMask defaults', () => {
     expect(Math.max(...frames.map(magnitude))).toBe(0);
   });
 });
+
+// ─── Golden output with the body mount disabled ──────────────────────────────
+//
+// These values were recorded from EffectsController before the body mount existed.
+// With `bodyMount.enabled` false (the default), the controller must reproduce them.
+
+const GOLDEN_FRAMES = 300;
+const GOLDEN_DT = 1 / 60;
+const GOLDEN_DIGEST = 'ee4aac9a';
+
+interface GoldenFrame {
+  fovDelta: number;
+  distanceDelta: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** A speed ramp, a slow pitch sweep and two shakes with fixed seeds. */
+function runGoldenSequence(): GoldenFrame[] {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.25);
+  try {
+    const profile = JSON.parse(JSON.stringify(DEFAULT_PROFILES.exploration)) as SettingsProfile;
+    profile.speedEffects.modifyCameraDistance = true;
+    profile.pitchEffects.enablePitchDistanceModifier = true;
+    const ctrl = new EffectsController();
+    const frames: GoldenFrame[] = [];
+    for (let i = 0; i < GOLDEN_FRAMES; i++) {
+      const t = i * GOLDEN_DT;
+      if (i === 40) {
+        ctrl.addShake({ amplitude: 0.2, frequency: 5, decayRate: 1, duration: 2, axisMask: { x: true, y: false } });
+      }
+      if (i === 150) ctrl.addShake({ amplitude: 0.4, frequency: 12, decayRate: 3, duration: 1.2 });
+      const speed = t < 2 ? 4 * t : 8 + 3 * Math.sin(t);
+      const pitch = ((-20 + 25 * Math.sin(0.7 * t)) * Math.PI) / 180;
+      const r = ctrl.update(profile, speed, pitch, GOLDEN_DT);
+      frames.push({
+        fovDelta: r.fovDelta,
+        distanceDelta: r.distanceDelta,
+        x: r.shakeOffset.x,
+        y: r.shakeOffset.y,
+        z: r.shakeOffset.z,
+      });
+    }
+    return frames;
+  } finally {
+    random.mockRestore();
+  }
+}
+
+/** FNV-1a over the shortest exact text of every output value, so any bit-level change shows. */
+function goldenDigest(frames: GoldenFrame[]): string {
+  let hash = 0x811c9dc5;
+  for (const frame of frames) {
+    for (const value of [frame.fovDelta, frame.distanceDelta, frame.x, frame.y, frame.z]) {
+      const text = value.toPrecision(17);
+      for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+      hash = Math.imul(hash ^ 0x2c, 0x01000193) >>> 0;
+    }
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+const GOLDEN_SAMPLES: Array<[number, GoldenFrame]> = [
+  [0, { fovDelta: 0, distanceDelta: 0.2222222222222222, x: 0.0002510335299969465, y: 0.0029322164189310176, z: -0.000126511924124217 }],
+  [1, { fovDelta: 0, distanceDelta: 0.4263889624051924, x: 0.0005003062401483069, y: 0.0028688710151204186, z: -0.00037687844529926483 }],
+  [39, { fovDelta: 0, distanceDelta: 1.8898310206648286, x: -0.0011811668021254101, y: -0.002576100360803206, z: 0.0011449803100087672 }],
+  [40, { fovDelta: 0, distanceDelta: 1.8610889857993957, x: 0.022205834302102496, y: -0.0022818943552511185, z: 0.07830807528519779 }],
+  [41, { fovDelta: 0, distanceDelta: 1.8313774395253315, x: 0.03861798238753592, y: -0.0019467446273542049, z: 0.13258969053726405 }],
+  [100, { fovDelta: 1.9673754339661398, distanceDelta: 1.4633286244404495, x: 0.011870126829068923, y: 0.0014598130760328223, z: 0.02421424905337714 }],
+  [149, { fovDelta: 4.7107690045162345, distanceDelta: 3.3496760995490065, x: 0.00905176963672858, y: 0.00372261555977213, z: 0.0176026901166863 }],
+  [150, { fovDelta: 4.720308996230003, distanceDelta: 3.3545905864313053, x: 0.08709430389609193, y: -0.10077026742397202, z: 0.2688120820055459 }],
+  [151, { fovDelta: 4.727293717833086, distanceDelta: 3.3576283867731718, x: 0.06191255570384362, y: -0.066745510168741, z: 0.1824190518598081 }],
+  [200, { fovDelta: 3.6344972388237324, distanceDelta: 2.3788499903881464, x: 0.010385598737817065, y: -0.006881897849319055, z: 0.018779670639228252 }],
+  [299, { fovDelta: 1.4902972084896613, distanceDelta: 4.983473286668197, x: 0.0014591779992437026, y: 0.0034336837113408823, z: -0.0024416964089991246 }],
+];
+
+describe('EffectsController golden output (body mount disabled)', () => {
+  it('reproduces the values recorded before the body mount existed', () => {
+    const frames = runGoldenSequence();
+    expect(goldenDigest(frames)).toBe(GOLDEN_DIGEST);
+    for (const [index, expected] of GOLDEN_SAMPLES) {
+      const frame = frames[index];
+      // Adding 0 turns -0 into +0, so signed zeros do not fail the comparison.
+      expect({
+        fovDelta: frame.fovDelta + 0,
+        distanceDelta: frame.distanceDelta + 0,
+        x: frame.x + 0,
+        y: frame.y + 0,
+        z: frame.z + 0,
+      }).toEqual(expected);
+    }
+  });
+});
