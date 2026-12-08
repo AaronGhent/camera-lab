@@ -81,6 +81,48 @@ body {
   outline-offset: -3px;
 }
 
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at center, rgba(24, 30, 34, 0.96), var(--bg) 65%);
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transition: opacity 250ms ease, visibility 250ms ease;
+}
+
+.loading.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loading__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.loading__spinner {
+  width: 30px;
+  height: 30px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--mint);
+  border-radius: 50%;
+  animation: loading-spin 800ms linear infinite;
+}
+
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .hud {
   position: absolute;
   left: 0;
@@ -347,6 +389,10 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.01ms !important;
+  }
+
+  .loading__spinner {
+    animation: none;
   }
 
   h1 {

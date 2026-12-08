@@ -2,6 +2,27 @@ import { expect, test } from '@playwright/test';
 import './camera-lab';
 import { cameraState, openLab, playerState } from './helpers';
 
+test('shows a centered loading screen until the first frame', async ({ page }) => {
+  await page.route('**/src/main.ts*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const loading = page.locator('#loading');
+  expect(await loading.isVisible()).toBe(true);
+  await expect(loading.getByText('Loading Camera Lab')).toBeVisible();
+
+  const content = await page.locator('.loading__content').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(content).not.toBeNull();
+  expect(Math.abs(content!.x + content!.width / 2 - viewport.width / 2)).toBeLessThan(2);
+  expect(Math.abs(content!.y + content!.height / 2 - viewport.height / 2)).toBeLessThan(2);
+
+  await expect(loading).toHaveClass(/is-hidden/, { timeout: 20_000 });
+  await expect(loading).toBeHidden();
+});
+
 test('exercises every camera mode', async ({ page }) => {
   await openLab(page);
   expect((await cameraState(page)).mode).toBe('third-person');

@@ -26,6 +26,8 @@ const CYCLE_STEPS = ['close', 'medium', 'far', 'first-person', 'isometric', 'cin
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');
 if (!canvas) throw new Error('Missing #scene canvas');
 
+const loadingOverlay = document.querySelector<HTMLElement>('#loading');
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const engine = new Engine(canvas, true, { stencil: true, antialias: true }, true);
@@ -457,6 +459,13 @@ const cameraDebugPane = new Pane({ title: 'Camera', expanded: false, container: 
 new DebugPanelCamera(cameraSystem, { kickSource: { x: 4, y: 1.5, z: 0 } }).mount(cameraDebugPane);
 
 scene.onAfterRenderObservable.add(() => statsPanel?.update());
+
+let loadingDismissed = false;
+scene.onAfterRenderObservable.add(() => {
+  if (loadingDismissed) return;
+  loadingDismissed = true;
+  loadingOverlay?.classList.add('is-hidden');
+});
 
 window.addEventListener('resize', () => engine.resize());
 
