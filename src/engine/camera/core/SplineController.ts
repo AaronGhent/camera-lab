@@ -93,6 +93,7 @@ export function catmullRom(
 /** Number of samples per segment for closest-point search in tethered mode */
 const TETHERED_SAMPLES_PER_SEGMENT = 16;
 
+/** Evaluates authored camera splines and returns pose overrides. */
 export class SplineController implements ISplineController {
   // ─── State ───────────────────────────────────────────────────────────────
   private _isActive: boolean = false;

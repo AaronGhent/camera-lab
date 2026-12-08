@@ -159,7 +159,7 @@ export interface ICameraInputManager {
  * Babylon.js camera orchestrator. It owns one `ArcRotateCamera`, reads look input through
  * {@link ICameraInputManager}, runs the camera pipeline and writes the result to the camera.
  * Do not call `camera.attachControl()`. Call `update(deltaTime)` once per frame, in seconds.
- * Unlike the three.js and PlayCanvas systems it does not run on {@link CameraRig}.
+ * Unlike the three.js and PlayCanvas systems it does not run on `CameraRig`.
  */
 export class BabylonCameraSystem implements ICameraSystem {
   // ── Dependencies ───────────────────────────────────────────────────────────

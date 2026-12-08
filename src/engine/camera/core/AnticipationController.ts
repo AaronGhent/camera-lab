@@ -36,6 +36,7 @@ function magnitude(v: Vector3Like): number {
 
 // ─── AnticipationController ──────────────────────────────────────────────────
 
+/** Computes the eased look-ahead offset for the follow target. */
 export class AnticipationController implements IAnticipationController {
   // ── Internal state ─────────────────────────────────────────────────────────
 

@@ -294,6 +294,7 @@ export interface SettingsProfileLike {
 
 // ─── IFramingController ──────────────────────────────────────────────────────
 
+/** Computes the third-person camera radius, pivot height and shoulder offset. */
 export interface IFramingController {
   readonly shoulderSide: ShoulderSide;
   readonly currentLateralOffset: number;
@@ -311,6 +312,7 @@ export interface IFramingController {
 
 // ─── IRotationFollow ─────────────────────────────────────────────────────────
 
+/** Smooths the orbit toward movement direction and applies pitch limits. */
 export interface IRotationFollow {
   /** `deltaTime` is in seconds. */
   update(
@@ -328,6 +330,7 @@ export interface IRotationFollow {
 
 // ─── IAnticipationController ─────────────────────────────────────────────────
 
+/** Leads the follow target ahead of the player's movement. */
 export interface IAnticipationController {
   /** Returns the world-space offset to apply to the follow target. `deltaTime` is in seconds. */
   update(
@@ -340,6 +343,7 @@ export interface IAnticipationController {
 
 // ─── IFocusSystem ────────────────────────────────────────────────────────────
 
+/** Hard and soft lock-on targeting for the camera. */
 export interface IFocusSystem {
   readonly isLocked: boolean;
   readonly lockTarget: FocusTarget | null;
@@ -361,6 +365,7 @@ export interface IFocusSystem {
 
 // ─── IEffectsController ──────────────────────────────────────────────────────
 
+/** FOV, distance, shake, body mount and strain effects for one frame. */
 export interface IEffectsController {
   /** Trigger a new camera shake */
   addShake(params: ShakeParams): void;
@@ -386,6 +391,7 @@ export interface IEffectsController {
 
 // ─── IDitheringSystem ────────────────────────────────────────────────────────
 
+/** Fades meshes that cross the camera-to-target ray. */
 export interface IDitheringSystem {
   readonly ditheredMeshes: ReadonlySet<MeshReference>;
 
@@ -402,6 +408,7 @@ export interface IDitheringSystem {
 
 // ─── ISplineController ───────────────────────────────────────────────────────
 
+/** Authored spline paths that override the camera pose. */
 export interface ISplineController {
   readonly isActive: boolean;
   readonly isTimed: boolean;
@@ -420,6 +427,7 @@ export interface ISplineController {
 
 // ─── IFirstPersonController ──────────────────────────────────────────────────
 
+/** Computes first-person head bob and viewmodel offsets. */
 export interface IFirstPersonController {
   /** `deltaTime` is in seconds. */
   update(
@@ -432,6 +440,7 @@ export interface IFirstPersonController {
 
 // ─── ICameraAnimationSystem ──────────────────────────────────────────────────
 
+/** One additive pose key for a camera animation. */
 export interface CameraAnimationKeyframe {
   time: number;
   positionOffset: Vector3Like;
@@ -439,6 +448,7 @@ export interface CameraAnimationKeyframe {
   fovOffset: number;
 }
 
+/** A named additive camera animation. */
 export interface CameraAnimation {
   name: string;
   keyframes: CameraAnimationKeyframe[];
@@ -448,6 +458,7 @@ export interface CameraAnimation {
   loop: boolean;
 }
 
+/** Plays and blends additive camera animations. */
 export interface ICameraAnimationSystem {
   readonly activeAnimations: ReadonlyArray<{ name: string; progress: number }>;
 
@@ -461,6 +472,7 @@ export interface ICameraAnimationSystem {
 
 // ─── ICameraRegistry ─────────────────────────────────────────────────────────
 
+/** A named camera pose available to the registry. */
 export interface CameraInstanceConfig {
   name: string;
   position: Vector3Like;
@@ -468,6 +480,7 @@ export interface CameraInstanceConfig {
   fov: number;
 }
 
+/** Named camera registry with blended switching. */
 export interface ICameraRegistry {
   readonly activeCameraName: string;
 

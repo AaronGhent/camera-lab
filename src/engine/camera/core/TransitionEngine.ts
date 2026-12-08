@@ -61,6 +61,7 @@ function clonePreset(preset: CameraPreset): CameraPreset {
   return clone;
 }
 
+/** Interpolates camera presets over time. */
 export interface ITransitionEngine {
   /** Start a transition from `from` to `to` over `durationSeconds`. */
   start(from: CameraPreset, to: CameraPreset, durationSeconds: number): void;
@@ -210,6 +211,7 @@ export class TransitionEngine implements ITransitionEngine {
 
 // ─── SettingsProfile Transition Engine ───────────────────────────────────────
 
+/** Interpolates settings profiles over time. */
 export interface IProfileTransitionEngine {
   /** Start a transition from `from` to `to` over `durationSeconds`. */
   start(from: SettingsProfile, to: SettingsProfile, durationSeconds: number): void;

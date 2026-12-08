@@ -26,6 +26,7 @@ function lerp(a: number, b: number, t: number): number {
 
 // ─── FramingController ───────────────────────────────────────────────────────
 
+/** Blends profile framing into radius, pivot height and shoulder offset. */
 export class FramingController implements IFramingController {
   // ── Public readonly state ──────────────────────────────────────────────────
 

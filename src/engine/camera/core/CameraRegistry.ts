@@ -40,6 +40,7 @@ interface BlendState {
 
 // ─── CameraRegistry ──────────────────────────────────────────────────────────
 
+/** Stores named camera poses and blends between them. */
 export class CameraRegistry implements ICameraRegistry {
   /** Registry of named camera configurations */
   private readonly _cameras: Map<string, CameraInstanceConfig> = new Map();

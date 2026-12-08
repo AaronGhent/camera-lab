@@ -46,6 +46,7 @@ export type FocusCompletionCallback = (target: FocusTarget, reason: FocusEndReas
 
 // ─── FocusSystem ─────────────────────────────────────────────────────────────
 
+/** Tracks lock-on targets and returns the camera angles to face them. */
 export class FocusSystem implements IFocusSystem {
   // ── Public readonly state ──────────────────────────────────────────────────
 

@@ -43,6 +43,7 @@ function lerpVec3(out: Vector3Like, a: Vector3Like, b: Vector3Like, t: number): 
 
 // ─── CameraAnimationSystem ───────────────────────────────────────────────────
 
+/** Plays additive, keyframed camera animations. */
 export class CameraAnimationSystem implements ICameraAnimationSystem {
   private _instances: AnimationInstance[] = [];
   private _nextId = 0;

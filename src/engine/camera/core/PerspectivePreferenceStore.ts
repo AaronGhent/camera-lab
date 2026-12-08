@@ -13,6 +13,7 @@ export interface PerspectiveStorage {
   setItem(key: string, value: string): void;
 }
 
+/** Options for the perspective preference store. */
 export interface PerspectivePreferenceStoreOptions {
   /** Storage backend. Defaults to `localStorage` when it is available. */
   storage?: PerspectiveStorage;

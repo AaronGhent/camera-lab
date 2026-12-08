@@ -26,8 +26,9 @@ export { BabylonSceneQuery, BabylonMeshReference, BabylonFocusTarget } from './B
 export type { BabylonSceneQueryOptions } from './BabylonSceneQuery';
 
 export { BabylonDitheringSystem } from './BabylonDitheringSystem';
+/** Babylon-specific dithering system contract. */
 export type { IDitheringSystem as IBabylonDitheringSystem } from './BabylonDitheringSystem';
 
 // Orchestrator
 export { BabylonCameraSystem } from './BabylonCameraSystem';
-export type { ICameraSystem, ICameraInputManager } from './BabylonCameraSystem';
+export type { ICameraSystem, ICameraInputManager, ThirdPersonPivots } from './BabylonCameraSystem';

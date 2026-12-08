@@ -47,6 +47,7 @@ function shortestAngleDelta(target: number, current: number): number {
 
 // ─── RotationFollow ──────────────────────────────────────────────────────────
 
+/** Smooths azimuth and elevation toward movement and look input. */
 export class RotationFollow implements IRotationFollow {
   // ── Internal state ─────────────────────────────────────────────────────────
 

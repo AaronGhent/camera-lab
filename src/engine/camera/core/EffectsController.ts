@@ -62,6 +62,7 @@ interface ShakeInstance {
 
 // ─── EffectsController ───────────────────────────────────────────────────────
 
+/** Computes FOV, distance, shake and body-mount effects for a frame. */
 export class EffectsController implements IEffectsController {
   // ── Internal state ─────────────────────────────────────────────────────────
 

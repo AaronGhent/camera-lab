@@ -28,6 +28,7 @@ const SIGHTLINE_SAMPLES = 24;
 /** Upper bound on the lift so a cliff edge cannot launch the camera skyward. */
 export const CINEMATIC_MAX_LIFT = 10;
 
+/** Read-only 3D point used by cinematic clearance. */
 export interface Point3 {
   readonly x: number;
   readonly y: number;

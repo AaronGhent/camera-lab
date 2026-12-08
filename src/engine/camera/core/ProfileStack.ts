@@ -15,6 +15,7 @@ import { ProfileTransitionEngine } from './TransitionEngine';
 
 // ─── Interface ───────────────────────────────────────────────────────────────
 
+/** Stacks profile overrides by priority and blends the active result. */
 export interface IProfileStack {
   readonly activeProfile: SettingsProfile;
   readonly activeProfileName: string;

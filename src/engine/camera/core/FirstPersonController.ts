@@ -39,6 +39,7 @@ function lerp(a: number, b: number, t: number): number {
 
 // ─── FirstPersonController ───────────────────────────────────────────────────
 
+/** Computes head bob and viewmodel motion for first person. */
 export class FirstPersonController implements IFirstPersonController {
   // ── Internal state ─────────────────────────────────────────────────────────
 

@@ -24,11 +24,13 @@ export const CINEMATIC_DOLLY_START_DEFICIT = 4;
 /** Maximum dolly scale applied to the camera offset around the pivot. */
 export const CINEMATIC_DOLLY_MAX = 1.25;
 
+/** Eased cinematic lift and dolly state. */
 export interface CinematicGroundState {
   readonly lift: number;
   readonly dolly: number;
 }
 
+/** Rest state for the cinematic ground clearance. */
 export const CINEMATIC_GROUND_REST: CinematicGroundState = Object.freeze({
   lift: 0,
   dolly: 1,

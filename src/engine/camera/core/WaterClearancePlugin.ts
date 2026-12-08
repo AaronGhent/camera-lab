@@ -4,6 +4,7 @@ import type { CameraFrameState, CameraPipelinePlugin } from './types';
 /** Surface tolerance for the underwater state transition. */
 const UNDERWATER_STATE_EPSILON = 0.01;
 
+/** Options for the water ceiling plugin. */
 export interface WaterClearancePluginOptions {
   /** Sampled surface height at a world position, or null when there is no water. */
   getWaterLevel: (x: number, z: number) => number | null;
