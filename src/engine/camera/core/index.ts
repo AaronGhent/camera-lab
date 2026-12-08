@@ -24,5 +24,7 @@ export * from './CinematicGroundClearance';
 export * from './CrouchSmoothing';
 export * from './WaterClearance';
 export * from './WaterClearancePlugin';
+export * from './KickPlugin';
+export * from './RhythmPlugin';
 export * from './PerspectivePreferenceStore';
 export * from './CameraPerspectiveManager';
