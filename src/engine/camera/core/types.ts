@@ -197,6 +197,17 @@ export interface ShakeParams {
   axisMask?: { x?: boolean; y?: boolean; z?: boolean };
 }
 
+/**
+ * Body motion for the body mount. `velocity` is the body's world-space velocity in units per
+ * second. `yawRate` is its turn rate in degrees per second, positive when `rotation.y` increases.
+ * Offsets from the effects controller stay in world axes, so no camera-local switch is needed:
+ * the sway follows the body's velocity, and the camera is mounted on the body.
+ */
+export interface EffectsMotion {
+  velocity: Vector3Like;
+  yawRate: number;
+}
+
 /** A camera path for the spline modes. Each segment runs from one control point to the next. */
 export interface SplinePath {
   controlPoints: Vector3Like[];
@@ -360,7 +371,16 @@ export interface IEffectsController {
     speed: number,
     pitch: number,
     deltaTime: number,
+    motion?: EffectsMotion,
   ): { fovDelta: number; distanceDelta: number; shakeOffset: Vector3Like };
+  /** Target strain in [0, 1]. The `strain` getter eases toward it. Scales every shake amplitude. */
+  setStrain(value: number): void;
+  readonly strain: number;
+  /** Comfort scale for the body mount, in [0, 1]. The default of 1 applies the profile as written. */
+  setMotionScale(value: number): void;
+  readonly motionScale: number;
+  /** Forces the body mount on or off for every profile. Null follows the profile again. */
+  setBodyMountOverride(enabled: boolean | null): void;
 }
 
 // ─── IDitheringSystem ────────────────────────────────────────────────────────

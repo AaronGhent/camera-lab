@@ -10,12 +10,28 @@
  * Satisfies Requirements 3.1, 3.2, 3.3, 3.4, 9.1, 9.2, 9.3, 9.4, 9.5, 10.1, 10.2, 10.3, 10.4
  */
 
-import type { Vector3Like, IEffectsController, ShakeParams, SettingsProfileLike } from './types';
-import type { SettingsProfile } from './SettingsProfile';
+import type { Vector3Like, IEffectsController, ShakeParams, SettingsProfileLike, EffectsMotion } from './types';
+import { DEFAULT_BODY_MOUNT, type BodyMountSettings, type SettingsProfile } from './SettingsProfile';
+import { stepSpring, type SpringState } from './SpringDamper';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const TWO_PI = 2 * Math.PI;
+const DEG_TO_RAD = Math.PI / 180;
+/** Seconds for strain to close about 63% of the gap to its target. */
+const STRAIN_TIME_CONSTANT = 0.25;
+/** At full strain every shake amplitude is multiplied by 1 + this. */
+const STRAIN_SHAKE_GAIN = 1;
+/** Correlation time of the handheld drift, in seconds. Longer means a slower wander. */
+const DRIFT_TIME_CONSTANT = 0.8;
+/** The re-seat jolt is gone after this many seconds, with a short attack and a fast decay. */
+const RESEAT_DURATION = 0.5;
+const RESEAT_ATTACK = 0.04;
+const RESEAT_DECAY = 0.07;
+/** Drift seed used when the constructor gets none. Any fixed value keeps the drift reproducible. */
+const DEFAULT_MOUNT_SEED = 0x2f6b9d1;
+/** Frame steps longer than this are clamped, matching the 100 ms convention in AGENTS.md. */
+const MAX_MOUNT_STEP = 0.1;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -25,6 +41,10 @@ function clamp(value: number, min: number, max: number): number {
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * clamp(t, 0, 1);
+}
+
+function finiteOr(value: number, fallback: number): number {
+  return Number.isFinite(value) ? value : fallback;
 }
 
 // ─── Internal Types ──────────────────────────────────────────────────────────
@@ -63,6 +83,41 @@ export class EffectsController implements IEffectsController {
   /** Current interpolated movement shake scale (blends between idle and movement) */
   private _currentMovementShakeScale: number = 0;
 
+  /** Eased strain in [0, 1]. The target comes from `setStrain`. */
+  private _strain: number = 0;
+  private _strainTarget: number = 0;
+
+  /** Comfort scale for the body mount, in [0, 1]. Applied to the mount only. */
+  private _motionScale: number = 1;
+
+  /** Host override of `bodyMount.enabled`. Null means the profile decides. */
+  private _bodyMountOverride: boolean | null = null;
+
+  /** Body mount spring per axis, in units. */
+  private readonly _mountX: SpringState = { position: 0, velocity: 0 };
+  private readonly _mountY: SpringState = { position: 0, velocity: 0 };
+  private readonly _mountZ: SpringState = { position: 0, velocity: 0 };
+
+  /** Handheld drift per axis, in units. */
+  private _driftX: number = 0;
+  private _driftY: number = 0;
+  private _driftZ: number = 0;
+
+  /** Re-seat jolt: seconds since its trigger (Infinity when idle), direction, re-arm flag and value. */
+  private _joltElapsed: number = Infinity;
+  private _joltSign: number = 1;
+  private _joltArmed: boolean = true;
+  private _joltOffset: number = 0;
+
+  /** Body velocity and horizontal speed from the previous frame. */
+  private readonly _previousVelocity: Vector3Like = { x: 0, y: 0, z: 0 };
+  private _hasPreviousVelocity: boolean = false;
+  private _previousSpeed: number = 0;
+  private _hasPreviousSpeed: boolean = false;
+
+  /** Generator state for the drift noise. It advances only while the mount is active. */
+  private _rngState: number;
+
   /** Pre-allocated scratch for shake offset computation */
   private readonly _scratchShakeOffset: Vector3Like = { x: 0, y: 0, z: 0 };
 
@@ -93,6 +148,49 @@ export class EffectsController implements IEffectsController {
   }
 
   /**
+   * @param options.seed Seed for the handheld drift. Two controllers with the same seed and the
+   * same inputs produce the same offsets.
+   */
+  constructor(options?: { seed?: number }) {
+    this._rngState = (options?.seed ?? DEFAULT_MOUNT_SEED) | 0;
+  }
+
+  /**
+   * Set the strain target, clamped to [0, 1]. `strain` eases toward it. Strain scales every shake
+   * amplitude (ambient, `addShake` and body mount) by up to 2x at full strain.
+   */
+  setStrain(value: number): void {
+    this._strainTarget = clamp(finiteOr(value, 0), 0, 1);
+  }
+
+  /** Current eased strain in [0, 1]. */
+  get strain(): number {
+    return this._strain;
+  }
+
+  /**
+   * Comfort scale for the body mount, clamped to [0, 1]. The default of 1 applies the profile as
+   * written. At 0 the mount still tracks the body but its output is hidden. Ambient and `addShake`
+   * shakes are not affected.
+   */
+  setMotionScale(value: number): void {
+    this._motionScale = clamp(finiteOr(value, 1), 0, 1);
+  }
+
+  /** Current motion scale in [0, 1]. */
+  get motionScale(): number {
+    return this._motionScale;
+  }
+
+  /**
+   * Force the body mount on or off for every profile. Pass null to follow `bodyMount.enabled`
+   * again. Profile objects are never edited.
+   */
+  setBodyMountOverride(enabled: boolean | null): void {
+    this._bodyMountOverride = enabled;
+  }
+
+  /**
    * Update all effects for this frame.
    *
    * Algorithm:
@@ -110,11 +208,18 @@ export class EffectsController implements IEffectsController {
     speed: number,
     pitch: number,
     deltaTime: number,
+    motion?: EffectsMotion,
   ): { fovDelta: number; distanceDelta: number; shakeOffset: Vector3Like } {
     const settings = profile as unknown as SettingsProfile;
     const speedEffects = settings.speedEffects;
     const pitchEffects = settings.pitchEffects;
     const shakeSettings = settings.shake;
+
+    // ── 0. Strain: ease toward the target, then scale every shake term by it ─
+
+    const strainDt = deltaTime > 0 ? deltaTime : 0;
+    this._strain += (this._strainTarget - this._strain) * (1 - Math.exp(-strainDt / STRAIN_TIME_CONSTANT));
+    const strainFactor = 1 + STRAIN_SHAKE_GAIN * this._strain;
 
     // ── 1. Speed-based FOV ─────────────────────────────────────────────────
 
@@ -228,9 +333,9 @@ export class EffectsController implements IEffectsController {
 
       // Blend idle shake: full when stationary, reduced when moving
       const idleWeight = 1.0 - clamp(this._currentMovementShakeScale / (shakeSettings.movementShakeMaxScale || 1), 0, 1);
-      this._scratchShakeOffset.x += idleX * idleWeight;
-      this._scratchShakeOffset.y += idleY * idleWeight;
-      this._scratchShakeOffset.z += idleZ * idleWeight;
+      this._scratchShakeOffset.x += idleX * idleWeight * strainFactor;
+      this._scratchShakeOffset.y += idleY * idleWeight * strainFactor;
+      this._scratchShakeOffset.z += idleZ * idleWeight * strainFactor;
     }
 
     // Compute movement shake contribution (higher frequency, speed-scaled)
@@ -242,9 +347,9 @@ export class EffectsController implements IEffectsController {
       const moveY = moveAmp * Math.sin(this._ambientTime * moveFreq * TWO_PI + 2.3);
       const moveZ = moveAmp * Math.sin(this._ambientTime * moveFreq * TWO_PI + 4.1);
 
-      this._scratchShakeOffset.x += moveX;
-      this._scratchShakeOffset.y += moveY;
-      this._scratchShakeOffset.z += moveZ;
+      this._scratchShakeOffset.x += moveX * strainFactor;
+      this._scratchShakeOffset.y += moveY * strainFactor;
+      this._scratchShakeOffset.z += moveZ * strainFactor;
     }
 
     // ── 5. Camera shake instances ──────────────────────────────────────────
@@ -270,7 +375,7 @@ export class EffectsController implements IEffectsController {
       const oscillation = Math.sin(TWO_PI * shake.params.frequency * shake.elapsed);
 
       // Compute displacement for this instance
-      const displacement = decayedAmplitude * oscillation;
+      const displacement = decayedAmplitude * oscillation * strainFactor;
 
       // Apply axis mask and add to combined offset
       // Use seed to offset each axis slightly for variety
@@ -286,6 +391,21 @@ export class EffectsController implements IEffectsController {
 
       i++;
     }
+
+    // ── 5b. Body mount: lag, sway, handheld drift and re-seat jolt ───────────
+
+    const mountSettings = settings.bodyMount ?? DEFAULT_BODY_MOUNT;
+    const mountEnabled = this._bodyMountOverride ?? settings.bodyMount?.enabled === true;
+    if (mountEnabled) {
+      this._stepBodyMount(mountSettings, speed, motion, deltaTime);
+      const mountScale = this._motionScale * strainFactor;
+      this._scratchShakeOffset.x += mountScale * (this._mountX.position + this._driftX);
+      this._scratchShakeOffset.y += mountScale * (this._mountY.position + this._driftY + this._joltOffset);
+      this._scratchShakeOffset.z += mountScale * (this._mountZ.position + this._driftZ);
+    } else {
+      this._resetBodyMount();
+    }
+    this._rememberBodyMotion(speed, motion);
 
     // ── 6. Clamp combined shake displacement ───────────────────────────────
 
@@ -315,5 +435,136 @@ export class EffectsController implements IEffectsController {
     this._scratchResult.shakeOffset.z = this._scratchShakeOffset.z;
 
     return this._scratchResult;
+  }
+
+  // ── Body mount ─────────────────────────────────────────────────────────────
+
+  /**
+   * Advance the body mount by one frame. The spring follows a target with two parts: the
+   * longitudinal and vertical acceleration of the body (the camera lags it) and the centripetal
+   * acceleration of a turn (the camera is pushed outward). The drift and the re-seat jolt are
+   * added when the spring is read.
+   */
+  private _stepBodyMount(
+    params: BodyMountSettings,
+    speed: number,
+    motion: EffectsMotion | undefined,
+    deltaTime: number,
+  ): void {
+    const dt = deltaTime > 0 ? Math.min(deltaTime, MAX_MOUNT_STEP) : 0;
+    const vx = finiteOr(motion?.velocity?.x ?? 0, 0);
+    const vy = finiteOr(motion?.velocity?.y ?? 0, 0);
+    const vz = finiteOr(motion?.velocity?.z ?? 0, 0);
+    const bodySpeed = finiteOr(speed, 0);
+    const yawRate = finiteOr(motion?.yawRate ?? 0, 0);
+
+    // Accelerations come from the change in velocity over this frame.
+    let accelX = 0;
+    let accelY = 0;
+    let accelZ = 0;
+    if (dt > 0 && this._hasPreviousVelocity) {
+      accelX = (vx - this._previousVelocity.x) / dt;
+      accelY = (vy - this._previousVelocity.y) / dt;
+      accelZ = (vz - this._previousVelocity.z) / dt;
+    }
+
+    // Only the part of the horizontal acceleration along the motion lags the camera. The sideways
+    // part is the turn, and the sway term below already covers it. Counting it twice would double
+    // the turn response.
+    const horizontalSpeedSquared = vx * vx + vz * vz;
+    let along = 0;
+    if (horizontalSpeedSquared > 1e-8) {
+      along = (accelX * vx + accelZ * vz) / horizontalSpeedSquared;
+    }
+
+    // Centripetal acceleration of the turn: the yaw rate crossed with the horizontal velocity.
+    const omega = yawRate * DEG_TO_RAD;
+    const centripetalX = omega * vz;
+    const centripetalZ = -omega * vx;
+
+    const lagGain = Math.max(0, finiteOr(params.lagGain, 0));
+    const swayGain = Math.max(0, finiteOr(params.swayGain, 0));
+    const targetX = -lagGain * along * vx - swayGain * centripetalX;
+    const targetY = -lagGain * accelY;
+    const targetZ = -lagGain * along * vz - swayGain * centripetalZ;
+
+    const frequency = finiteOr(params.naturalFrequencyHz, 0);
+    const damping = finiteOr(params.dampingRatio, 0);
+    stepSpring(this._mountX, targetX, frequency, damping, dt);
+    stepSpring(this._mountY, targetY, frequency, damping, dt);
+    stepSpring(this._mountZ, targetZ, frequency, damping, dt);
+
+    // Handheld drift: a unit-variance Ornstein-Uhlenbeck process. The exact update keeps the
+    // variance at noiseAmplitude squared whatever the frame rate, and the wander stays at low
+    // frequencies.
+    const decay = Math.exp(-dt / DRIFT_TIME_CONSTANT);
+    const sigma = Math.max(0, finiteOr(params.noiseAmplitude, 0));
+    const drive = sigma * Math.sqrt(Math.max(0, 1 - decay * decay));
+    this._driftX = this._driftX * decay + drive * this._nextGaussian();
+    this._driftY = this._driftY * decay + drive * this._nextGaussian();
+    this._driftZ = this._driftZ * decay + drive * this._nextGaussian();
+
+    // Re-seat: one jolt per sharp change in speed. It re-arms only after the rate has fallen to
+    // half the threshold, so a long sprint start does not fire every frame.
+    if (this._joltElapsed !== Infinity) this._joltElapsed += dt;
+    const speedRate = dt > 0 && this._hasPreviousSpeed ? (bodySpeed - this._previousSpeed) / dt : 0;
+    const threshold = Math.max(finiteOr(params.speedChangeThreshold, 0), 1e-6);
+    const rate = Math.abs(speedRate);
+    if (this._joltArmed && rate >= threshold) {
+      this._joltArmed = false;
+      this._joltSign = speedRate > 0 ? -1 : 1;
+      this._joltElapsed = 0;
+    } else if (!this._joltArmed && rate < threshold * 0.5) {
+      this._joltArmed = true;
+    }
+    this._joltOffset = 0;
+    if (this._joltElapsed < RESEAT_DURATION) {
+      const elapsed = this._joltElapsed;
+      const envelope =
+        elapsed < RESEAT_ATTACK ? elapsed / RESEAT_ATTACK : Math.exp(-(elapsed - RESEAT_ATTACK) / RESEAT_DECAY);
+      this._joltOffset = this._joltSign * Math.max(0, finiteOr(params.reseatStrength, 0)) * envelope;
+    }
+  }
+
+  /** Next sample from the seeded generator, uniform in [0, 1). */
+  private _nextUniform(): number {
+    this._rngState = (this._rngState + 0x6d2b79f5) | 0;
+    let t = this._rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  /** Standard normal sample built from two uniforms (Box-Muller). */
+  private _nextGaussian(): number {
+    const u1 = Math.max(this._nextUniform(), 1e-12);
+    const u2 = this._nextUniform();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  }
+
+  /** Return the mount to rest, so enabling it later starts from the profile pose. */
+  private _resetBodyMount(): void {
+    this._mountX.position = 0;
+    this._mountX.velocity = 0;
+    this._mountY.position = 0;
+    this._mountY.velocity = 0;
+    this._mountZ.position = 0;
+    this._mountZ.velocity = 0;
+    this._driftX = 0;
+    this._driftY = 0;
+    this._driftZ = 0;
+    this._joltElapsed = Infinity;
+    this._joltOffset = 0;
+    this._joltArmed = true;
+  }
+
+  /** Store this frame's body velocity and speed, so the next frame can take differences. */
+  private _rememberBodyMotion(speed: number, motion: EffectsMotion | undefined): void {
+    this._previousVelocity.x = finiteOr(motion?.velocity?.x ?? 0, 0);
+    this._previousVelocity.y = finiteOr(motion?.velocity?.y ?? 0, 0);
+    this._previousVelocity.z = finiteOr(motion?.velocity?.z ?? 0, 0);
+    this._hasPreviousVelocity = true;
+    this._previousSpeed = finiteOr(speed, 0);
+    this._hasPreviousSpeed = true;
   }
 }

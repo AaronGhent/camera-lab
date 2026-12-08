@@ -198,6 +198,7 @@ export interface SettingsProfile {
     viewmodelBobLagFactor: number;
   };
 
+  bodyMount: BodyMountSettings;
   vehicle: {
     followDistance: number;
     heightOffset: number;
@@ -388,6 +389,23 @@ export function validateProfile(profile: SettingsProfile): string | null {
     if (!isFiniteNumber(ve[key])) return `vehicle.${key} must be a finite number`;
   }
 
+  // Body mount
+  const bm = profile.bodyMount;
+  if (!bm || typeof bm !== 'object') return 'Missing "bodyMount" group';
+  if (!isBoolean(bm.enabled)) return 'bodyMount.enabled must be a boolean';
+  for (const key of [
+    'naturalFrequencyHz', 'dampingRatio', 'lagGain', 'swayGain',
+    'noiseAmplitude', 'reseatStrength', 'speedChangeThreshold',
+  ] as const) {
+    if (!isFiniteNumber(bm[key])) return `bodyMount.${key} must be a finite number`;
+  }
+  if (bm.naturalFrequencyHz <= 0 || bm.naturalFrequencyHz > 10) return 'bodyMount.naturalFrequencyHz must be in (0, 10]';
+  if (bm.dampingRatio < 0 || bm.dampingRatio > 3) return 'bodyMount.dampingRatio must be in [0, 3]';
+  if (bm.lagGain < 0 || bm.swayGain < 0 || bm.noiseAmplitude < 0 || bm.reseatStrength < 0) {
+    return 'bodyMount gains and amplitudes must be zero or more';
+  }
+  if (bm.speedChangeThreshold <= 0) return 'bodyMount.speedChangeThreshold must be positive';
+
   return null;
 }
 
@@ -417,6 +435,15 @@ export function parseProfile(json: string): SettingsProfile | Error {
 
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return new Error('Profile must be a JSON object');
+  }
+
+  // Profiles saved before the body mount existed have no bodyMount group. Fill in the defaults so
+  // they load unchanged. Fields present in the JSON win.
+  const rawMount = (parsed as { bodyMount?: unknown }).bodyMount;
+  if (rawMount === undefined) {
+    (parsed as SettingsProfile).bodyMount = { ...DEFAULT_BODY_MOUNT };
+  } else if (rawMount !== null && typeof rawMount === 'object') {
+    (parsed as SettingsProfile).bodyMount = { ...DEFAULT_BODY_MOUNT, ...(rawMount as Partial<BodyMountSettings>) };
   }
 
   const candidate = parsed as SettingsProfile;
@@ -457,6 +484,9 @@ function lerpVec3(a: Vector3Like, b: Vector3Like, t: number): Vector3Like {
 export function blendProfiles(a: SettingsProfile, b: SettingsProfile, weight: number): SettingsProfile {
   const t = Math.max(0, Math.min(1, weight));
   const pick = t < 0.5;
+  // Profiles built before the body mount existed may lack the group, so fall back to the defaults.
+  const bodyA = a.bodyMount ?? DEFAULT_BODY_MOUNT;
+  const bodyB = b.bodyMount ?? DEFAULT_BODY_MOUNT;
 
   return {
     name: pick ? a.name : b.name,
@@ -627,6 +657,17 @@ export function blendProfiles(a: SettingsProfile, b: SettingsProfile, weight: nu
       viewmodelBobLagFactor: lerpNum(a.firstPerson.viewmodelBobLagFactor, b.firstPerson.viewmodelBobLagFactor, t),
     },
 
+    bodyMount: {
+      enabled: pick ? bodyA.enabled : bodyB.enabled,
+      naturalFrequencyHz: lerpNum(bodyA.naturalFrequencyHz, bodyB.naturalFrequencyHz, t),
+      dampingRatio: lerpNum(bodyA.dampingRatio, bodyB.dampingRatio, t),
+      lagGain: lerpNum(bodyA.lagGain, bodyB.lagGain, t),
+      swayGain: lerpNum(bodyA.swayGain, bodyB.swayGain, t),
+      noiseAmplitude: lerpNum(bodyA.noiseAmplitude, bodyB.noiseAmplitude, t),
+      reseatStrength: lerpNum(bodyA.reseatStrength, bodyB.reseatStrength, t),
+      speedChangeThreshold: lerpNum(bodyA.speedChangeThreshold, bodyB.speedChangeThreshold, t),
+    },
+
     vehicle: {
       followDistance: lerpNum(a.vehicle.followDistance, b.vehicle.followDistance, t),
       heightOffset: lerpNum(a.vehicle.heightOffset, b.vehicle.heightOffset, t),
@@ -640,6 +681,42 @@ export function blendProfiles(a: SettingsProfile, b: SettingsProfile, weight: nu
 
 
 // ─── Default Profiles ────────────────────────────────────────────────────────
+
+/**
+ * Body-mounted camera model (off by default). The camera lags accelerations, sways in turns,
+ * drifts like a handheld rig and takes a short jolt when speed changes sharply. Offsets are
+ * world-space and scaled by the controller's motion scale and strain.
+ */
+export interface BodyMountSettings {
+  /** Turns the mount on for this profile. `setBodyMountOverride` on the controller forces it. */
+  enabled: boolean;
+  /** Spring natural frequency in Hz. Higher is stiffer and returns faster. */
+  naturalFrequencyHz: number;
+  /** Spring damping ratio. 1 is critical, below 1 overshoots. */
+  dampingRatio: number;
+  /** World units of lag per unit of longitudinal or vertical body acceleration (units per s²). */
+  lagGain: number;
+  /** World units of sway per unit of centripetal acceleration from turning (units per s²). */
+  swayGain: number;
+  /** Handheld drift, root-mean-square, in world units. */
+  noiseAmplitude: number;
+  /** Peak displacement of the re-seat jolt, in world units. */
+  reseatStrength: number;
+  /** Speed change rate, in units per s², that fires one re-seat jolt. */
+  speedChangeThreshold: number;
+}
+
+/** Starting tuning for the body mount. Adjust after reviewing captures. */
+export const DEFAULT_BODY_MOUNT: BodyMountSettings = {
+  enabled: false,
+  naturalFrequencyHz: 2.5,
+  dampingRatio: 0.7,
+  lagGain: 0.008,
+  swayGain: 0.01,
+  noiseAmplitude: 0.012,
+  reseatStrength: 0.05,
+  speedChangeThreshold: 8,
+};
 
 /** Sensible defaults shared across all profiles. */
 function baseDefaults(): Omit<SettingsProfile, 'name' | 'framing' | 'rotation' | 'vehicle'> {
@@ -755,6 +832,7 @@ function baseDefaults(): Omit<SettingsProfile, 'name' | 'framing' | 'rotation' |
       viewmodelOffsetZ: 0.4,
       viewmodelBobLagFactor: 0.6,
     },
+    bodyMount: { ...DEFAULT_BODY_MOUNT },
   };
 }
 

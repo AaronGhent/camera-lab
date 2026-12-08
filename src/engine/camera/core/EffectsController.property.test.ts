@@ -463,3 +463,211 @@ describe('EffectsController golden output (body mount disabled)', () => {
     }
   });
 });
+
+// ─── Body mount ──────────────────────────────────────────────────────────────
+
+/** A profile where only the body mount moves the camera. */
+function mountOnlyProfile(
+  overrides: Partial<SettingsProfile['bodyMount']> = {},
+  shakeMax = 1000,
+): SettingsProfile {
+  const profile = JSON.parse(JSON.stringify(DEFAULT_PROFILES.exploration)) as SettingsProfile;
+  profile.shake.enableIdleShake = false;
+  profile.shake.enableMovementShake = false;
+  profile.shake.shakeMaxDisplacement = shakeMax;
+  profile.bodyMount = {
+    ...profile.bodyMount,
+    enabled: true,
+    noiseAmplitude: 0,
+    reseatStrength: 0,
+    ...overrides,
+  };
+  return profile;
+}
+
+interface MountFrame {
+  velocity: { x: number; y: number; z: number };
+  yawRate: number;
+  speed: number;
+}
+
+/** Feed a motion script through a controller and collect the shake offset of every frame. */
+function runMount(
+  ctrl: EffectsController,
+  profile: SettingsProfile,
+  frames: MountFrame[],
+  dt: number,
+): Array<{ x: number; y: number; z: number }> {
+  return frames.map((frame) => {
+    const r = ctrl.update(profile, frame.speed, 0, dt, { velocity: frame.velocity, yawRate: frame.yawRate });
+    return { ...r.shakeOffset };
+  });
+}
+
+/** Two seconds of accelerating and turning, then `rest` seconds of standing still. */
+function moveThenStop(rest: number, dt: number, speedScale: number, yawScale: number): MountFrame[] {
+  const frames: MountFrame[] = [];
+  const moving = Math.round(2 / dt);
+  for (let i = 0; i < moving; i += 1) {
+    const t = i * dt;
+    const speed = Math.min(8, 4 * t) * speedScale;
+    frames.push({
+      velocity: { x: speed * 0.6, y: 0, z: speed * 0.8 },
+      yawRate: 90 * yawScale * Math.sin(t * 2),
+      speed,
+    });
+  }
+  const still = Math.round(rest / dt);
+  for (let i = 0; i < still; i += 1) frames.push({ velocity: { x: 0, y: 0, z: 0 }, yawRate: 0, speed: 0 });
+  return frames;
+}
+
+describe('EffectsController body mount', () => {
+  it('settles near rest after the input stops', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 2, max: 3, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0.6, max: 0.8, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 0.02, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 0.02, noNaN: true, noDefaultInfinity: true }),
+        (frequency, damping, lagGain, swayGain) => {
+          const profile = mountOnlyProfile({
+            naturalFrequencyHz: frequency,
+            dampingRatio: damping,
+            lagGain,
+            swayGain,
+          });
+          const dt = 1 / 60;
+          const offsets = runMount(new EffectsController(), profile, moveThenStop(8, dt, 1, 1), dt);
+          expect(magnitude(offsets[offsets.length - 1])).toBeLessThan(1e-4);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('keeps every offset within shakeMaxDisplacement at any strength and motion scale', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.05, max: 1, noNaN: true, noDefaultInfinity: true }),
+        fc.array(
+          fc.record({
+            vx: fc.double({ min: -25, max: 25, noNaN: true, noDefaultInfinity: true }),
+            vz: fc.double({ min: -25, max: 25, noNaN: true, noDefaultInfinity: true }),
+            yawRate: fc.double({ min: -720, max: 720, noNaN: true, noDefaultInfinity: true }),
+          }),
+          { minLength: 30, maxLength: 120 },
+        ),
+        fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+        (maxDisplacement, script, strain, motionScale) => {
+          const profile = mountOnlyProfile(
+            { noiseAmplitude: 0.3, reseatStrength: 0.5, lagGain: 0.2, swayGain: 0.2 },
+            maxDisplacement,
+          );
+          const ctrl = new EffectsController();
+          ctrl.setStrain(strain);
+          ctrl.setMotionScale(motionScale);
+          for (const step of script) {
+            const speed = Math.hypot(step.vx, step.vz);
+            const r = ctrl.update(profile, speed, 0, 1 / 30, {
+              velocity: { x: step.vx, y: 0, z: step.vz },
+              yawRate: step.yawRate,
+            });
+            expect(magnitude(r.shakeOffset)).toBeLessThanOrEqual(maxDisplacement + 1e-9);
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('stays finite and bounded over 10 s of 100 ms steps', () => {
+    const profile = mountOnlyProfile({ noiseAmplitude: 0.02 }, 0.3);
+    const ctrl = new EffectsController();
+    const dt = 0.1;
+    let peakEarly = 0;
+    let peakLate = 0;
+    for (let i = 0; i < 100; i += 1) {
+      const t = i * dt;
+      const speed = 6 + 4 * Math.sin(1.3 * t);
+      const r = ctrl.update(profile, Math.abs(speed), 0, dt, {
+        velocity: { x: speed, y: 1.5 * Math.sin(2 * t), z: 0.5 * speed },
+        yawRate: 180 * Math.sin(0.9 * t),
+      });
+      expect(Number.isFinite(r.shakeOffset.x)).toBe(true);
+      expect(Number.isFinite(r.shakeOffset.y)).toBe(true);
+      expect(Number.isFinite(r.shakeOffset.z)).toBe(true);
+      const m = magnitude(r.shakeOffset);
+      if (i < 20) peakEarly = Math.max(peakEarly, m);
+      if (i >= 80) peakLate = Math.max(peakLate, m);
+    }
+    expect(peakLate).toBeLessThanOrEqual(0.3 + 1e-9);
+    expect(peakLate).toBeLessThanOrEqual(peakEarly * 2 + 0.02);
+  });
+
+  it('gives the same drift for the same seed and inputs', () => {
+    const profile = mountOnlyProfile({ noiseAmplitude: 0.05 });
+    const script = moveThenStop(2, 0.1, 1, 1);
+    const first = runMount(new EffectsController({ seed: 42 }), profile, script, 0.1);
+    const again = runMount(new EffectsController({ seed: 42 }), profile, script, 0.1);
+    const other = runMount(new EffectsController({ seed: 43 }), profile, script, 0.1);
+    expect(again).toEqual(first);
+    expect(other).not.toEqual(first);
+  });
+
+  it('never calls Math.random inside update()', () => {
+    const random = vi.spyOn(Math, 'random');
+    try {
+      runMount(new EffectsController(), mountOnlyProfile({ noiseAmplitude: 0.05 }), moveThenStop(1, 0.1, 1, 1), 0.1);
+      expect(random).not.toHaveBeenCalled();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('decays the re-seat jolt within its duration', () => {
+    const profile = mountOnlyProfile({ reseatStrength: 0.05, speedChangeThreshold: 8 });
+    const ctrl = new EffectsController();
+    const dt = 1 / 60;
+    const trigger = 30;
+    const ys: number[] = [];
+    for (let i = 0; i < 120; i += 1) {
+      // A sprint start: speed jumps from 0 to 8 in one frame, then holds.
+      const speed = i < trigger ? 0 : 8;
+      ys.push(ctrl.update(profile, speed, 0, dt).shakeOffset.y);
+    }
+    const peak = Math.max(...ys.map((y) => Math.abs(y)));
+    expect(Math.min(...ys)).toBeLessThan(0);
+    expect(peak).toBeGreaterThan(0.01);
+    expect(Math.abs(ys[trigger + 24])).toBeLessThan(0.01 * peak);
+    expect(Math.abs(ys[trigger + 31])).toBe(0);
+  });
+
+  it('ignores body motion while the group is disabled', () => {
+    const profile = JSON.parse(JSON.stringify(DEFAULT_PROFILES.exploration)) as SettingsProfile;
+    const frames = moveThenStop(1, 1 / 60, 1, 1);
+    const withMotion = runMount(new EffectsController(), profile, frames, 1 / 60);
+    const plain = new EffectsController();
+    const without = frames.map((frame) => ({
+      ...plain.update(profile, frame.speed, 0, 1 / 60).shakeOffset,
+    }));
+    expect(withMotion).toEqual(without);
+  });
+
+  it('eases strain toward its target with a time constant and clamps the target', () => {
+    const ctrl = new EffectsController();
+    ctrl.setStrain(3);
+    for (let i = 0; i < 25; i += 1) ctrl.update(DEFAULT_PROFILES.exploration, 0, 0, 0.01);
+    expect(ctrl.strain).toBeCloseTo(1 - Math.exp(-1), 6);
+  });
+
+  it('hides the body mount at motion scale zero', () => {
+    const ctrl = new EffectsController();
+    ctrl.setMotionScale(0);
+    const profile = mountOnlyProfile({ lagGain: 0.02 });
+    for (const offset of runMount(ctrl, profile, moveThenStop(0.5, 1 / 60, 1, 1), 1 / 60)) {
+      expect(magnitude(offset)).toBe(0);
+    }
+  });
+});

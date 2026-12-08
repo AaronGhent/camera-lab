@@ -10,6 +10,7 @@ export * from './FramingController';
 export * from './RotationFollow';
 export * from './AnticipationController';
 export * from './EffectsController';
+export * from './SpringDamper';
 export * from './FocusSystem';
 export * from './SplineController';
 export * from './FirstPersonController';

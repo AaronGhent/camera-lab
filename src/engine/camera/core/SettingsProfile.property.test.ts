@@ -208,6 +208,17 @@ const settingsProfileArb: fc.Arbitrary<SettingsProfile> = fc.record({
     pitchMin: finiteNum,
     pitchMax: finiteNum,
   }),
+
+  bodyMount: fc.record({
+    enabled: fc.boolean(),
+    naturalFrequencyHz: fc.double({ min: 0.5, max: 6, noNaN: true, noDefaultInfinity: true }),
+    dampingRatio: fc.double({ min: 0, max: 2, noNaN: true, noDefaultInfinity: true }),
+    lagGain: fc.double({ min: 0, max: 0.05, noNaN: true, noDefaultInfinity: true }),
+    swayGain: fc.double({ min: 0, max: 0.05, noNaN: true, noDefaultInfinity: true }),
+    noiseAmplitude: fc.double({ min: 0, max: 0.05, noNaN: true, noDefaultInfinity: true }),
+    reseatStrength: fc.double({ min: 0, max: 0.2, noNaN: true, noDefaultInfinity: true }),
+    speedChangeThreshold: fc.double({ min: 0.5, max: 30, noNaN: true, noDefaultInfinity: true }),
+  }),
 });
 
 /** Weight in [0, 1] for blending. */
@@ -353,7 +364,7 @@ describe('SettingsProfile Property Tests', () => {
       const requiredGroups = [
         'framing', 'rotation', 'anticipation', 'focus',
         'speedEffects', 'pitchEffects', 'shake', 'collision',
-        'dithering', 'animations', 'spline', 'firstPerson', 'vehicle',
+        'dithering', 'animations', 'spline', 'firstPerson', 'vehicle', 'bodyMount',
       ];
 
       fc.assert(
