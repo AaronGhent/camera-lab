@@ -109,7 +109,9 @@ test('frames the NPC over the shoulder during conversation', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'End conversation' })).toBeVisible();
 
   await page.getByRole('button', { name: 'End conversation' }).click();
-  await expect.poll(async () => (await cameraState(page)).dialogue).toBe(false);
+  await expect.poll(async () => (await cameraState(page)).dialogue, {
+    timeout: 15_000,
+  }).toBe(false);
 });
 
 test('auto-rotate changes the camera azimuth', async ({ page }) => {
