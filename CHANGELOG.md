@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-08
+
+### Added
+
+- The demo shows a centered loading screen while the scene initializes.
+- `DebugPanelStats` shows a boxed FPS readout with a full-width history chart, average, minimum and frame time. The old cramped Tweakpane FPS row is gone.
+
+### Fixed
+
+- Holding C crouches and keeps the crouch checkbox in sync after a pointer click on the toggle. HUD checkbox pointer focus no longer blocks keyboard input.
+- The auto-rotate e2e test polls for the azimuth change instead of relying on a fixed delay.
+
 ## [0.7.0] - 2026-12-08
 
 ### Added
