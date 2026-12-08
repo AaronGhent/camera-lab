@@ -9,8 +9,9 @@ coverage/
 # Generated capture output
 capture/
 
-# Kilo local state and tooling.
-.kilo/
+# Kilo local state and tooling. Steering is tracked; the rest of .kilo/ stays local.
+.kilo/*
+!.kilo/steering/
 kilo.json
 # Kiro specs and local settings.
 .kiro/
