@@ -53,7 +53,7 @@ export const DOC_TOPICS: DocTopic[] = [
       { kind: 'code', code: 'pnpm install\npnpm dev' },
       {
         kind: 'p',
-        text: 'The URL stores `mode`, `az`, `el`, `px` and `pz`. Copy the URL to share a view. `prefers-reduced-motion` disables auto-rotate and transition motion.',
+        text: 'The URL stores `mode`, `az`, `el`, `px` and `pz`. Copy the URL to share a view. `prefers-reduced-motion` disables auto-rotate, all camera shake and transition motion.',
       },
       {
         kind: 'note',

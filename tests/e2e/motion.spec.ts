@@ -50,3 +50,11 @@ test('motionScale is one when motion is not reduced', async ({ page }) => {
   await openLab(page);
   expect(await page.evaluate(() => window.__cameraLab!.motionScale)).toBe(1);
 });
+
+test('reduced motion turns off all camera shake, including the Shake action', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openLab(page);
+  await expect(page.getByRole('button', { name: 'Shake', exact: true })).toBeDisabled();
+  await page.evaluate(() => window.__cameraLab!.shake());
+  expect(await shakeRms(page, 10)).toBe(0);
+});

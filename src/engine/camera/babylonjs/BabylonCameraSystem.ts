@@ -1787,8 +1787,8 @@ export class BabylonCameraSystem implements ICameraSystem {
   }
 
   /**
-   * Comfort scale for the body mount and the kick and rhythm plugins, in [0, 1]. Hosts set it to 0
-   * for reduced motion.
+   * Comfort scale for all camera shake, the body mount and the kick and rhythm plugins, in [0, 1].
+   * Hosts set it to 0 for reduced motion.
    */
   setMotionScale(value: number): void {
     this._effectsController.setMotionScale(value);

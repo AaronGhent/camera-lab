@@ -52,7 +52,7 @@ The demo exercises every mode:
 - **Focus**: lock onto the nearest target, release with one click
 - **Cycle**: walks the full mode cycle
 
-Mode, orbit angles and player position are written to the URL, so any view is shareable. `prefers-reduced-motion` disables auto-rotate.
+Mode, orbit angles and player position are written to the URL, so any view is shareable. `prefers-reduced-motion` disables auto-rotate, all camera shake and the Shake button.
 
 ## Install
 

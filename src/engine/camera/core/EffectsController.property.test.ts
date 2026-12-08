@@ -671,3 +671,64 @@ describe('EffectsController body mount', () => {
     }
   });
 });
+
+/**
+ * Shake offsets over 1.5 s: standing still for 0.75 s, then walking. The shake clamp is lifted
+ * because it is not linear in the scale, so the scaling property cannot hold through it.
+ */
+function shakeFrames(
+  motionScale: number,
+  strain: number,
+  shake?: ShakeParams,
+): Array<{ x: number; y: number; z: number }> {
+  const profile = JSON.parse(JSON.stringify(DEFAULT_PROFILES.exploration)) as SettingsProfile;
+  profile.shake.shakeMaxDisplacement = 1000;
+  const ctrl = new EffectsController();
+  ctrl.setMotionScale(motionScale);
+  ctrl.setStrain(strain);
+  if (shake) {
+    // addShake draws its phase from Math.random, so pin it to make the controllers comparable.
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.25);
+    try {
+      ctrl.addShake(shake);
+    } finally {
+      random.mockRestore();
+    }
+  }
+  const frames: Array<{ x: number; y: number; z: number }> = [];
+  for (let i = 0; i < 90; i += 1) {
+    const speed = i < 45 ? 0 : 5;
+    frames.push({ ...ctrl.update(profile, speed, 0, 1 / 60).shakeOffset });
+  }
+  return frames;
+}
+
+describe('EffectsController motion scale', () => {
+  it('turns off every shake term at motion scale zero, ambient and addShake included', () => {
+    const shake: ShakeParams = { amplitude: 0.4, frequency: 12, decayRate: 3, duration: 1.2 };
+    // Controls: at full scale both the ambient shake and the addShake move the camera.
+    expect(Math.max(...shakeFrames(1, 0).map(magnitude))).toBeGreaterThan(0);
+    expect(Math.max(...shakeFrames(1, 0, shake).map(magnitude))).toBeGreaterThan(0.1);
+    for (const offset of shakeFrames(0, 0, shake)) expect(magnitude(offset)).toBe(0);
+  });
+
+  it('scales ambient and addShake offsets linearly with the motion scale', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+        shakeParamsArb,
+        (scale, strain, shake) => {
+          const full = shakeFrames(1, strain, shake);
+          const scaled = shakeFrames(scale, strain, shake);
+          for (let i = 0; i < full.length; i += 1) {
+            expect(scaled[i].x).toBeCloseTo(scale * full[i].x, 9);
+            expect(scaled[i].y).toBeCloseTo(scale * full[i].y, 9);
+            expect(scaled[i].z).toBeCloseTo(scale * full[i].z, 9);
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});

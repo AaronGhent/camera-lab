@@ -169,9 +169,9 @@ export class EffectsController implements IEffectsController {
   }
 
   /**
-   * Comfort scale for the body mount, clamped to [0, 1]. The default of 1 applies the profile as
-   * written. At 0 the mount still tracks the body but its output is hidden. Ambient and `addShake`
-   * shakes are not affected.
+   * Comfort scale for all camera shake and the body mount, clamped to [0, 1]. The default of 1
+   * applies the profile as written. At 0 every shake term is zero. The mount keeps tracking the
+   * body, so it carries on from where it was when the scale rises again.
    */
   setMotionScale(value: number): void {
     this._motionScale = clamp(finiteOr(value, 1), 0, 1);
@@ -220,6 +220,8 @@ export class EffectsController implements IEffectsController {
     const strainDt = deltaTime > 0 ? deltaTime : 0;
     this._strain += (this._strainTarget - this._strain) * (1 - Math.exp(-strainDt / STRAIN_TIME_CONSTANT));
     const strainFactor = 1 + STRAIN_SHAKE_GAIN * this._strain;
+    // Motion scale and strain both scale every shake term, the body mount included.
+    const shakeFactor = this._motionScale * strainFactor;
 
     // ── 1. Speed-based FOV ─────────────────────────────────────────────────
 
@@ -333,9 +335,9 @@ export class EffectsController implements IEffectsController {
 
       // Blend idle shake: full when stationary, reduced when moving
       const idleWeight = 1.0 - clamp(this._currentMovementShakeScale / (shakeSettings.movementShakeMaxScale || 1), 0, 1);
-      this._scratchShakeOffset.x += idleX * idleWeight * strainFactor;
-      this._scratchShakeOffset.y += idleY * idleWeight * strainFactor;
-      this._scratchShakeOffset.z += idleZ * idleWeight * strainFactor;
+      this._scratchShakeOffset.x += idleX * idleWeight * shakeFactor;
+      this._scratchShakeOffset.y += idleY * idleWeight * shakeFactor;
+      this._scratchShakeOffset.z += idleZ * idleWeight * shakeFactor;
     }
 
     // Compute movement shake contribution (higher frequency, speed-scaled)
@@ -347,9 +349,9 @@ export class EffectsController implements IEffectsController {
       const moveY = moveAmp * Math.sin(this._ambientTime * moveFreq * TWO_PI + 2.3);
       const moveZ = moveAmp * Math.sin(this._ambientTime * moveFreq * TWO_PI + 4.1);
 
-      this._scratchShakeOffset.x += moveX * strainFactor;
-      this._scratchShakeOffset.y += moveY * strainFactor;
-      this._scratchShakeOffset.z += moveZ * strainFactor;
+      this._scratchShakeOffset.x += moveX * shakeFactor;
+      this._scratchShakeOffset.y += moveY * shakeFactor;
+      this._scratchShakeOffset.z += moveZ * shakeFactor;
     }
 
     // ── 5. Camera shake instances ──────────────────────────────────────────
@@ -375,7 +377,7 @@ export class EffectsController implements IEffectsController {
       const oscillation = Math.sin(TWO_PI * shake.params.frequency * shake.elapsed);
 
       // Compute displacement for this instance
-      const displacement = decayedAmplitude * oscillation * strainFactor;
+      const displacement = decayedAmplitude * oscillation * shakeFactor;
 
       // Apply axis mask and add to combined offset
       // Use seed to offset each axis slightly for variety
@@ -398,7 +400,7 @@ export class EffectsController implements IEffectsController {
     const mountEnabled = this._bodyMountOverride ?? settings.bodyMount?.enabled === true;
     if (mountEnabled) {
       this._stepBodyMount(mountSettings, speed, motion, deltaTime);
-      const mountScale = this._motionScale * strainFactor;
+      const mountScale = shakeFactor;
       this._scratchShakeOffset.x += mountScale * (this._mountX.position + this._driftX);
       this._scratchShakeOffset.y += mountScale * (this._mountY.position + this._driftY + this._joltOffset);
       this._scratchShakeOffset.z += mountScale * (this._mountZ.position + this._driftZ);

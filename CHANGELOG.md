@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EffectsController` accepts `{ seed }` in its constructor. The seed drives the handheld drift, so the same seed and inputs give the same offsets.
 - `EffectsController.update()` takes an optional `motion` argument, `{ velocity, yawRate }`. `velocity` is in world units per second and `yawRate` in degrees per second. Callers that omit it see no change.
 - `setStrain(value)` and a read-only `strain` on `EffectsController` and `BabylonCameraSystem`. Strain is clamped to 0 to 1 and eases toward its target with a 0.25 s time constant.
-- `setMotionScale(value)` and a read-only `motionScale` on `EffectsController` and `BabylonCameraSystem`. Motion scale is clamped to 0 to 1 and scales the body mount only.
+- `setMotionScale(value)` and a read-only `motionScale` on `EffectsController` and `BabylonCameraSystem`. Motion scale is clamped to 0 to 1 and scales all camera shake and the body mount.
 - `setBodyMountOverride(enabled)` on `EffectsController` and `BabylonCameraSystem` forces the mount on or off for every profile. Pass `null` to follow the profile again.
 - `BabylonCameraSystem.lastShakeOffset`, a read-only copy of the last frame's shake offset.
 - `EffectsMotion` type, and the `stepSpring` and `SpringState` damped spring helpers in `SpringDamper`.
@@ -29,8 +29,8 @@ Neither plugin changes anything until the host calls `kick()` or `setRhythm()`.
 
 ### Changed
 
-- Every shake term (ambient idle and movement shake, and `addShake`) is multiplied by `1 + strain`. Strain defaults to 0, so the factor is 1 and output does not change.
-- The demo sets motion scale to 0 under `prefers-reduced-motion`, using the same page-load check as auto-rotate. The ambient idle shake is not scaled, so it runs as it did before.
+- Every shake term (ambient idle and movement shake, `addShake` and the body mount) is multiplied by motion scale times `1 + strain`. Strain defaults to 0 and motion scale to 1, so the factor is 1 and output does not change.
+- The demo sets motion scale to 0 under `prefers-reduced-motion`, using the same page-load check as auto-rotate. Reduced motion turns off all camera shake, idle shake included, and disables the Shake button.
 - `parseProfile` fills the `bodyMount` group with defaults for JSON saved before this release. `validateProfile` requires the group.
 
 Defaults are unchanged: `bodyMount.enabled` is `false` in every built-in profile, strain is 0 and motion scale is 1 unless the host sets them.

@@ -636,7 +636,7 @@ export class DebugPanelCamera implements CameraDebugPanel {
     const f = folder.addFolder({ title: '🫀 Body Mount & Motion', expanded: false });
     this._addHelp(
       f,
-      'The camera lags acceleration, sways in turns and drifts like a handheld rig. The mount is off unless the profile enables it or the switch below forces it on. Strain scales every shake. Motion scale turns the mount down, and reduced motion sets it to zero.',
+      'The camera lags acceleration, sways in turns and drifts like a handheld rig. The mount is off unless the profile enables it or the switch below forces it on. Strain scales every shake. Motion scale turns all camera shake and the mount down. Reduced motion sets it to zero.',
     );
 
     const runtime = {

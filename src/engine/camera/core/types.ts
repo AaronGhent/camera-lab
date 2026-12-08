@@ -376,7 +376,7 @@ export interface IEffectsController {
   /** Target strain in [0, 1]. The `strain` getter eases toward it. Scales every shake amplitude. */
   setStrain(value: number): void;
   readonly strain: number;
-  /** Comfort scale for the body mount, in [0, 1]. The default of 1 applies the profile as written. */
+  /** Comfort scale for all camera shake and the body mount, in [0, 1]. The default of 1 applies the profile as written. */
   setMotionScale(value: number): void;
   readonly motionScale: number;
   /** Forces the body mount on or off for every profile. Null follows the profile again. */

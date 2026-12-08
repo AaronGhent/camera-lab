@@ -359,6 +359,8 @@ cycleButton?.addEventListener('click', () => {
 focusButton?.addEventListener('click', focusNearest);
 releaseFocusButton?.addEventListener('click', releaseFocus);
 shakeButton?.addEventListener('click', shake);
+// Reduced motion zeroes all shake, so the button is disabled, as auto-rotate is.
+if (shakeButton) shakeButton.disabled = reducedMotion;
 resetButton?.addEventListener('click', reset);
 talkButton?.addEventListener('click', startDialogue);
 endTalkButton?.addEventListener('click', endDialogue);
