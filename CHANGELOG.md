@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `SettingsProfile.bodyMount`, an opt-in body-mounted camera model. The camera lags the body's acceleration, sways when the body turns, drifts like a handheld rig and takes a short jolt when speed changes sharply. Fields: `enabled` (`false`), `naturalFrequencyHz` (`2.5`), `dampingRatio` (`0.7`), `lagGain` (`0.008`), `swayGain` (`0.01`), `noiseAmplitude` (`0.012`), `reseatStrength` (`0.05`) and `speedChangeThreshold` (`8`, in units per second squared). `DEFAULT_BODY_MOUNT` and the `BodyMountSettings` type are exported.
+- `EffectsController` accepts `{ seed }` in its constructor. The seed drives the handheld drift, so the same seed and inputs give the same offsets.
+- `EffectsController.update()` takes an optional `motion` argument, `{ velocity, yawRate }`. `velocity` is in world units per second and `yawRate` in degrees per second. Callers that omit it see no change.
+- `setStrain(value)` and a read-only `strain` on `EffectsController` and `BabylonCameraSystem`. Strain is clamped to 0 to 1 and eases toward its target with a 0.25 s time constant.
+- `setMotionScale(value)` and a read-only `motionScale` on `EffectsController` and `BabylonCameraSystem`. Motion scale is clamped to 0 to 1 and scales the body mount only.
+- `setBodyMountOverride(enabled)` on `EffectsController` and `BabylonCameraSystem` forces the mount on or off for every profile. Pass `null` to follow the profile again.
+- `BabylonCameraSystem.lastShakeOffset`, a read-only copy of the last frame's shake offset.
+- `EffectsMotion` type, and the `stepSpring` and `SpringState` damped spring helpers in `SpringDamper`.
+- The demo's test surface, `window.__cameraLab`, gains `setStrain`, `setBodyMount`, and read-only `strain`, `motionScale` and `lastShakeOffset`.
+- The debug panel's "Body Mount & Motion" folder: a force switch, strain, motion scale, stiffness, damping, noise amplitude and re-seat strength.
+
+### Changed
+
+- Every shake term (ambient idle and movement shake, and `addShake`) is multiplied by `1 + strain`. Strain defaults to 0, so the factor is 1 and output does not change.
+- The demo sets motion scale to 0 under `prefers-reduced-motion`, using the same page-load check as auto-rotate. The ambient idle shake is not scaled, so it runs as it did before.
+- `parseProfile` fills the `bodyMount` group with defaults for JSON saved before this release. `validateProfile` requires the group.
+
+Defaults are unchanged: `bodyMount.enabled` is `false` in every built-in profile, strain is 0 and motion scale is 1 unless the host sets them.
+
 ## [0.6.1] - 2026-12-03
 
 ### Fixed
