@@ -21,7 +21,12 @@ import { type SettingsProfile, DEFAULT_PROFILES } from '../core/SettingsProfile'
 import { createLogger } from '../../../utils/log';
 import type { CameraPipelinePlugin, Vector3Like } from '../core/types';
 import { KickPlugin } from '../core/KickPlugin';
-import { RhythmPlugin, type RhythmChannel } from '../core/RhythmPlugin';
+import {
+  RHYTHM_MAX_RATE_HZ,
+  RHYTHM_MIN_RATE_HZ,
+  RhythmPlugin,
+  type RhythmChannel,
+} from '../core/RhythmPlugin';
 
 const log = createLogger('DebugPanelCamera');
 
@@ -111,8 +116,9 @@ export class DebugPanelCamera implements CameraDebugPanel {
   /** Fixed world point the kick button fires from. Omit it to fire a vertical dip. */
   private readonly _kickSource: Vector3Like | undefined;
   private readonly _kickSettings = { strengthDeg: 12 };
-  /** Amplitudes are slider values. Rates are set by the preset and the defaults. */
-  private readonly _rhythmAmplitude: Record<RhythmChannel, number> = { breath: 0.04, heartbeat: 0.03 };
+  /** Both channels start off, as in RhythmPlugin, so the sliders show what is applied. */
+  private readonly _rhythmAmplitude: Record<RhythmChannel, number> = { breath: 0, heartbeat: 0 };
+  /** Start rates match RhythmPlugin. The sliders and the preset change them. */
   private readonly _rhythmRateHz: Record<RhythmChannel, number> = { breath: 0.25, heartbeat: 1.2 };
   /** Runtime values behind the body mount switch. The refresh loop keeps `forceMount` in step with the system. */
   private _mountRuntime: { forceMount: boolean } | null = null;
@@ -691,11 +697,15 @@ export class DebugPanelCamera implements CameraDebugPanel {
     const rhythm = folder.addFolder({ title: '🫀 Rhythm (breath and heartbeat)', expanded: false });
     this._addHelp(
       rhythm,
-      'Breathing and heartbeat motion driven by the host. Amplitude 0 turns a channel off. The preset raises the breath rate and the heartbeat rate with their amplitudes.',
+      'Breathing and heartbeat motion driven by the host. Rates are in hertz. Amplitude 0 turns a channel off, and both channels start off. The preset sets both rates and amplitudes for low stamina and low health.',
     );
     rhythm.addBinding(this._rhythmAmplitude, 'breath', { label: 'Breath amplitude', min: 0, max: 0.15, step: 0.005 })
       .on('change', () => this._applyRhythm('breath'));
+    rhythm.addBinding(this._rhythmRateHz, 'breath', { label: 'Breath rate (Hz)', min: RHYTHM_MIN_RATE_HZ, max: RHYTHM_MAX_RATE_HZ, step: 0.05 })
+      .on('change', () => this._applyRhythm('breath'));
     rhythm.addBinding(this._rhythmAmplitude, 'heartbeat', { label: 'Heartbeat amplitude', min: 0, max: 0.15, step: 0.005 })
+      .on('change', () => this._applyRhythm('heartbeat'));
+    rhythm.addBinding(this._rhythmRateHz, 'heartbeat', { label: 'Heartbeat rate (Hz)', min: RHYTHM_MIN_RATE_HZ, max: RHYTHM_MAX_RATE_HZ, step: 0.05 })
       .on('change', () => this._applyRhythm('heartbeat'));
     rhythm.addButton({ title: 'Preset: low stamina and low health' }).on('click', () => {
       this._rhythmRateHz.breath = 0.5;

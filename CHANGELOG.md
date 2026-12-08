@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `KickPlugin` (`id: 'kick'`) for flinches and landing dips. `kick({ strengthDeg, durationSeconds, source? })` turns the view away from a source, or dips it when there is no source. Strength is clamped to 0 to 30 degrees and duration to 0.1 to 1.5 seconds. The lens moves at most `KICK_MAX_LENS_OFFSET` (0.25 world units). The plugin takes a `getMotionScale` option and uses the same spring helper as the body mount.
 - `RhythmPlugin` (`id: 'rhythm'`) for breathing and heartbeat motion. `setRhythm('breath' | 'heartbeat', { rateHz, amplitude })` clamps the rate to 0.1 to 3 Hz and the amplitude to 0 to 0.15 world units. An amplitude of 0 turns the channel off. `getRhythm(channel)` reads a channel back. The plugin takes a `getMotionScale` option.
 - `KICK_MAX_STRENGTH_DEG`, `KICK_MAX_LENS_OFFSET`, `RHYTHM_MIN_RATE_HZ`, `RHYTHM_MAX_RATE_HZ` and `RHYTHM_MAX_AMPLITUDE` are exported with the plugins.
-- The debug panel gains kick and rhythm controls: a strength slider with a fire button, breath and heartbeat amplitude sliders, and a low stamina and low health preset. The demo mounts the camera debug panel beside the stats overlay.
+- The debug panel gains kick and rhythm controls: a strength slider with a fire button, breath and heartbeat amplitude and rate sliders (both channels start at amplitude 0), and a low stamina and low health preset. The demo mounts the camera debug panel beside the stats overlay.
 
 Neither plugin changes anything until the host calls `kick()` or `setRhythm()`.
 
