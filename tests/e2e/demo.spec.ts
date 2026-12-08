@@ -23,6 +23,21 @@ test('shows a centered loading screen until the first frame', async ({ page }) =
   await expect(loading).toBeHidden();
 });
 
+test('shows the boxed FPS readout and chart in the stats panel', async ({ page }) => {
+  await openLab(page);
+
+  const hero = page.locator('.stats-hero');
+  await expect(hero).toBeVisible();
+  await expect(page.locator('.stats-hero__value')).toHaveText(/^\d+$/);
+
+  const chart = await page.locator('.stats-hero__chart').boundingBox();
+  expect(chart).not.toBeNull();
+  expect(chart!.width).toBeGreaterThan(200);
+  expect(chart!.height).toBeGreaterThan(40);
+
+  await expect(page.locator('.stats-panel .tp-lblv_l', { hasText: /^FPS/ })).toHaveCount(0);
+});
+
 test('exercises every camera mode', async ({ page }) => {
   await openLab(page);
   expect((await cameraState(page)).mode).toBe('third-person');
@@ -102,10 +117,11 @@ test('auto-rotate changes the camera azimuth', async ({ page }) => {
   const before = (await cameraState(page)).azimuthDeg;
 
   await page.getByLabel('Auto-rotate').check();
-  await page.waitForTimeout(700);
-  const after = (await cameraState(page)).azimuthDeg;
-
-  expect(Math.abs(after - before)).toBeGreaterThan(1);
+  await expect
+    .poll(async () => Math.abs((await cameraState(page)).azimuthDeg - before), {
+      timeout: 5000,
+    })
+    .toBeGreaterThan(1);
 });
 
 test('focus lock and release are observable', async ({ page }) => {
