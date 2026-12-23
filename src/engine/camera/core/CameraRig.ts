@@ -189,6 +189,11 @@ export interface CameraRigOptions {
   lens?: Partial<LensSettings>;
   /** Initial roll in degrees. */
   rollDeg?: number;
+  /**
+   * Screen-space handedness for mouse look. `right` (the default) is used by
+   * three.js and PlayCanvas; `left` matches the original Babylon convention.
+   */
+  lookHandedness?: 'left' | 'right';
   /** Initial free-camera pose. */
   freePose?: FreeCameraPose;
   /**
@@ -277,6 +282,7 @@ export class CameraRig {
   private _accessibility: CameraAccessibilitySettings;
   private readonly _lens: LensSettings | undefined;
   private _rollDeg: number;
+  private readonly _lookHandedness: 'left' | 'right';
   private readonly _freeCamera = new FreeCameraController();
   private readonly _metrics: CameraRuntimeMetrics = {
     frames: 0,
@@ -427,6 +433,7 @@ export class CameraRig {
     this._invertY = this._accessibility.invertY;
     this._lens = options.lens ? resolveLensSettings(options.lens) : undefined;
     this._rollDeg = finiteOr(options.rollDeg, 0);
+    this._lookHandedness = options.lookHandedness === 'left' ? 'left' : 'right';
     this._freeCamera.setPose(options.freePose ?? null);
 
     this._pipeline = new CameraPipelineRuntime({
@@ -1121,7 +1128,8 @@ export class CameraRig {
 
       if (!this._rotationOverrideActive || hasManualInput) {
         if (!this._rotationOverrideActive) {
-          this._azimuthDeg += mouseDeltaX;
+          const lookSign = this._lookHandedness === 'left' ? 1 : -1;
+          this._azimuthDeg += mouseDeltaX * lookSign;
           this._elevationDeg += mouseDeltaY;
         }
         if (!this._rotationOverrideActive) {

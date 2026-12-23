@@ -178,6 +178,24 @@ describe('CameraRig pipeline and parity extensions', () => {
     expect(debug.followTarget).toEqual({ x: 0, y: 0, z: 0 });
   });
 
+  it('uses right-handed mouse look by default and supports the left-handed convention', () => {
+    const right = new CameraRig(makeBackend(), {
+      getMouseDeltaX: () => 10,
+      getMouseDeltaY: () => 0,
+      isAiming: () => false,
+    });
+    right.update(1 / 60);
+    expect(right.getDebugState().azimuthDeg).toBeCloseTo(-10, 5);
+
+    const left = new CameraRig(
+      makeBackend(),
+      { getMouseDeltaX: () => 10, getMouseDeltaY: () => 0, isAiming: () => false },
+      { lookHandedness: 'left' },
+    );
+    left.update(1 / 60);
+    expect(left.getDebugState().azimuthDeg).toBeCloseTo(10, 5);
+  });
+
   it('captures and restores plugin state in a snapshot', () => {
     const backend = makeBackend();
     const rig = new CameraRig(backend, input());

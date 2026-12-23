@@ -14,8 +14,8 @@ import {
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
+  Quaternion,
   Scene,
-  SkinnedMesh,
   SphereGeometry,
   Vector3,
   WebGLRenderer,
@@ -104,12 +104,20 @@ function createMesh(desc: DemoPrimitive): Mesh {
   return mesh;
 }
 
+interface RestBone {
+  bone: Mesh;
+  position: Vector3;
+  quaternion: Quaternion;
+  scale: Vector3;
+}
+
 interface CatAnim {
   mixer: AnimationMixer;
   walk: AnimationAction | null;
   run: AnimationAction | null;
   idle: boolean;
   model: Group;
+  restBones: RestBone[];
 }
 
 const catLoader = new GLTFLoader();
@@ -149,6 +157,17 @@ async function createCatRig(
     });
     root.add(modelRoot);
 
+    const restBones: RestBone[] = [];
+    model.traverse((object) => {
+      if (object.type === 'Bone') {
+        restBones.push({
+          bone: object as Mesh,
+          position: object.position.clone(),
+          quaternion: object.quaternion.clone(),
+          scale: object.scale.clone(),
+        });
+      }
+    });
     const mixer = new AnimationMixer(model);
     const clips = gltf.animations;
     const makeAction = (pattern: RegExp): AnimationAction | null => {
@@ -163,7 +182,7 @@ async function createCatRig(
     };
     const walk = makeAction(/walk/i);
     const run = makeAction(/run/i);
-    const catAnim: CatAnim = { mixer, walk, run, idle: true, model: modelRoot };
+    const catAnim: CatAnim = { mixer, walk, run, idle: true, model: modelRoot, restBones };
     root.userData.catAnim = catAnim;
   } catch (error) {
     console.warn(`Cat asset unavailable for ${name}; using the procedural cat`, error);
@@ -173,10 +192,11 @@ async function createCatRig(
 }
 
 function resetCatRest(cat: CatAnim): void {
-  cat.model.traverse((object) => {
-    const mesh = object as SkinnedMesh;
-    if (mesh.isSkinnedMesh) mesh.skeleton.pose();
-  });
+  for (const rest of cat.restBones) {
+    rest.bone.position.copy(rest.position);
+    rest.bone.quaternion.copy(rest.quaternion);
+    rest.bone.scale.copy(rest.scale);
+  }
 }
 
 function updateCat(root: Group, state: CharacterState, dt: number, walkSpeed: number, runSpeed: number): void {
@@ -202,10 +222,8 @@ function updateCat(root: Group, state: CharacterState, dt: number, walkSpeed: nu
   if (cat.walk) cat.walk.weight = 0;
   if (cat.run) cat.run.weight = 0;
   if (state.grounded) {
-    if (!cat.idle) {
-      cat.idle = true;
-      resetCatRest(cat);
-    }
+    resetCatRest(cat);
+    cat.idle = true;
   } else {
     cat.idle = false;
   }
