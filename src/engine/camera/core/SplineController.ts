@@ -6,8 +6,6 @@
  * - Timed: camera moves along the spline at per-segment timing (cutscenes)
  *
  * Pure math: no engine imports. Uses Vector3Like for all 3D operations.
- *
- * Satisfies Requirements 14.1, 14.2, 14.3, 14.4, 14.5, 15.1, 15.2, 15.3, 15.4, 15.5
  */
 
 import type { Vector3Like, SplinePath, ISplineController } from './types';
@@ -148,7 +146,6 @@ export class SplineController implements ISplineController {
 
   /**
    * Enter tethered mode: camera tracks closest point on spline to player.
-   * Satisfies Requirements 14.1, 14.2, 14.3
    */
   enterTethered(spline: SplinePath, playerPos: Vector3Like): void {
     if (spline.controlPoints.length < 2) return;
@@ -164,7 +161,6 @@ export class SplineController implements ISplineController {
 
   /**
    * Enter timed mode: camera moves along spline at per-segment timing.
-   * Satisfies Requirements 15.1, 15.2
    */
   enterTimed(spline: SplinePath): void {
     if (spline.controlPoints.length < 2) return;
@@ -184,7 +180,6 @@ export class SplineController implements ISplineController {
 
   /**
    * Skip: immediately transition to end state of timed sequence.
-   * Satisfies Requirement 15.5
    */
   skip(): void {
     if (!this._isActive || !this._isTimed || !this._currentSpline) return;
@@ -202,7 +197,6 @@ export class SplineController implements ISplineController {
   /**
    * Exit: transition back to standard follow.
    * The orchestrator uses TransitionEngine to blend back smoothly.
-   * Satisfies Requirements 14.4, 15.4
    */
   exit(): void {
     this._isActive = false;
@@ -219,8 +213,6 @@ export class SplineController implements ISplineController {
    * Set the playback speed for timed spline playback.
    * Takes effect smoothly using configurable interpolation.
    * A speed of 1.0 is normal, 0.5 is half speed, 2.0 is double speed.
-   *
-   * Satisfies Requirement 34.1
    */
   setPlaybackSpeed(speed: number): void {
     this._targetPlaybackSpeed = Math.max(0, speed);
@@ -230,8 +222,6 @@ export class SplineController implements ISplineController {
    * Set a look-at target override. While active, the camera will smoothly
    * blend toward looking at this target instead of the segment-defined target.
    * Pass null to clear the override.
-   *
-   * Satisfies Requirement 34.2
    */
   setLookAtOverride(target: Vector3Like | null): void {
     if (target) {
@@ -243,8 +233,6 @@ export class SplineController implements ISplineController {
 
   /**
    * Pause spline playback. The camera remains at its current position.
-   *
-   * Satisfies Requirement 34.3
    */
   pause(): void {
     this._paused = true;
@@ -252,8 +240,6 @@ export class SplineController implements ISplineController {
 
   /**
    * Resume spline playback after a pause.
-   *
-   * Satisfies Requirement 34.3
    */
   resume(): void {
     this._paused = false;
@@ -290,7 +276,6 @@ export class SplineController implements ISplineController {
    * Update the spline controller. Returns camera position and lookAt target,
    * or null when inactive (orchestrator uses standard follow).
    *
-   * Satisfies Requirements 14.2, 14.3, 15.1, 15.2, 15.3, 34.1, 34.2, 34.3, 34.4
    *
    * `deltaTime` is in seconds.
    */
@@ -464,8 +449,6 @@ export class SplineController implements ISplineController {
    * Compute the look-at target for the current segment.
    * Supports: 'follow' (player), 'fixed' (static point), 'interpolated' (between fixed points).
    * Applies look-at override if active.
-   *
-   * Satisfies Requirement 15.3, 34.2
    */
   private _computeLookAt(segment: number, localT: number, playerPos: Vector3Like): void {
     const spline = this._currentSpline!;

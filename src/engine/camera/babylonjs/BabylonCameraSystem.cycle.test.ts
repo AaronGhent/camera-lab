@@ -2,8 +2,6 @@
  * Camera_Cycle order (task 21.1): near, mid, far, first person, isometric,
  * cinematic, then back to near. Runs the real BabylonCameraSystem against a
  * fake camera, player mesh and scene.
- *
- * Validates: Requirements 11.1, 11.4
  */
 import { describe, it, expect, vi } from 'vitest';
 import { Vector3 } from '@babylonjs/core';

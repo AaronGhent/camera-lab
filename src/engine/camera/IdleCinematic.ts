@@ -1,5 +1,5 @@
 /**
- * Idle cinematic camera timer (Requirements 11.4, 11.5).
+ * Idle cinematic camera timer.
  *
  * Pure so the decision can be tested without the render loop. `main.ts` runs
  * it once per gameplay frame and performs the returned action.

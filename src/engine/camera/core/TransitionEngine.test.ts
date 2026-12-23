@@ -1,7 +1,5 @@
 /**
  * Unit tests for TransitionEngine (core location).
- *
- * Validates Requirements 7.1, 7.2, 7.3, 7.4
  */
 
 import { describe, it, expect } from 'vitest';
@@ -56,7 +54,7 @@ function expectedValue(from: number, to: number, linearT: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// start() (Requirement 7.1)
+// start()
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - start()', () => {
@@ -95,7 +93,7 @@ describe('TransitionEngine (CameraPreset) - start()', () => {
 });
 
 // ---------------------------------------------------------------------------
-// update() past full duration (Requirements 7.1, 7.3)
+// update() past full duration
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - update() past full duration', () => {
@@ -129,7 +127,7 @@ describe('TransitionEngine (CameraPreset) - update() past full duration', () => 
 });
 
 // ---------------------------------------------------------------------------
-// Interpolation at t=0.5 (Requirement 7.2)
+// Interpolation at t=0.5
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - interpolation at t=0.5', () => {
@@ -155,7 +153,7 @@ describe('TransitionEngine (CameraPreset) - interpolation at t=0.5', () => {
 });
 
 // ---------------------------------------------------------------------------
-// interrupt() (Requirement 7.4)
+// interrupt()
 // ---------------------------------------------------------------------------
 
 describe('TransitionEngine (CameraPreset) - interrupt()', () => {

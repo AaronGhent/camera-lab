@@ -1,5 +1,4 @@
 // Unit tests for LetterboxOverlay
-// Validates: Requirements 5.1
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

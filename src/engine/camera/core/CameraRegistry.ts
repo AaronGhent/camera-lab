@@ -6,8 +6,6 @@
  * Interpolates position, rotation (as target), and FOV during smooth blend.
  *
  * Zero engine dependencies: uses only Vector3Like from types.ts.
- *
- * Satisfies Requirements 33.1, 33.2, 33.3, 33.4, 33.5
  */
 
 import type { Vector3Like, ICameraRegistry, CameraInstanceConfig } from './types';

@@ -1,5 +1,3 @@
-// Feature: camera-system-improvements, Property 30: Debug panel localStorage round-trip
-// Validates: Requirements 21.10
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fc from 'fast-check';
@@ -107,10 +105,9 @@ const paramsArb = fc
   );
 
 // ---------------------------------------------------------------------------
-// Property 30: Debug panel localStorage round-trip
 // ---------------------------------------------------------------------------
 
-describe('DebugPanelCamera, Property 30: Debug panel localStorage round-trip', () => {
+describe('DebugPanelCamera: Debug panel localStorage round-trip', () => {
   beforeEach(() => {
     mockStorage = createLocalStorageMock();
   });

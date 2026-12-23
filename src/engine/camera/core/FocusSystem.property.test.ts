@@ -1,6 +1,3 @@
-// Feature: camera-system-improvements
-// Property 14: Focus lock-on range boundary
-// **Validates: Requirements 8.3**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -65,7 +62,7 @@ const beyondFactorArb = fc.double({ min: 1.01, max: 5.0, noNaN: true, noDefaultI
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
-describe('FocusSystem, Property 14: Focus lock-on range boundary', () => {
+describe('FocusSystem: Focus lock-on range boundary', () => {
   it('releases lock when target distance exceeds autoClearDistance', () => {
     fc.assert(
       fc.property(
@@ -190,10 +187,8 @@ describe('FocusSystem, Property 14: Focus lock-on range boundary', () => {
 });
 
 
-// ─── Property 32: Soft lock weight blends between follow and lock ────────────
-// **Validates: Requirements 25.1, 25.2**
 
-describe('FocusSystem, Property 32: Soft lock weight blends between follow and lock', () => {
+describe('FocusSystem: Soft lock weight blends between follow and lock', () => {
   it('in soft lock mode, returned azimuth/elevation is between follow and lock angles proportional to weight', () => {
     fc.assert(
       fc.property(
@@ -307,10 +302,8 @@ describe('FocusSystem, Property 32: Soft lock weight blends between follow and l
   });
 });
 
-// ─── Property 33: Visibility timeout releases lock ───────────────────────────
-// **Validates: Requirements 28.1, 28.2**
 
-describe('FocusSystem, Property 33: Visibility timeout releases lock', () => {
+describe('FocusSystem: Visibility timeout releases lock', () => {
   it('releases lock when LOS blocked for longer than autoClearVisibilityDelay', () => {
     fc.assert(
       fc.property(

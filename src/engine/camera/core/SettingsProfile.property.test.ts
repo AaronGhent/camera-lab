@@ -1,8 +1,3 @@
-// Feature: camera-system-improvements
-// Property 25: SettingsProfile serialization round-trip
-// Property 26: SettingsProfile validation rejects invalid profiles
-// Property 27: Profile blending is linear interpolation
-// **Validates: Requirements 19.2, 19.5, 19.6**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -262,7 +257,7 @@ function getNestedValue(obj: unknown, path: string): unknown {
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('SettingsProfile Property Tests', () => {
-  describe('Property 25: SettingsProfile serialization round-trip', () => {
+  describe('SettingsProfile serialization round-trip', () => {
     it('serializing then parsing produces an equivalent object', () => {
       fc.assert(
         fc.property(settingsProfileArb, (profile) => {
@@ -305,7 +300,7 @@ describe('SettingsProfile Property Tests', () => {
     });
   });
 
-  describe('Property 26: SettingsProfile validation rejects invalid profiles', () => {
+  describe('SettingsProfile validation rejects invalid profiles', () => {
     it('rejects profiles with NaN in numeric fields', () => {
       fc.assert(
         fc.property(settingsProfileArb, (profile) => {
@@ -385,7 +380,7 @@ describe('SettingsProfile Property Tests', () => {
     });
   });
 
-  describe('Property 27: Profile blending is linear interpolation', () => {
+  describe('Profile blending is linear interpolation', () => {
     it('numeric fields are linearly interpolated: result = a + (b - a) * t', () => {
       fc.assert(
         fc.property(settingsProfileArb, settingsProfileArb, weightArb, (a, b, t) => {

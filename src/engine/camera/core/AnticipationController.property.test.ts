@@ -1,7 +1,3 @@
-// Feature: camera-system-improvements
-// Property 12: Anticipation offset proportional to speed with maximum
-// Property 13: Anticipation converges to zero when stopped
-// **Validates: Requirements 7.1, 7.3**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -55,7 +51,7 @@ const interpSpeedArb = fc.double({ min: 1, max: 20, noNaN: true, noDefaultInfini
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('AnticipationController Property Tests', () => {
-  describe('Property 12: Anticipation offset proportional to speed with maximum', () => {
+  describe('Anticipation offset proportional to speed with maximum', () => {
     it('offset magnitude is always <= anticipationStrength (maxOffset)', () => {
       fc.assert(
         fc.property(speedArb, angleArb, strengthArb, fullSpeedArb, interpSpeedArb, (speed, angle, strength, fullSpeed, interpSpeed) => {
@@ -121,7 +117,7 @@ describe('AnticipationController Property Tests', () => {
     });
   });
 
-  describe('Property 13: Anticipation converges to zero when stopped', () => {
+  describe('Anticipation converges to zero when stopped', () => {
     it('after stopping, offset magnitude decays below epsilon', () => {
       fc.assert(
         fc.property(speedArb, angleArb, strengthArb, fullSpeedArb, interpSpeedArb, (speed, angle, strength, fullSpeed, interpSpeed) => {

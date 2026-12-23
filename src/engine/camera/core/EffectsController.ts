@@ -6,8 +6,6 @@
  *
  * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
- *
- * Satisfies Requirements 3.1, 3.2, 3.3, 3.4, 9.1, 9.2, 9.3, 9.4, 9.5, 10.1, 10.2, 10.3, 10.4
  */
 
 import type { Vector3Like, IEffectsController, ShakeParams, SettingsProfileLike, EffectsMotion } from './types';

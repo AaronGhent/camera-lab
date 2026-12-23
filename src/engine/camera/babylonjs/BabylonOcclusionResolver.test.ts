@@ -1,7 +1,5 @@
 /**
  * Unit tests for BabylonOcclusionResolver.
- *
- * Validates Requirements 11.1, 11.2, 11.3, 11.4, 11.5, 12.1, 12.2, 12.3
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -76,7 +74,7 @@ const DESIRED_POS = new Vector3(0, 1, -10); // 10 units behind on Z axis
 const DT = 0.016; // ~60fps frame time
 
 // ---------------------------------------------------------------------------
-// Cone ray pattern generation (Requirement 11.1)
+// Cone ray pattern generation
 // ---------------------------------------------------------------------------
 
 describe('cone ray pattern generation', () => {
@@ -161,7 +159,7 @@ describe('cone ray pattern generation', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Predictive pull-in before primary ray obstruction (Requirements 11.2, 12.1)
+// Predictive pull-in before primary ray obstruction
 // ---------------------------------------------------------------------------
 
 describe('predictive pull-in (feeler rays hit, primary misses)', () => {
@@ -257,7 +255,7 @@ describe('predictive pull-in (feeler rays hit, primary misses)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Smooth restoration when rays clear (Requirements 11.4, 12.2)
+// Smooth restoration when rays clear
 // ---------------------------------------------------------------------------
 
 describe('smooth restoration when rays clear', () => {
@@ -371,7 +369,7 @@ describe('smooth restoration when rays clear', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Minimum distance enforcement (Requirement 12.3)
+// Minimum distance enforcement
 // ---------------------------------------------------------------------------
 
 describe('minimum distance enforcement', () => {

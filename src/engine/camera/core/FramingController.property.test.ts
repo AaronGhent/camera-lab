@@ -1,10 +1,3 @@
-// Feature: camera-system-improvements
-// Property 1: Shoulder offset is maintained regardless of azimuth
-// Property 2: Shoulder swap is a self-inverse
-// Property 3: Distance clamping invariant
-// Property 4: Aim mode distance round-trip
-// Property 7: Pitch-to-height curve monotonicity
-// **Validates: Requirements 1.1, 1.2, 1.3, 2.2, 2.3, 2.4, 4.1, 4.2, 4.3, 12.3**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -59,7 +52,7 @@ const shoulderSideArb = fc.constantFrom(ShoulderSide.Left, ShoulderSide.Right);
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('FramingController Property Tests', () => {
-  describe('Property 1: Shoulder offset is maintained regardless of azimuth', () => {
+  describe('Shoulder offset is maintained regardless of azimuth', () => {
     it('lateral offset magnitude equals configured shoulder offset after transition completes', () => {
       fc.assert(
         fc.property(azimuthArb, shoulderOffsetArb, shoulderSideArb, (azimuth, offsetX, side) => {
@@ -84,7 +77,7 @@ describe('FramingController Property Tests', () => {
     });
   });
 
-  describe('Property 2: Shoulder swap is a self-inverse', () => {
+  describe('Shoulder swap is a self-inverse', () => {
     it('two consecutive swaps return to the original shoulder side', () => {
       fc.assert(
         fc.property(shoulderSideArb, (initialSide) => {
@@ -108,7 +101,7 @@ describe('FramingController Property Tests', () => {
     });
   });
 
-  describe('Property 3: Distance clamping invariant', () => {
+  describe('Distance clamping invariant', () => {
     it('computed distance is always within [distanceMin, distanceMax]', () => {
       fc.assert(
         fc.property(
@@ -141,7 +134,7 @@ describe('FramingController Property Tests', () => {
     });
   });
 
-  describe('Property 4: Aim mode distance round-trip', () => {
+  describe('Aim mode distance round-trip', () => {
     it('exiting aim mode converges back to base distance after sufficient time', () => {
       fc.assert(
         fc.property(
@@ -181,7 +174,7 @@ describe('FramingController Property Tests', () => {
     });
   });
 
-  describe('Property 7: Pitch-to-height curve monotonicity', () => {
+  describe('Pitch-to-height curve monotonicity', () => {
     it('for p1 < p2, height adjustment for p1 >= height adjustment for p2', () => {
       fc.assert(
         fc.property(

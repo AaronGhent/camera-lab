@@ -3,8 +3,6 @@
  * over a configurable duration using an ease-in-out (smoothstep) curve.
  *
  * Supports both legacy CameraPreset blending and full SettingsProfile blending.
- *
- * Satisfies Requirements 7.1, 7.2, 7.3, 7.4
  */
 
 import { type CameraPreset } from './SettingsProfile';
@@ -24,8 +22,6 @@ const PRESET_FIELDS: ReadonlyArray<keyof CameraPreset> = [
 /**
  * Smoothstep ease-in-out: maps a linear t in [0, 1] to a smooth curve.
  * Formula: 3t² − 2t³
- *
- * Satisfies Requirement 7.2
  */
 function smoothstep(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
@@ -69,16 +65,12 @@ export interface ITransitionEngine {
   /**
    * Interrupt the current transition and begin a new one from the current
    * interpolated values to `to` over `durationSeconds`.
-   *
-   * Satisfies Requirement 7.4
    */
   interrupt(to: CameraPreset, durationSeconds: number): void;
 
   /**
    * Advance the transition by `deltaTime` seconds.
    * Returns the interpolated CameraPreset for this frame.
-   *
-   * Satisfies Requirement 7.1
    */
   update(deltaTime: number): CameraPreset;
 
@@ -111,8 +103,6 @@ export class TransitionEngine implements ITransitionEngine {
 
   /**
    * Start a new transition from `from` to `to` over `durationSeconds`.
-   *
-   * Satisfies Requirements 7.1, 7.2
    */
   start(from: CameraPreset, to: CameraPreset, durationSeconds: number): void {
     this._from = clonePreset(from);
@@ -127,8 +117,6 @@ export class TransitionEngine implements ITransitionEngine {
   /**
    * Interrupt the current transition (or a settled state) and begin a new
    * transition from the current interpolated values to `to`.
-   *
-   * Satisfies Requirement 7.4
    */
   interrupt(to: CameraPreset, durationSeconds: number): void {
     // Snapshot the current interpolated values as the new "from".
@@ -142,8 +130,6 @@ export class TransitionEngine implements ITransitionEngine {
    *
    * When the transition completes (`elapsed >= duration`), `isActive` becomes
    * false and subsequent calls return the settled target preset.
-   *
-   * Satisfies Requirements 7.1, 7.2, 7.3
    */
   update(deltaTime: number): CameraPreset {
     if (!this._active || this._from === null || this._to === null) {

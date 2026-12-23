@@ -8,8 +8,6 @@
  *
  * This subsystem lives in babylonjs/ because it requires engine-specific raycasting
  * via Scene.pickWithRay(). All parameters are driven by SettingsProfile.collision.
- *
- * Satisfies Requirements 11.1, 11.2, 11.3, 11.4, 11.5, 12.1, 12.2, 12.3
  */
 
 import { type AbstractMesh, type Node, Ray, type Scene, Vector3 } from '@babylonjs/core';
@@ -429,12 +427,12 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
     let targetDistance: number;
 
     if (primaryHit) {
-      // Immediate fallback: snap to safe distance (Req 11.5, 12.1).
+      // Immediate fallback: snap to safe distance.
       targetDistance = Math.max(primaryHitDistance, col.minDistanceFromPivot);
       // Snap immediately: compression speed is very fast for primary hits.
       this._currentDistance = targetDistance;
     } else if (feelerDetected) {
-      // Predictive pull-in: ease toward feeler hit distance (Req 11.2, 12.1).
+      // Predictive pull-in: ease toward feeler hit distance.
       targetDistance = Math.max(feelerHitDistance, col.minDistanceFromPivot);
       // Use compression speed (faster than recovery) for pull-in.
       const pullInFactor = 1 - Math.exp(-col.collisionCompressionSpeed * deltaTime);
@@ -456,7 +454,7 @@ export class BabylonOcclusionResolver implements IOcclusionResolver {
         (targetDistance - this._currentDistance) * pullInFactor;
     }
 
-    // ─── Enforce minimum distance (Req 12.3) ─────────────────────────────
+    // ─── Enforce minimum distance ─────────────────────────────
 
     if (this._currentDistance < col.minDistanceFromPivot) {
       this._currentDistance = col.minDistanceFromPivot;

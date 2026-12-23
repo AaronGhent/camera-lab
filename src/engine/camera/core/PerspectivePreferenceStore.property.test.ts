@@ -1,4 +1,3 @@
-// Property 3: Preference round-trip
 //
 // For every valid Perspective, saving through one preference store and loading
 // through a fresh store (simulating a page reload) yields the original
@@ -33,7 +32,7 @@ const perspectiveArb: fc.Arbitrary<Perspective> = fc.constantFrom(
   ...PERSPECTIVE_CYCLE_ORDER,
 );
 
-describe('PerspectivePreferenceStore round-trip (Property 3)', () => {
+describe('PerspectivePreferenceStore round-trip', () => {
   it('round-trips every valid Perspective through a fresh store and manager initialization rule', () => {
     fc.assert(
       fc.property(perspectiveArb, (perspective) => {

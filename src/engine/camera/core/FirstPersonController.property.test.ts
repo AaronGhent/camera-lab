@@ -1,8 +1,3 @@
-// Feature: camera-system-improvements
-// Property 22: Head bob amplitude scales with speed and is capped
-// Property 23: Head bob converges to zero when stopped
-// Property 24: Mode transition preserves azimuth and elevation
-// **Validates: Requirements 16.2, 16.3, 16.4, 17.5**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -51,7 +46,7 @@ function magnitude(v: { x: number; y: number; z: number }): number {
 // ─── Property Tests ──────────────────────────────────────────────────────────
 
 describe('FirstPersonController Property Tests', () => {
-  describe('Property 22: Head bob amplitude scales with speed and is capped', () => {
+  describe('Head bob amplitude scales with speed and is capped', () => {
     it('head bob amplitude is always <= MAX_AMPLITUDE_CAP * amplitudeV', () => {
       fc.assert(
         fc.property(
@@ -104,7 +99,7 @@ describe('FirstPersonController Property Tests', () => {
     });
   });
 
-  describe('Property 23: Head bob converges to zero when stopped', () => {
+  describe('Head bob converges to zero when stopped', () => {
     it('after stopping, bob displacement decays below epsilon', () => {
       fc.assert(
         fc.property(
@@ -140,7 +135,7 @@ describe('FirstPersonController Property Tests', () => {
     });
   });
 
-  describe('Property 24: Mode transition preserves azimuth and elevation (zero output when stopped)', () => {
+  describe('Mode transition preserves azimuth and elevation (zero output when stopped)', () => {
     it('controller produces zero output when speed is zero and amplitude has decayed', () => {
       fc.assert(
         fc.property(

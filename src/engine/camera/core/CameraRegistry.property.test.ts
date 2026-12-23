@@ -1,6 +1,3 @@
-// Feature: camera-system-improvements
-// Property 38: Multi-camera blend interpolates all parameters
-// **Validates: Requirements 33.3**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -45,7 +42,7 @@ const blendProgressArb = fc.double({ min: 0.01, max: 0.99, noNaN: true, noDefaul
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('CameraRegistry Property Tests', () => {
-  describe('Property 38: Multi-camera blend interpolates all parameters', () => {
+  describe('Multi-camera blend interpolates all parameters', () => {
     it('during a blend, position/target/FOV are interpolated between source and target cameras', () => {
       fc.assert(
         fc.property(

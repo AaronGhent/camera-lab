@@ -1,9 +1,3 @@
-// Feature: camera-system-improvements
-// Property 5: FOV clamping invariant
-// Property 6: Speed-FOV monotonicity
-// Property 15: Camera shake decay
-// Property 16: Combined shake clamping
-// **Validates: Requirements 3.2, 3.3, 3.4, 9.1, 9.2, 9.3, 9.4**
 
 import { describe, it, expect, vi } from 'vitest';
 import * as fc from 'fast-check';
@@ -85,7 +79,7 @@ const maxDisplacementArb = fc.double({ min: 0.1, max: 2.0, noNaN: true, noDefaul
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('EffectsController Property Tests', () => {
-  describe('Property 5: FOV clamping invariant', () => {
+  describe('FOV clamping invariant', () => {
     it('for any speed, the settled fovDelta is always within [minFov, maxFov]', () => {
       fc.assert(
         fc.property(speedArb, fovRangeArb, speedRangeArb, (speed, fovRange, speedRange) => {
@@ -112,7 +106,7 @@ describe('EffectsController Property Tests', () => {
     });
   });
 
-  describe('Property 6: Speed-FOV monotonicity', () => {
+  describe('Speed-FOV monotonicity', () => {
     it('for s1 > s2 both above minSpeed, fovDelta(s1) >= fovDelta(s2)', () => {
       fc.assert(
         fc.property(
@@ -156,7 +150,7 @@ describe('EffectsController Property Tests', () => {
     });
   });
 
-  describe('Property 15: Camera shake decay', () => {
+  describe('Camera shake decay', () => {
     it('shake envelope at t2 > t1 is less than or equal to envelope at t1', () => {
       fc.assert(
         fc.property(
@@ -203,7 +197,7 @@ describe('EffectsController Property Tests', () => {
     });
   });
 
-  describe('Property 16: Combined shake clamping', () => {
+  describe('Combined shake clamping', () => {
     it('total combined displacement never exceeds shakeMaxDisplacement', () => {
       fc.assert(
         fc.property(
@@ -240,11 +234,9 @@ describe('EffectsController Property Tests', () => {
 });
 
 
-// Property 37: Speed-distance monotonicity
-// **Validates: Requirements 31.1, 31.2**
 
 describe('EffectsController Property Tests (Extended)', () => {
-  describe('Property 37: Speed-distance monotonicity', () => {
+  describe('Speed-distance monotonicity', () => {
     it('for s1 > s2 both above threshold, distanceDelta(s1) >= distanceDelta(s2)', () => {
       fc.assert(
         fc.property(

@@ -1,10 +1,3 @@
-// Feature: camera-system-improvements
-// Property 8: Yaw follow uses shortest path
-// Property 9: Yaw follow is idle when stationary
-// Property 10: Manual input suspends yaw follow
-// Property 11: Pitch follow clamping
-// Property 31: Soft constraint reduces input near limits
-// **Validates: Requirements 5.2, 5.3, 5.5, 6.2, 23.1, 23.2**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -42,7 +35,7 @@ const verticalVelocityArb = fc.double({ min: -50, max: 50, noNaN: true, noDefaul
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('RotationFollow Property Tests', () => {
-  describe('Property 8: Yaw follow uses shortest path', () => {
+  describe('Yaw follow uses shortest path', () => {
     it('angular distance of yaw follow rotation shall never exceed 180° (π radians)', () => {
       fc.assert(
         fc.property(azimuthArb, directionAngleArb, deltaTimeArb, (currentAzimuth, dirAngle, dt) => {
@@ -85,7 +78,7 @@ describe('RotationFollow Property Tests', () => {
     });
   });
 
-  describe('Property 9: Yaw follow is idle when stationary', () => {
+  describe('Yaw follow is idle when stationary', () => {
     it('calling update with isStationary=true returns azimuth unchanged', () => {
       fc.assert(
         fc.property(azimuthArb, elevationArb, directionAngleArb, deltaTimeArb, (azimuth, elevation, dirAngle, dt) => {
@@ -124,7 +117,7 @@ describe('RotationFollow Property Tests', () => {
     });
   });
 
-  describe('Property 10: Manual input suspends yaw follow', () => {
+  describe('Manual input suspends yaw follow', () => {
     it('providing manual input prevents yaw follow from modifying azimuth for at least the idle timeout', () => {
       fc.assert(
         fc.property(azimuthArb, directionAngleArb, deltaTimeArb, (azimuth, dirAngle, dt) => {
@@ -178,7 +171,7 @@ describe('RotationFollow Property Tests', () => {
     });
   });
 
-  describe('Property 11: Pitch follow clamping', () => {
+  describe('Pitch follow clamping', () => {
     it('pitch adjustment never causes elevation to exceed pitch limits', () => {
       fc.assert(
         fc.property(
@@ -226,9 +219,8 @@ describe('RotationFollow Property Tests', () => {
     });
   });
 
-  describe('Property 31: Soft constraint reduces input near limits', () => {
+  describe('Soft constraint reduces input near limits', () => {
     /**
-     * **Validates: Requirements 23.1, 23.2**
      *
      * For any pitch angle within the soft zone, the effective rotation input
      * shall be less than the raw input, and the reduction shall increase as

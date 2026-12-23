@@ -1,8 +1,3 @@
-// Feature: camera-system-improvements
-// Property 19: Spline tethered camera tracks closest point
-// Property 20: Catmull-Rom passes through control points
-// Property 21: Timed spline disables player input
-// **Validates: Requirements 14.2, 14.5, 15.2**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -78,7 +73,7 @@ const segmentDurationArb = fc.double({ min: 0.5, max: 5.0, noNaN: true, noDefaul
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('SplineController Property Tests', () => {
-  describe('Property 19: Spline tethered camera tracks closest point', () => {
+  describe('Spline tethered camera tracks closest point', () => {
     it('in tethered mode, camera position is on the spline close to the closest point to the player', () => {
       fc.assert(
         fc.property(controlPointsArb, playerPosArb, (controlPoints, playerPos) => {
@@ -113,7 +108,7 @@ describe('SplineController Property Tests', () => {
     });
   });
 
-  describe('Property 20: Catmull-Rom passes through control points', () => {
+  describe('Catmull-Rom passes through control points', () => {
     it('evaluating at t=0 produces p1 and at t=1 produces p2', () => {
       fc.assert(
         fc.property(controlPointsArb, (controlPoints) => {
@@ -144,7 +139,7 @@ describe('SplineController Property Tests', () => {
     });
   });
 
-  describe('Property 21: Timed spline disables player input', () => {
+  describe('Timed spline disables player input', () => {
     it('update() returns non-null regardless of player position changes during timed mode', () => {
       fc.assert(
         fc.property(

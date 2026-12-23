@@ -1,7 +1,3 @@
-// Feature: camera-system-improvements
-// Property 17: Dithering opacity bounds
-// Property 18: Non-ditherable meshes are never modified
-// **Validates: Requirements 13.2, 13.3, 13.5, 13.6**
 
 import { describe, it, expect, vi } from 'vitest';
 import * as fc from 'fast-check';
@@ -66,7 +62,7 @@ const nonIntersectingCountArb = fc.integer({ min: 0, max: 8 });
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('BabylonDitheringSystem Property Tests', () => {
-  describe('Property 17: Dithering opacity bounds', () => {
+  describe('Dithering opacity bounds', () => {
     it('for any mesh being dithered, opacity is always within [ditherMinOpacity, 1.0]', () => {
       fc.assert(
         fc.property(
@@ -159,7 +155,7 @@ describe('BabylonDitheringSystem Property Tests', () => {
     });
   });
 
-  describe('Property 18: Non-ditherable meshes are never modified', () => {
+  describe('Non-ditherable meshes are never modified', () => {
     it('for any mesh tagged as non-ditherable, opacity is never modified regardless of ray intersection', () => {
       fc.assert(
         fc.property(
@@ -244,11 +240,9 @@ describe('BabylonDitheringSystem Property Tests', () => {
 });
 
 
-// Property 36: Owner dithering opacity is proportional to distance
-// **Validates: Requirements 32.2, 32.4**
 
 describe('BabylonDitheringSystem Owner Dithering Property Tests', () => {
-  describe('Property 36: Owner dithering opacity is proportional to distance', () => {
+  describe('Owner dithering opacity is proportional to distance', () => {
     it('when camera is closer than threshold, player opacity decreases proportionally', () => {
       fc.assert(
         fc.property(

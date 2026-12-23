@@ -26,8 +26,6 @@
  * Graceful degradation: each subsystem update is wrapped in try/catch.
  * On error, the subsystem's contribution is skipped for that frame and
  * the error is logged.
- *
- * Satisfies Requirements 17.1, 17.2, 17.3, 17.4, 17.5, 19.1, 19.3, 19.4, 20.1, 20.2, 20.3, 20.4
  */
 
 import { type AbstractMesh, type ArcRotateCamera, type Scene, Vector3 } from '@babylonjs/core';
@@ -1230,7 +1228,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       // Don't apply manual input or rotation follow in cinematic mode
       // The cinematic auto-rotation above handles azimuth/elevation
     } else if (this._rotationOverrideActive) {
-      // Interrupt override if manual input is detected (Req 24.5)
+      // Interrupt override if manual input is detected
       if (hasManualInput) {
         this._rotationOverrideActive = false;
       } else {
@@ -1251,7 +1249,7 @@ export class BabylonCameraSystem implements ICameraSystem {
         this._elevationDeg = this._rotationOverrideStartElevation +
           (this._rotationOverrideTargetElevation - this._rotationOverrideStartElevation) * s;
 
-        // Deactivate override when complete (Req 24.4)
+        // Deactivate override when complete
         if (t >= 1) {
           this._rotationOverrideActive = false;
         }
@@ -1786,8 +1784,6 @@ export class BabylonCameraSystem implements ICameraSystem {
    * Smoothly rotate the camera to the specified azimuth and elevation over the
    * given duration. Suppresses yaw/pitch follow and manual input until complete.
    * Can be interrupted by a new override or manual input.
-   *
-   * Satisfies Requirements 24.1, 24.3, 24.4, 24.5
    */
   setRotation(azimuth: number, elevation: number, duration: number): void {
     this._rotationOverrideActive = true;
@@ -1802,8 +1798,6 @@ export class BabylonCameraSystem implements ICameraSystem {
   /**
    * Rotate the camera to sit behind a player facing `headingRad`
    * (`atan2(x, z)` convention) over the given duration. Elevation is preserved.
-   *
-   * Satisfies Requirement 24.2
    */
   resetBehindPlayer(duration: number, headingRad = 0): void {
     const playerFacingAzimuth = headingRad * (180 / Math.PI);

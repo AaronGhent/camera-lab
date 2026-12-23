@@ -6,8 +6,6 @@
  * the ProfileTransitionEngine smoothly blends between the old and new profile.
  *
  * No engine dependencies: pure math.
- *
- * Satisfies Requirements 19.3, 19.4
  */
 
 import { type SettingsProfile, DEFAULT_PROFILES } from './SettingsProfile';

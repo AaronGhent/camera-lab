@@ -4,8 +4,6 @@
  * Plays keyframe animations as an additive layer on top of gameplay camera state.
  * Supports multiple simultaneous animations combining additively, with configurable
  * blend-in/blend-out durations and per-animation completion/interruption callbacks.
- *
- * Satisfies Requirements 29.1, 29.2, 29.3, 29.4, 29.5, 29.6, 29.7
  */
 
 import type { Vector3Like, ICameraAnimationSystem, CameraAnimation, CameraAnimationKeyframe } from './types';

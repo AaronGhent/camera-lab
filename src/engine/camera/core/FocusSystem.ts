@@ -14,8 +14,6 @@
  *
  * Zero engine dependencies: uses only Vector3Like and FocusTarget from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
- *
- * Satisfies Requirements 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 25.1-25.5, 26.1-26.4, 27.1-27.5, 28.1-28.4
  */
 
 import type { Vector3Like, FocusTarget, IFocusSystem, SettingsProfileLike } from './types';

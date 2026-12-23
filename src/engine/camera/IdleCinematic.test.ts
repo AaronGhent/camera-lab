@@ -1,4 +1,3 @@
-/** Validates: Requirements 11.4, 11.5 */
 import { describe, expect, it } from 'vitest';
 import { CINEMATIC_IDLE_TIMEOUT_SECONDS, stepIdleCinematic } from './IdleCinematic';
 

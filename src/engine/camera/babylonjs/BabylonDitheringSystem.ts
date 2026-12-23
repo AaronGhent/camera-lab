@@ -9,8 +9,6 @@
  * This subsystem lives in babylonjs/ because it manipulates engine-specific
  * AbstractMesh opacity properties. All parameters are driven by
  * SettingsProfile.dithering.
- *
- * Satisfies Requirements 13.1, 13.2, 13.3, 13.4, 13.5, 13.6
  */
 
 import { type AbstractMesh, Ray, type Scene, Vector3 } from '@babylonjs/core';

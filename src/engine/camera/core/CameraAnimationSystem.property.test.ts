@@ -1,7 +1,3 @@
-// Feature: camera-system-improvements
-// Property 34: Camera animation is additive
-// Property 35: Multiple animations combine additively
-// **Validates: Requirements 29.2, 29.3**
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -91,7 +87,7 @@ const midProgressFactorArb = fc.double({ min: 0.3, max: 0.7, noNaN: true, noDefa
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('CameraAnimationSystem Property Tests', () => {
-  describe('Property 34: Camera animation is additive', () => {
+  describe('Camera animation is additive', () => {
     it('playing a single animation produces non-zero offsets added to the base (zero) state', () => {
       fc.assert(
         fc.property(nonZeroVec3Arb, nonZeroVec3Arb, fovArb, durationArb, (posOffset, rotOffset, fovOffset, duration) => {
@@ -139,7 +135,7 @@ describe('CameraAnimationSystem Property Tests', () => {
     });
   });
 
-  describe('Property 35: Multiple animations combine additively', () => {
+  describe('Multiple animations combine additively', () => {
     it('two simultaneous animations produce offsets equal to the sum of individual contributions', () => {
       fc.assert(
         fc.property(

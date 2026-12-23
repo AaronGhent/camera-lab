@@ -8,8 +8,6 @@
  *
  * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
- *
- * Satisfies Requirements 7.1, 7.2, 7.3, 7.4
  */
 
 import type { Vector3Like, IAnticipationController, SettingsProfileLike } from './types';

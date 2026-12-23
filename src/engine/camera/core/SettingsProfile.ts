@@ -3,8 +3,6 @@
  *
  * Extends the existing CameraPreset concept with parameters for all subsystems.
  * Parameter naming follows PloxTools conventions where applicable.
- *
- * Satisfies Requirements 19.1, 19.2, 19.5, 19.6
  */
 
 import type { Vector3Like } from './types';

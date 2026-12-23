@@ -4,8 +4,6 @@
  * Tests the full orchestrator pipeline: input → subsystems → camera position,
  * profile switching with smooth transitions, context switching (vehicle mount/dismount),
  * and first-person ↔ third-person transitions.
- *
- * Validates: Requirements 17.1, 17.2, 17.5, 19.3
  */
 
 import { describe, it, expect, vi } from 'vitest';

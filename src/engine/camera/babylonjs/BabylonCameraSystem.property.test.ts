@@ -1,7 +1,3 @@
-// Feature: camera-system-improvements
-// Property 28: Runtime parameter changes take effect immediately
-// Property 29: Parameter reset restores profile defaults
-// **Validates: Requirements 20.2, 20.3**
 
 import { describe, it, expect, vi } from 'vitest';
 import * as fc from 'fast-check';
@@ -72,7 +68,7 @@ const DEG_TO_RAD = Math.PI / 180;
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('BabylonCameraSystem Property Tests', () => {
-  describe('Property 28: Runtime parameter changes take effect immediately', () => {
+  describe('Runtime parameter changes take effect immediately', () => {
     it('when a custom profile is registered and pushed, the camera FOV reflects the new baseFov on the next update', () => {
       fc.assert(
         fc.property(
@@ -119,7 +115,7 @@ describe('BabylonCameraSystem Property Tests', () => {
     });
   });
 
-  describe('Property 29: Parameter reset restores profile defaults', () => {
+  describe('Parameter reset restores profile defaults', () => {
     it('after pushing a custom profile and then popping it, the camera FOV returns to the default exploration value', () => {
       fc.assert(
         fc.property(

@@ -9,8 +9,6 @@
  *
  * Zero engine dependencies: uses only Vector3Like from types.ts.
  * Pre-allocates scratch objects to avoid per-frame GC pressure.
- *
- * Satisfies Requirements 16.1, 16.2, 16.3, 16.4, 16.5, 18.1, 18.2, 18.4
  */
 
 import type { Vector3Like, IFirstPersonController, SettingsProfileLike } from './types';

@@ -9,7 +9,7 @@ const ANIMATION_DURATION = 0.3; // seconds
 
 /**
  * Letterbox overlay that renders solid black bars at the top and bottom of the
- * viewport. Intended for cinematic camera mode (Requirement 5.1).
+ * viewport. Intended for cinematic camera mode.
  *
  * The constructor takes the shared fullscreen GUI layer. Call `update(deltaTime)`
  * each frame to advance the animation.
