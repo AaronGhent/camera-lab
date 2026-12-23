@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.6] - 2026-12-23
+
+### Changed
+
+- Updated JavaScript dependencies with pnpm: three and @types/three 0.188.0, PlayCanvas 2.25.0, Babylon.js 9.40.0, Playwright 1.66.1, TypeScript 7.1.2, Vite 8.4.5 and Vitest 5.1.2.
+- Raised the three.js peer dependency ranges to the 0.188 line.
+
 ## [0.9.5] - 2026-12-23
 
 ### Added
