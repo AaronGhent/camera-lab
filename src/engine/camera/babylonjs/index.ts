@@ -32,4 +32,5 @@ export type { IDitheringSystem as IBabylonDitheringSystem } from './BabylonDithe
 
 // Orchestrator
 export { BabylonCameraSystem } from './BabylonCameraSystem';
+export { BabylonXRRuntime } from './BabylonXRRuntime';
 export type { ICameraSystem, ICameraInputManager } from './BabylonCameraSystem';

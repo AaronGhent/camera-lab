@@ -92,3 +92,132 @@ export function setSplineLookAtTarget(
   targets[segment] = target;
   return { ...normalized, lookAtTargets: targets };
 }
+
+/** Canvas-space point used by the spline gizmo. */
+export interface SplineScreenPoint {
+  /** Horizontal pixel position. */
+  x: number;
+  /** Vertical pixel position. */
+  y: number;
+}
+
+/** Engine-supplied projection for 3D spline gizmo handles. */
+export interface SplineGizmoProjection {
+  /** Project a world point to canvas pixels, or return null when behind the camera. */
+  project(point: { x: number; y: number; z: number }): SplineScreenPoint | null;
+  /** Convert a canvas point back to world space on the horizontal plane at `planeY`. */
+  unproject(
+    screen: SplineScreenPoint,
+    planeY: number,
+    reference: { x: number; y: number; z: number },
+  ): { x: number; y: number; z: number } | null;
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+
+/** Build sampled Catmull-Rom points for gizmo drawing. */
+export function sampleSplinePath(
+  path: SplinePath,
+  samplesPerSegment = 12,
+): { x: number; y: number; z: number }[] {
+  const points = path.controlPoints;
+  if (points.length < 2) return points.map(clonePoint);
+  const count = Math.max(1, Math.round(samplesPerSegment));
+  const result: { x: number; y: number; z: number }[] = [];
+  const scratch = { x: 0, y: 0, z: 0 };
+  for (let segment = 0; segment < points.length - 1; segment += 1) {
+    const p0 = points[Math.max(0, segment - 1)];
+    const p1 = points[segment];
+    const p2 = points[segment + 1];
+    const p3 = points[Math.min(points.length - 1, segment + 2)];
+    for (let step = 0; step < count; step += 1) {
+      const t = step / count;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      scratch.x =
+        0.5 *
+        (2 * p1.x +
+          (-p0.x + p2.x) * t +
+          (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+          (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+      scratch.y =
+        0.5 *
+        (2 * p1.y +
+          (-p0.y + p2.y) * t +
+          (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+          (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+      scratch.z =
+        0.5 *
+        (2 * p1.z +
+          (-p0.z + p2.z) * t +
+          (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2 +
+          (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3);
+      result.push({ x: scratch.x, y: scratch.y, z: scratch.z });
+    }
+  }
+  const last = points[points.length - 1];
+  result.push(clonePoint(last));
+  return result;
+}
+
+/** Planar XZ projection used when no engine camera projection is supplied. */
+export function createPlanarSplineProjection(
+  path: SplinePath,
+  bounds: { width: number; height: number },
+  padding = 24,
+): SplineGizmoProjection {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const point of path.controlPoints) {
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minZ = Math.min(minZ, point.z);
+    maxZ = Math.max(maxZ, point.z);
+  }
+  if (!Number.isFinite(minX)) {
+    minX = -1;
+    maxX = 1;
+    minZ = -1;
+    maxZ = 1;
+  }
+  if (maxX - minX < 1) {
+    const center = (minX + maxX) / 2;
+    minX = center - 0.5;
+    maxX = center + 0.5;
+  }
+  if (maxZ - minZ < 1) {
+    const center = (minZ + maxZ) / 2;
+    minZ = center - 0.5;
+    maxZ = center + 0.5;
+  }
+  const marginX = (maxX - minX) * 0.12;
+  const marginZ = (maxZ - minZ) * 0.12;
+  minX -= marginX;
+  maxX += marginX;
+  minZ -= marginZ;
+  maxZ += marginZ;
+  return {
+    project(point) {
+      const usableWidth = Math.max(1, bounds.width - padding * 2);
+      const usableHeight = Math.max(1, bounds.height - padding * 2);
+      const spanX = Math.max(1e-3, maxX - minX);
+      const spanZ = Math.max(1e-3, maxZ - minZ);
+      return {
+        x: padding + ((point.x - minX) / spanX) * usableWidth,
+        y: padding + ((point.z - minZ) / spanZ) * usableHeight,
+      };
+    },
+    unproject(screen, planeY) {
+      const usableWidth = Math.max(1, bounds.width - padding * 2);
+      const usableHeight = Math.max(1, bounds.height - padding * 2);
+      const spanX = Math.max(1e-3, maxX - minX);
+      const spanZ = Math.max(1e-3, maxZ - minZ);
+      const nx = clamp((screen.x - padding) / usableWidth, 0, 1);
+      const nz = clamp((screen.y - padding) / usableHeight, 0, 1);
+      return { x: minX + nx * spanX, y: planeY, z: minZ + nz * spanZ };
+    },
+  };
+}

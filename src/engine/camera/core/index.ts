@@ -23,6 +23,7 @@ export * from './CameraConfiner';
 export * from './CameraSchema';
 export * from './CameraAccessibility';
 export * from './XRRig';
+export * from './XRRuntime';
 export * from './CinematicSequence';
 export * from './CinematicSequenceEditor';
 export * from './SplinePathEditor';

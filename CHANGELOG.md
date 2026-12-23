@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.5] - 2026-12-23
+
+### Added
+
+- `ThreeXRRuntime`, `PlayCanvasXRRuntime` and `BabylonXRRuntime` session runtimes with start/end, support detection, head-pose sampling, snap turn, recenter, settings updates and session-end callbacks.
+- Shared `XRRuntime` contract and `XRRuntimeBase` lifecycle in `camera-lab/xr`.
+- Stereo runtime options for `sessionMode`, `optionalFeatures`, `framebufferScaleFactor`, `onFrame` and `onSessionEnd`.
+- `SplinePathGizmo` DOM editor with draggable control points, numeric X/Y/Z fields, add/remove actions and a pluggable 3D `SplineGizmoProjection`.
+- `sampleSplinePath` and `createPlanarSplineProjection` helpers for reactive spline editors and game/camera overlays.
+
+### Changed
+
+- XR guide documents engine session setup and the new runtime options.
+- Editor guide documents the spline gizmo and its projection contract.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added
