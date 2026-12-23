@@ -13,6 +13,7 @@ export interface DemoBox {
   scale: Vec3;
   rotation?: Vec3;
   color: number;
+  nonDitherable?: boolean;
 }
 
 export interface DemoSphere {
@@ -22,6 +23,7 @@ export interface DemoSphere {
   radius: number;
   rotation?: Vec3;
   color: number;
+  nonDitherable?: boolean;
 }
 
 export interface DemoCylinder {
@@ -32,6 +34,7 @@ export interface DemoCylinder {
   height: number;
   rotation?: Vec3;
   color: number;
+  nonDitherable?: boolean;
 }
 
 export type DemoPrimitive = DemoBox | DemoSphere | DemoCylinder;
@@ -160,17 +163,6 @@ export function createStaticPrimitives(): DemoPrimitive[] {
     ),
   );
 
-  for (const [index, platform] of layout.platforms.entries()) {
-    primitives.push(
-      box(
-        `platform-${index}`,
-        { x: platform.x, y: platform.top / 2, z: platform.z },
-        { x: platform.width, y: platform.top, z: platform.depth },
-        DEMO_COLORS.propLight,
-      ),
-    );
-  }
-
   primitives.push(...buildLowArch());
 
   primitives.push(
@@ -178,6 +170,9 @@ export function createStaticPrimitives(): DemoPrimitive[] {
     box('focus-cube', { x: -7.5, y: 1.4, z: 7.5 }, { x: 1.2, y: 1.2, z: 1.2 }, DEMO_COLORS.accent),
     sphere('focus-crystal', { x: 12.5, y: 2.6, z: 10 }, 0.5, DEMO_COLORS.accent),
   );
+  for (const primitive of primitives) {
+    if (!primitive.name?.startsWith('focus-')) primitive.nonDitherable = true;
+  }
 
   return primitives;
 }

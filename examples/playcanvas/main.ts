@@ -66,19 +66,18 @@ sun.addComponent('light', {
 });
 sun.setEulerAngles(-45, -35, 0);
 app.root.addChild(sun);
+if (sun.light) {
+  sun.light.shadowBias = -0.0005;
+  sun.light.normalOffsetBias = 0.02;
+}
 
-const materials = new Map<number, StandardMaterial>();
 function materialFor(color: number): StandardMaterial {
-  let material = materials.get(color);
-  if (!material) {
-    material = new StandardMaterial();
-    material.diffuse = new Color(
-      ((color >> 16) & 255) / 255,
-      ((color >> 8) & 255) / 255,
-      (color & 255) / 255,
-    );
-    materials.set(color, material);
-  }
+  const material = new StandardMaterial();
+  material.diffuse = new Color(
+    ((color >> 16) & 255) / 255,
+    ((color >> 8) & 255) / 255,
+    (color & 255) / 255,
+  );
   return material;
 }
 
@@ -106,9 +105,12 @@ function createEntity(desc: DemoPrimitive): Entity {
       desc.rotation.z * DEG,
     );
   }
+  if (desc.nonDitherable) entity.tags.add('nonDitherable');
   entity.render!.material = materialFor(desc.color);
-  entity.render!.castShadows = true;
-  entity.render!.receiveShadows = true;
+  const isGround = desc.name === 'ground';
+  const isFocus = desc.name?.startsWith('focus-') === true;
+  entity.render!.castShadows = !isGround && !isFocus;
+  entity.render!.receiveShadows = !isFocus;
   return entity;
 }
 
@@ -177,7 +179,7 @@ async function createCatEntity(
     app.root.addChild(root);
     for (const render of model.findComponents('render')) {
       render.castShadows = true;
-      render.receiveShadows = true;
+      render.receiveShadows = false;
     }
     let anim: AnimComponent | null = null;
     let runLayer: AnimComponentLayer | null = null;

@@ -340,8 +340,29 @@ export function createDemoApp(canvas: HTMLCanvasElement, options: DemoAppOptions
   camera.setMode(CameraMode.ThirdPerson, 0);
   camera.setThirdPersonPreset('medium');
   camera.setRotation(0, 12, 0);
-  controller.reset(initials.x, initials.z, 0);
-  controller.state.y = initials.y;
+
+  const params = new URLSearchParams(window.location.search);
+  const modeParam = params.get('mode');
+  const modeMap: Record<string, CameraMode> = {
+    third: CameraMode.ThirdPerson,
+    first: CameraMode.FirstPerson,
+    iso: CameraMode.Isometric,
+    cinematic: CameraMode.Cinematic,
+    free: CameraMode.Free,
+  };
+  const requestedMode = modeParam ? modeMap[modeParam] : undefined;
+  if (requestedMode) camera.setMode(requestedMode, 0);
+  const pxParam = Number(params.get('px'));
+  const pzParam = Number(params.get('pz'));
+  const startX = Number.isFinite(pxParam) ? pxParam : initials.x;
+  const startZ = Number.isFinite(pzParam) ? pzParam : initials.z;
+  controller.reset(startX, startZ, 0);
+  controller.state.y = playerGroundHeightAt(startX, startZ, initials.y);
+  const azParam = Number(params.get('az'));
+  const elParam = Number(params.get('el'));
+  if (Number.isFinite(azParam) || Number.isFinite(elParam)) {
+    camera.setRotation(Number.isFinite(azParam) ? azParam : 0, Number.isFinite(elParam) ? elParam : 12, 0);
+  }
   options.player.setPosition(controller.state.x, controller.state.y, controller.state.z);
   options.player.setRotationY(0);
   options.player.setCrouch?.(0);

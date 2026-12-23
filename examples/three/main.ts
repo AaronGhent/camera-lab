@@ -72,17 +72,13 @@ sun.shadow.camera.top = 40;
 sun.shadow.camera.bottom = -40;
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 150;
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.02;
 scene.add(sun);
 scene.add(sun.target);
 
-const materials = new Map<number, MeshStandardMaterial>();
 function materialFor(color: number): MeshStandardMaterial {
-  let material = materials.get(color);
-  if (!material) {
-    material = new MeshStandardMaterial({ color, roughness: 0.78 });
-    materials.set(color, material);
-  }
-  return material;
+  return new MeshStandardMaterial({ color, roughness: 0.78 });
 }
 
 function createMesh(desc: DemoPrimitive): Mesh {
@@ -99,9 +95,12 @@ function createMesh(desc: DemoPrimitive): Mesh {
   }
   if (desc.rotation) mesh.rotation.set(desc.rotation.x, desc.rotation.y, desc.rotation.z);
   if (desc.name) mesh.name = desc.name;
+  if (desc.nonDitherable) mesh.userData.nonDitherable = true;
   mesh.material = materialFor(desc.color);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  const isGround = desc.name === 'ground';
+  const isFocus = desc.name?.startsWith('focus-') === true;
+  mesh.castShadow = !isGround && !isFocus;
+  mesh.receiveShadow = !isFocus;
   return mesh;
 }
 
@@ -145,7 +144,7 @@ async function createCatRig(
       const mesh = object as Mesh;
       if (mesh.isMesh) {
         mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        mesh.receiveShadow = false;
       }
     });
     root.add(modelRoot);
