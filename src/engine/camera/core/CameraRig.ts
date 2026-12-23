@@ -44,6 +44,7 @@ import {
 } from './LensModel';
 import { FreeCameraController, type FreeCameraPose } from './FreeCameraController';
 import type { CameraConfiner } from './CameraConfiner';
+import type { XRStereoFrame } from './XRRig';
 import { DEFAULT_CROUCH_SMOOTHING_TAU, stepCrouchAmount } from './CrouchSmoothing';
 import { CameraMode } from './types';
 import type {
@@ -141,6 +142,8 @@ export interface CameraRigBackend {
   ): void;
   /** Restore props faded by {@link updateDithering}. */
   restoreDithering?(): void;
+  /** Optional stereo/XR frame sink. */
+  applyStereoFrame?(frame: XRStereoFrame): void;
 }
 
 /** Options for {@link CameraRig} and the camera systems built on it. */
@@ -701,6 +704,17 @@ export class CameraRig {
 
   setConfiner(confiner: CameraConfiner | null): void {
     this._confiner = confiner ?? undefined;
+  }
+
+  /** Apply a stereo/XR frame through the backend when it supports stereo. */
+  applyStereoFrame(frame: XRStereoFrame): boolean {
+    if (!this._backend.applyStereoFrame) return false;
+    try {
+      this._backend.applyStereoFrame(frame);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   setStrain(value: number): void {

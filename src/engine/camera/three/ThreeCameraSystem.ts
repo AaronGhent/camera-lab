@@ -44,6 +44,8 @@ import type {
   LensSettings,
   Perspective,
   ThirdPersonPivots,
+  XRStereoFrame,
+  XRStereoRenderer,
 } from '../core';
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -53,6 +55,8 @@ export interface ThreeCameraSystemOptions extends CameraRigOptions {
   enableDithering?: boolean;
   /** Optional custom occlusion resolver. When omitted, a scene query resolver is used. */
   occlusionResolver?: CameraOcclusionResolver;
+  /** Optional stereo/XR renderer receiving left and right eye frames. */
+  xrRenderer?: XRStereoRenderer;
 }
 
 export class ThreeCameraSystem implements CameraRigBackend {
@@ -61,6 +65,8 @@ export class ThreeCameraSystem implements CameraRigBackend {
   private readonly _camera: PerspectiveCamera;
   private readonly _follow: Object3D;
   private readonly _occlusion: CameraOcclusionResolver | null;
+  /** Optional stereo/XR renderer. */
+  applyStereoFrame?: (frame: XRStereoFrame) => void;
   private readonly _dithering: QueryDitheringSystem | null;
   private readonly _worldPosition = new Vector3();
   private readonly _worldQuaternion = new Quaternion();
@@ -87,6 +93,10 @@ export class ThreeCameraSystem implements CameraRigBackend {
       ? new QueryDitheringSystem(sceneQuery)
       : null;
 
+    if (options.xrRenderer) {
+      const renderer = options.xrRenderer;
+      this.applyStereoFrame = (frame: XRStereoFrame) => renderer.applyStereoFrame(frame);
+    }
     this.rig = new CameraRig(this, input, options);
   }
 

@@ -61,6 +61,7 @@ import {
 } from '../core/CinematicSequence';
 import { FreeCameraController, type FreeCameraPose } from '../core/FreeCameraController';
 import { lensVerticalFovDeg, resolveLensSettings, type LensSettings } from '../core/LensModel';
+import type { XRStereoFrame, XRStereoRenderer } from '../core/XRRig';
 import { BabylonOcclusionResolver } from './BabylonOcclusionResolver';
 import type { IOcclusionResolver } from './BabylonOcclusionResolver';
 import { BabylonDitheringSystem } from './BabylonDitheringSystem';
@@ -127,6 +128,7 @@ export interface ICameraSystem {
   readonly events?: CameraEventEmitter;
   /** Current roll in degrees. */
   readonly rollDeg?: number;
+  applyStereoFrame?(frame: XRStereoFrame): boolean;
   /** Resolved lens settings when configured. */
   readonly lens?: Readonly<LensSettings>;
   verboseLogging: boolean;
@@ -335,6 +337,7 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Current roll in degrees. */
   private _rollDeg = 0;
   private readonly _lens: LensSettings | undefined;
+  private readonly _xrRenderer: XRStereoRenderer | undefined;
   private readonly _freeCamera = new FreeCameraController();
   /** Whether the contextual squeeze profile is active. */
   private _tightSpaceActive = false;
@@ -538,6 +541,8 @@ export class BabylonCameraSystem implements ICameraSystem {
       lens?: Partial<LensSettings>;
       /** Initial free-camera pose. */
       freePose?: FreeCameraPose;
+      /** Optional stereo/XR renderer receiving left and right eye frames. */
+      xrRenderer?: XRStereoRenderer;
     },
   ) {
     this.scene = scene;
@@ -590,6 +595,7 @@ export class BabylonCameraSystem implements ICameraSystem {
         ? options.rollDeg
         : 0;
     this._lens = options?.lens ? resolveLensSettings(options.lens) : undefined;
+    this._xrRenderer = options?.xrRenderer;
     this._freeCamera.setPose(options?.freePose ?? null);
 
     // ── Instantiate core subsystems ────────────────────────────────────────
@@ -722,6 +728,16 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   setFreePose(pose: FreeCameraPose | null): void {
     this._freeCamera.setPose(pose);
+  }
+
+  applyStereoFrame(frame: XRStereoFrame): boolean {
+    if (!this._xrRenderer) return false;
+    try {
+      this._xrRenderer.applyStereoFrame(frame);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   playCinematicSequence(

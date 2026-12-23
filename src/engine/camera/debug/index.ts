@@ -8,6 +8,8 @@ export type { CameraDebugPanel } from './DebugPanelCamera';
 export { DebugPanelStats } from './DebugPanelStats';
 export type { DebugPanelStatsDeps } from './DebugPanelStats';
 export { PhotoMode, PHOTO_VIEWS } from './PhotoMode';
+export { CinematicSequenceEditor } from './CinematicSequenceEditor';
+export type { CinematicSequenceEditorOptions } from './CinematicSequenceEditor';
 export type {
   PhotoModeDeps,
   PhotoEnterOptions,

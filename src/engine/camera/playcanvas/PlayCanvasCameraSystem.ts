@@ -44,6 +44,8 @@ import type {
   LensSettings,
   Perspective,
   ThirdPersonPivots,
+  XRStereoFrame,
+  XRStereoRenderer,
 } from '../core';
 
 /** Options for {@link PlayCanvasCameraSystem}. It accepts everything {@link CameraRigOptions} does. */
@@ -52,6 +54,8 @@ export interface PlayCanvasCameraSystemOptions extends CameraRigOptions {
   enableDithering?: boolean;
   /** Optional custom occlusion resolver. When omitted, a scene query resolver is used. */
   occlusionResolver?: CameraOcclusionResolver;
+  /** Optional stereo/XR renderer receiving left and right eye frames. */
+  xrRenderer?: XRStereoRenderer;
 }
 
 export class PlayCanvasCameraSystem implements CameraRigBackend {
@@ -60,6 +64,8 @@ export class PlayCanvasCameraSystem implements CameraRigBackend {
   private readonly _cameraEntity: Entity;
   private readonly _follow: Entity;
   private readonly _occlusion: CameraOcclusionResolver | null;
+  /** Optional stereo/XR renderer. */
+  applyStereoFrame?: (frame: XRStereoFrame) => void;
   private readonly _dithering: QueryDitheringSystem | null;
   private readonly _scratch = new Vec3();
   private _followVisible = true;
@@ -88,6 +94,10 @@ export class PlayCanvasCameraSystem implements CameraRigBackend {
       ? new QueryDitheringSystem(sceneQuery)
       : null;
 
+    if (options.xrRenderer) {
+      const renderer = options.xrRenderer;
+      this.applyStereoFrame = (frame: XRStereoFrame) => renderer.applyStereoFrame(frame);
+    }
     this.rig = new CameraRig(this, input, options);
   }
 

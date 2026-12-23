@@ -24,6 +24,8 @@ export default defineConfig({
           { text: 'Events', link: '/guide/events' },
           { text: 'Plugins and collision', link: '/guide/extending' },
           { text: 'Cinematics', link: '/guide/cinematics' },
+          { text: 'Timeline editor', link: '/guide/editor' },
+          { text: 'XR and stereo', link: '/guide/xr' },
           { text: 'Lens and optics', link: '/guide/lens' },
           { text: 'Accessibility', link: '/guide/accessibility' },
           { text: 'Occlusion and focus', link: '/guide/occlusion-focus' },

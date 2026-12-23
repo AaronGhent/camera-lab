@@ -29,7 +29,7 @@ Version 0.x. The three.js and PlayCanvas adapters run on `CameraRig` and share t
 - **Pure core**: `src/engine/camera/core` has no engine, DOM or game imports. Controllers, profiles, transitions and `CameraRig` are plain TypeScript and math.
 - **Engine adapters**: Babylon's orchestrator keeps its `ArcRotateCamera` handling; three.js and PlayCanvas backends drive `PerspectiveCamera` and PlayCanvas camera entities through the shared `CameraRig` runtime.
 - **Predictable pipeline**: profile stack → rotation follow → anticipation → framing → effects → focus → first person → spherical position → spline → occlusion → dithering → apply.
-- **Extensible**: shared plugin stages, typed events, versioned snapshots, collision confiners, lens models, accessibility controls and an optional `camera-lab/input` module.
+- **Extensible**: shared plugin stages, typed events, versioned snapshots, collision confiners, lens models, accessibility controls, stereo/XR rig frames, a cinematic timeline editor and optional `camera-lab/input` and `camera-lab/xr` modules.
 - **Fault-isolated**: a subsystem that throws is skipped for that frame and logged; the camera keeps rendering.
 - **Tested**: Vitest unit and property tests, coverage thresholds, a frame benchmark, a soak test and Playwright browser tests across Chromium, Chrome, Firefox, WebKit and a mobile viewport. See [Testing](docs/guide/testing.md).
 

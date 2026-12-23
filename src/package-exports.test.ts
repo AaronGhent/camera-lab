@@ -8,6 +8,7 @@ import {
   stepIdleCinematic,
 } from 'camera-lab/game';
 import {
+  CinematicSequenceEditor,
   DebugPanelCamera,
   DebugPanelStats,
   PHOTO_VIEWS,
@@ -18,6 +19,11 @@ import {
   DomCameraInput,
   resolveCameraInputSettings,
 } from 'camera-lab/input';
+import {
+  DEFAULT_XR_STEREO_RIG_SETTINGS,
+  XRStereoRig,
+  resolveXRStereoRigSettings,
+} from 'camera-lab/xr';
 import {
   CameraComposer,
   BoxConfiner,
@@ -63,6 +69,7 @@ describe('package exports', () => {
 
   it('imports every new debug export', () => {
     expect(typeof PhotoMode).toBe('function');
+    expect(typeof CinematicSequenceEditor).toBe('function');
     expect(typeof DebugPanelCamera).toBe('function');
     expect(typeof DebugPanelStats).toBe('function');
     expect(PHOTO_VIEWS.front.azimuthDeg).toBe(0);
@@ -116,7 +123,13 @@ describe('package exports', () => {
     expect(lensVerticalFovDeg(resolveLensSettings({}))).toBeGreaterThan(0);
   });
 
-  it('wires ./game, ./debug and ./input into the export map', () => {
+  it('imports the XR stereo rig export', () => {
+    expect(typeof XRStereoRig).toBe('function');
+    expect(DEFAULT_XR_STEREO_RIG_SETTINGS.ipdMeters).toBe(0.064);
+    expect(resolveXRStereoRigSettings({ worldScale: 2 }).worldScale).toBe(2);
+  });
+
+  it('wires ./game, ./debug, ./input and ./xr into the export map', () => {
     expect(pkg.exports['./game']).toEqual({
       types: './lib/engine/camera/game/index.d.ts',
       import: './lib/game.js',
@@ -128,6 +141,10 @@ describe('package exports', () => {
     expect(pkg.exports['./input']).toEqual({
       types: './lib/engine/camera/input/index.d.ts',
       import: './lib/input.js',
+    });
+    expect(pkg.exports['./xr']).toEqual({
+      types: './lib/engine/camera/xr/index.d.ts',
+      import: './lib/xr.js',
     });
   });
 });

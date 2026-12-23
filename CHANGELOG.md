@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- `camera-lab/xr` with `XRStereoRig`, stereo eye frames, configurable IPD, world scale, snap turn, recenter and comfort settings.
+- Optional `XRStereoRenderer` hooks on `CameraRig`, three.js, PlayCanvas and Babylon, enabling engine XR layers to receive stereo frames.
+- `CinematicSequenceEditor` in `camera-lab/debug`: play, pause, stop, scrub, timeline shot track, shot property editing, add/duplicate/delete, loop and JSON import/export.
+- Pure cinematic timeline model helpers (`addCinematicShot`, `updateCinematicShot`, `removeCinematicShot`, `duplicateCinematicShot`, `moveCinematicShot`, `setSequenceLoop`, `normalizeCinematicSequence`).
+- Pure `SplinePathEditor` control-point helpers for add/update/remove, segment duration and look-at mode.
+- Guide pages for XR and the timeline editor.
+
+### Changed
+
+- Package now exposes `./xr` alongside `./game`, `./debug`, `./input`, `./core`, `./babylon`, `./three` and `./playcanvas`.
+
 ## [0.8.3] - 2026-12-23
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "camera-lab",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "description": "A composable camera system with an engine-agnostic core and Babylon.js, three.js and PlayCanvas adapters.",
   "license": "MIT",
   "author": "Aaron Ghent <aaron@ghent.net.nz>",
@@ -37,6 +37,10 @@
     "./input": {
       "types": "./lib/engine/camera/input/index.d.ts",
       "import": "./lib/input.js"
+    },
+    "./xr": {
+      "types": "./lib/engine/camera/xr/index.d.ts",
+      "import": "./lib/xr.js"
     },
     "./babylon": {
       "types": "./lib/engine/camera/babylonjs/index.d.ts",

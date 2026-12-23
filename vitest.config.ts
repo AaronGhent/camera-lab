@@ -11,6 +11,7 @@ export default defineConfig({
       'camera-lab/game': path.resolve(root, 'src/engine/camera/game/index.ts'),
       'camera-lab/debug': path.resolve(root, 'src/engine/camera/debug/index.ts'),
       'camera-lab/input': path.resolve(root, 'src/engine/camera/input/index.ts'),
+      'camera-lab/xr': path.resolve(root, 'src/engine/camera/xr/index.ts'),
     },
   },
   test: {
