@@ -72,6 +72,7 @@
     "preview:site": "vite preview --outDir dist",
     "typecheck": "tsc --noEmit",
     "check:package": "node scripts/check-package.mjs",
+    "check:docs": "node scripts/check-doc-references.mjs",
     "test": "vitest --run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -83,7 +84,7 @@
     "prepublishOnly": "pnpm build:lib",
     "docs:api": "pnpm dlx --package=typedoc@0.28.20 --package=typescript@5.6.3 typedoc --options typedoc.json",
     "docs:dev": "pnpm docs:api && vitepress dev docs",
-    "docs:build": "pnpm docs:api && vitepress build docs",
+    "docs:build": "pnpm check:docs && pnpm docs:api && vitepress build docs",
     "docs:preview": "vitepress preview docs"
   },
   "keywords": [
