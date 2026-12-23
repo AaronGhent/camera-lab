@@ -120,11 +120,11 @@
   "devDependencies": {
     "@babylonjs/core": "^9.37.1",
     "@babylonjs/gui": "^9.37.1",
-    "@babylonjs/loaders": "9.38.0",
+    "@babylonjs/loaders": "9.40.0",
     "@playwright/test": "^1.65.1",
     "@types/three": "^0.187.0",
     "@vitest/coverage-v8": "5.1.2",
-    "fast-check": "^4.10.2",
+    "fast-check": "^5.0.1",
     "playcanvas": "^2.24.3",
     "three": "^0.187.0",
     "tweakpane": "^4.0.5",
