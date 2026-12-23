@@ -40,6 +40,14 @@ describe('cameraRelativeDirection', () => {
     });
     expect(right.x).toBeCloseTo(-1);
     expect(right.z).toBeCloseTo(0);
+
+    const rightHanded = cameraRelativeDirection(
+      0,
+      { forward: false, back: false, left: false, right: true },
+      'right',
+    );
+    expect(rightHanded.x).toBeCloseTo(1);
+    expect(rightHanded.z).toBeCloseTo(0);
   });
 
   it('rotates the basis with the camera azimuth', () => {

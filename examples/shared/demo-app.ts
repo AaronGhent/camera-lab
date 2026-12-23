@@ -172,8 +172,8 @@ function cameraRelativeDirection(
   if (length < 0.0001) return { x: 0, z: 0 };
   const fx = forward.x / length;
   const fz = forward.z / length;
-  const rx = fz;
-  const rz = -fx;
+  const rx = -fz;
+  const rz = fx;
   const forwardAmount = (state.forward ? 1 : 0) - (state.back ? 1 : 0);
   const strafeAmount = (state.right ? 1 : 0) - (state.left ? 1 : 0);
   if (forwardAmount === 0 && strafeAmount === 0) return { x: 0, z: 0 };

@@ -102,14 +102,16 @@ const HEADING_EPSILON = 0.12;
 export function cameraRelativeDirection(
   azimuthRad: number,
   input: MoveInput,
+  handedness: 'left' | 'right' = 'left',
 ): PlanarDirection {
   const sin = Math.sin(azimuthRad);
   const cos = Math.cos(azimuthRad);
   const forward = (input.forward ? 1 : 0) - (input.back ? 1 : 0);
   const strafe = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const strafeSign = handedness === 'right' ? 1 : -1;
   return {
-    x: -forward * sin - strafe * cos,
-    z: -forward * cos + strafe * sin,
+    x: -forward * sin + strafe * strafeSign * cos,
+    z: -forward * cos - strafe * strafeSign * sin,
   };
 }
 
