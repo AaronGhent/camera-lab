@@ -13,6 +13,7 @@
 | Lens model and roll | yes | yes | yes |
 | Scene query, sweep and options | yes | yes | yes |
 | Events | yes | yes | yes |
+| Cat demo world, cat.glb avatar and shared HUD | yes | yes | yes |
 | Debug panel, photo mode, HUD helpers | Babylon extras | no | no |
 
 Babylon keeps its own orchestrator because it owns `ArcRotateCamera` specifics and the legacy interface. The shared controllers, plugin runtime, metrics and clearance modules are used by both orchestrators. Debug and photo tools remain optional extras at `camera-lab/debug` and `camera-lab/game`.

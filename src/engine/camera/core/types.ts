@@ -245,6 +245,16 @@ export interface CameraQueryOptions {
   ignoreTags?: readonly string[];
 }
 
+/** Structural occlusion resolver accepted by adapters. */
+export interface CameraOcclusionResolver {
+  resolve(
+    followTarget: Vector3Like,
+    desiredPosition: Vector3Like,
+    profile: import('./SettingsProfile').SettingsProfile,
+    deltaTime: number,
+  ): Vector3Like;
+}
+
 /** Result of an approximate sphere sweep. */
 export interface SphereSweepHit {
   distance: number;

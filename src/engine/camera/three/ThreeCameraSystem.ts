@@ -27,10 +27,13 @@ import type {
   CameraAccessibilitySettings,
   CameraConfiner,
   CameraEventEmitter,
+  CameraOcclusionResolver,
   CameraPipelinePlugin,
   CameraRuntimeMetrics,
   CameraAnimationSystem,
   CameraRegistry,
+  CinematicMarker,
+  CinematicSequence,
   CameraStateSnapshot,
   EffectsController,
   FocusSystem,
@@ -48,6 +51,8 @@ const RAD_TO_DEG = 180 / Math.PI;
 export interface ThreeCameraSystemOptions extends CameraRigOptions {
   /** Disable prop fading even when a scene query is supplied. */
   enableDithering?: boolean;
+  /** Optional custom occlusion resolver. When omitted, a scene query resolver is used. */
+  occlusionResolver?: CameraOcclusionResolver;
 }
 
 export class ThreeCameraSystem implements CameraRigBackend {
@@ -55,7 +60,7 @@ export class ThreeCameraSystem implements CameraRigBackend {
 
   private readonly _camera: PerspectiveCamera;
   private readonly _follow: Object3D;
-  private readonly _occlusion: QueryOcclusionResolver | null;
+  private readonly _occlusion: CameraOcclusionResolver | null;
   private readonly _dithering: QueryDitheringSystem | null;
   private readonly _worldPosition = new Vector3();
   private readonly _worldQuaternion = new Quaternion();
@@ -73,9 +78,11 @@ export class ThreeCameraSystem implements CameraRigBackend {
     this._followVisible = follow.visible;
 
     const sceneQuery = options.sceneQuery;
-    this._occlusion = sceneQuery
-      ? new QueryOcclusionResolver(sceneQuery, { updateHz: options.occlusionUpdateHz })
-      : null;
+    this._occlusion =
+      options.occlusionResolver ??
+      (sceneQuery
+        ? new QueryOcclusionResolver(sceneQuery, { updateHz: options.occlusionUpdateHz })
+        : null);
     this._dithering = sceneQuery && options.enableDithering !== false
       ? new QueryDitheringSystem(sceneQuery)
       : null;
@@ -360,6 +367,17 @@ export class ThreeCameraSystem implements CameraRigBackend {
 
   resetMetrics(): void {
     this.rig.resetMetrics();
+  }
+
+  playCinematicSequence(
+    sequence: CinematicSequence,
+    options: { autoplay?: boolean; onMarker?: (marker: CinematicMarker) => void } = {},
+  ): void {
+    this.rig.playCinematicSequence(sequence, options);
+  }
+
+  stopCinematicSequence(): void {
+    this.rig.stopCinematicSequence();
   }
 
   captureSnapshot(perspective?: Perspective): CameraStateSnapshot {
