@@ -73,6 +73,12 @@ const RAD_TO_DEG = 180 / Math.PI;
  */
 const DIALOGUE_REFRAME_THRESHOLD = 0.35;
 
+/** Hide the avatar when occlusion pulls the camera closer than this. */
+const PROXIMITY_HIDE_DISTANCE = 1.2;
+
+/** Reveal it again only after recovering past this distance (hysteresis). */
+const PROXIMITY_SHOW_DISTANCE = 1.4;
+
 const log = createLogger('BabylonCameraSystem');
 
 // ─── Profile Priority Levels ─────────────────────────────────────────────────
@@ -222,8 +228,12 @@ export class BabylonCameraSystem implements ICameraSystem {
   private _preCinematicAzimuthDeg = NaN;
   private _preCinematicElevationDeg = 12;
 
-  /** Visibility values to restore when leaving first-person mode. */
-  private readonly _firstPersonVisibilitySnapshot = new Map<AbstractMesh, boolean>();
+  /** Player visibility saved before first-person or proximity hiding. */
+  private readonly _playerVisibilitySnapshot = new Map<AbstractMesh, boolean>();
+  /** Whether first-person mode is hiding the player. */
+  private _firstPersonHidden = false;
+  /** Whether the camera is close enough to the avatar to hide it. */
+  private _proximityHidden = false;
 
   private _invertX = false;
   private _invertY = false;
@@ -720,6 +730,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     tightSpace: boolean;
     dialogue: boolean;
     focusTargetId: string | null;
+    avatarHidden: boolean;
     followTarget: { x: number; y: number; z: number };
   } {
     const radius = (this._camera as unknown as { radius?: number }).radius;
@@ -735,6 +746,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       tightSpace: this._tightSpaceActive,
       dialogue: this._dialogueActive,
       focusTargetId: this._focusSystem.lockTarget?.id ?? null,
+      avatarHidden: this._getPlayerRenderMeshes().every((mesh) => !mesh.isVisible),
       followTarget: {
         x: this._followTarget.x,
         y: this._followTarget.y,
@@ -968,6 +980,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       if (!this._dialogueActive) {
         this._captureCameraPoseAsDialogueFrom();
         this._dialogueHidePlayer = hidePlayer;
+        this._setProximityHidden(false);
         if (this._isFirstPerson || hidePlayer) this._enterDialogueVisibility(!hidePlayer);
         this._dialogueActive = true;
         this._dialogueBlendDuration = duration;
@@ -1030,12 +1043,8 @@ export class BabylonCameraSystem implements ICameraSystem {
    * pre-existing hidden meshes and later visibility changes are restored exactly.
    */
   private _enterFirstPersonVisibility(): void {
-    for (const mesh of this._getPlayerRenderMeshes()) {
-      if (!this._firstPersonVisibilitySnapshot.has(mesh)) {
-        this._firstPersonVisibilitySnapshot.set(mesh, mesh.isVisible);
-      }
-      mesh.isVisible = false;
-    }
+    this._firstPersonHidden = true;
+    this._applyPlayerVisibility();
   }
 
   /**
@@ -1051,19 +1060,61 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._focusSystem.releaseLock();
   }
 
-  /** Re-apply first-person hiding after systems such as vehicle visibility updates. */
+  /** Re-apply hiding after systems such as vehicle visibility updates. */
   private _enforceFirstPersonVisibility(): void {
-    if (this._isFirstPerson) {
-      this._enterFirstPersonVisibility();
+    if (this._firstPersonHidden || this._proximityHidden) {
+      this._applyPlayerVisibility();
     }
   }
 
-  /** Restore every mesh's exact visibility state from before first-person mode. */
+  /** Restore visibility when neither first-person nor proximity is hiding the player. */
   private _exitFirstPersonVisibility(): void {
-    for (const [mesh, isVisible] of this._firstPersonVisibilitySnapshot) {
+    this._firstPersonHidden = false;
+    this._applyPlayerVisibility();
+  }
+
+  /** Hide the avatar while occlusion pulls the lens too close to it. */
+  private _setProximityHidden(hidden: boolean): void {
+    if (this._proximityHidden === hidden) return;
+    this._proximityHidden = hidden;
+    this._applyPlayerVisibility();
+  }
+
+  /**
+   * Hide the third-person avatar when occlusion pulls the lens inside its
+   * silhouette. Hysteresis keeps the reveal from flickering at the boundary.
+   */
+  private _updateProximityVisibility(): void {
+    if (this._isFirstPerson || this._dialogueActive) return;
+
+    const dx = this._scratchCameraPos.x - this._scratchTargetPos.x;
+    const dy = this._scratchCameraPos.y - this._scratchTargetPos.y;
+    const dz = this._scratchCameraPos.z - this._scratchTargetPos.z;
+    const distance = Math.hypot(dx, dy, dz);
+    const hide = this._proximityHidden
+      ? distance < PROXIMITY_SHOW_DISTANCE
+      : distance < PROXIMITY_HIDE_DISTANCE;
+    this._setProximityHidden(hide);
+  }
+
+  /** Apply the combined first-person and proximity visibility state. */
+  private _applyPlayerVisibility(): void {
+    const shouldHide = this._firstPersonHidden || this._proximityHidden;
+    const meshes = this._getPlayerRenderMeshes();
+    if (shouldHide) {
+      if (this._playerVisibilitySnapshot.size === 0) {
+        for (const mesh of meshes) {
+          this._playerVisibilitySnapshot.set(mesh, mesh.isVisible);
+        }
+      }
+      for (const mesh of meshes) mesh.isVisible = false;
+      return;
+    }
+
+    for (const [mesh, isVisible] of this._playerVisibilitySnapshot) {
       mesh.isVisible = isVisible;
     }
-    this._firstPersonVisibilitySnapshot.clear();
+    this._playerVisibilitySnapshot.clear();
   }
 
   /** Return the player root and all descendant render meshes without duplicates. */
@@ -1665,6 +1716,7 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._adoptFramePose();
     this._isUnderwater = this._frameState.underwater;
     this._underwaterDepth = this._frameState.underwaterDepth;
+    this._updateProximityVisibility();
 
     // ── 12. Apply to ArcRotateCamera ─────────────────────────────────────
 
@@ -1711,6 +1763,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
   dispose(): void {
     this._isFirstPerson = false;
+    this._proximityHidden = false;
     this._exitFirstPersonVisibility();
 
     for (const plugin of this._plugins) {
