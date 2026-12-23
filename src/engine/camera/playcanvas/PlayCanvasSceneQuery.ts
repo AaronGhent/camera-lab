@@ -39,7 +39,7 @@ export class PlayCanvasMeshReference implements MeshReference {
 
   get id(): string {
     const node = this.instance.node as Entity | null;
-    return `${node?.getGuid?.() ?? 'mesh'}:${this.instance.mesh?.id ?? 0}`;
+    return `${node?.guid ?? 'mesh'}:${this.instance.mesh?.id ?? 0}`;
   }
 
   getOpacity(): number {
@@ -59,6 +59,7 @@ export class PlayCanvasMeshReference implements MeshReference {
     material.opacity = opacity;
     material.blendType = opacity < 1 ? BLEND_NORMAL : original.blendType;
     material.depthWrite = opacity < 1 ? false : original.depthWrite;
+    material.update?.();
   }
 
   get isNonDitherable(): boolean {
@@ -71,7 +72,7 @@ export class PlayCanvasFocusTarget implements FocusTarget {
   constructor(readonly entity: Entity) {}
 
   get id(): string {
-    return this.entity.getGuid();
+    return this.entity.guid;
   }
 
   getPosition(): Vector3Like {
