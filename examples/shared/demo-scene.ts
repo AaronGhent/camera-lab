@@ -37,10 +37,10 @@ export interface DemoCylinder {
 export type DemoPrimitive = DemoBox | DemoSphere | DemoCylinder;
 
 export const DEMO_COLORS = {
-  ground: 0x1d2a24,
-  prop: 0x263633,
-  propLight: 0x324a44,
-  ramp: 0x314640,
+  ground: 0x171b1c,
+  prop: 0x3a4345,
+  propLight: 0x4d5b5e,
+  ramp: 0x3a4345,
   accent: 0x2ee6a8,
   catCream: 0xe7d7bd,
   catWhite: 0xf4ead8,

@@ -1,19 +1,29 @@
 import {
+  AnimationMixer,
   AmbientLight,
+  Box3,
   BoxGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
   FogExp2,
+  GridHelper,
   Group,
+  LoopRepeat,
   Mesh,
   MeshStandardMaterial,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
+  SkinnedMesh,
   SphereGeometry,
   Vector3,
   WebGLRenderer,
+  type AnimationAction,
 } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { CharacterState } from '../../src/engine/player/CharacterController';
 import {
   ThreeCameraSystem,
   ThreeFocusTarget,
@@ -43,6 +53,8 @@ document.body.append(canvas);
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFShadowMap;
 
 const scene = new Scene();
 scene.background = new Color(0x0b0d0f);
@@ -50,9 +62,18 @@ scene.fog = new FogExp2(0x0b0d0f, 0.009);
 const camera = new PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 300);
 
 scene.add(new AmbientLight(0xffffff, 1.3));
-const sun = new DirectionalLight(0xffffff, 2.2);
-sun.position.set(7, 12, 8);
+const sun = new DirectionalLight(0xffffff, 2.4);
+sun.position.set(24, 42, -24);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 150;
 scene.add(sun);
+scene.add(sun.target);
 
 const materials = new Map<number, MeshStandardMaterial>();
 function materialFor(color: number): MeshStandardMaterial {
@@ -79,7 +100,116 @@ function createMesh(desc: DemoPrimitive): Mesh {
   if (desc.rotation) mesh.rotation.set(desc.rotation.x, desc.rotation.y, desc.rotation.z);
   if (desc.name) mesh.name = desc.name;
   mesh.material = materialFor(desc.color);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   return mesh;
+}
+
+interface CatAnim {
+  mixer: AnimationMixer;
+  walk: AnimationAction | null;
+  run: AnimationAction | null;
+  idle: boolean;
+  model: Group;
+}
+
+const catLoader = new GLTFLoader();
+catLoader.setMeshoptDecoder(MeshoptDecoder);
+
+async function createCatRig(
+  name: string,
+  position: { x: number; y: number; z: number },
+  rotationY: number,
+  variant: 'player' | 'npc',
+): Promise<Group> {
+  const root = new Group();
+  root.name = name;
+  root.position.set(position.x, position.y, position.z);
+  root.rotation.y = rotationY;
+
+  try {
+    const gltf = await catLoader.loadAsync(
+      new URL('../../cat/cat.glb', document.baseURI).href,
+    );
+    const model = gltf.scene;
+    model.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(model);
+    const height = Math.max(bounds.max.y - bounds.min.y, 0.001);
+    const scale = 3.4 / height;
+    const modelRoot = new Group();
+    modelRoot.name = `${name}-model`;
+    modelRoot.add(model);
+    modelRoot.scale.setScalar(scale);
+    modelRoot.position.y = -bounds.min.y * scale;
+    model.traverse((object) => {
+      const mesh = object as Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+    root.add(modelRoot);
+
+    const mixer = new AnimationMixer(model);
+    const clips = gltf.animations;
+    const makeAction = (pattern: RegExp): AnimationAction | null => {
+      const clip = clips.find((candidate) => pattern.test(candidate.name));
+      if (!clip) return null;
+      const action = mixer.clipAction(clip);
+      action.reset();
+      action.setLoop(LoopRepeat, Infinity);
+      action.play();
+      action.weight = 0;
+      return action;
+    };
+    const walk = makeAction(/walk/i);
+    const run = makeAction(/run/i);
+    const catAnim: CatAnim = { mixer, walk, run, idle: true, model: modelRoot };
+    root.userData.catAnim = catAnim;
+  } catch (error) {
+    console.warn(`Cat asset unavailable for ${name}; using the procedural cat`, error);
+    for (const part of createCatParts(variant)) root.add(createMesh(part));
+  }
+  return root;
+}
+
+function resetCatRest(cat: CatAnim): void {
+  cat.model.traverse((object) => {
+    const mesh = object as SkinnedMesh;
+    if (mesh.isSkinnedMesh) mesh.skeleton.pose();
+  });
+}
+
+function updateCat(root: Group, state: CharacterState, dt: number, walkSpeed: number, runSpeed: number): void {
+  const cat = root.userData.catAnim as CatAnim | undefined;
+  if (!cat) return;
+  cat.mixer.update(dt);
+  const moving = state.grounded && state.speed > 0.05;
+  if (moving) {
+    const safeWalk = Math.max(0.001, walkSpeed);
+    const safeRun = Math.max(safeWalk + 0.001, runSpeed);
+    const runWeight = Math.min(1, Math.max(0, (state.speed - safeWalk) / (safeRun - safeWalk)));
+    if (cat.walk) {
+      cat.walk.weight = 1 - runWeight;
+      cat.walk.timeScale = Math.min(1.6, Math.max(0.5, state.speed / safeWalk));
+    }
+    if (cat.run) {
+      cat.run.weight = runWeight;
+      cat.run.timeScale = Math.min(1.6, Math.max(0.5, state.speed / safeRun));
+    }
+    cat.idle = false;
+    return;
+  }
+  if (cat.walk) cat.walk.weight = 0;
+  if (cat.run) cat.run.weight = 0;
+  if (state.grounded) {
+    if (!cat.idle) {
+      cat.idle = true;
+      resetCatRest(cat);
+    }
+  } else {
+    cat.idle = false;
+  }
 }
 
 const focusMeshes = new Map<string, Mesh>();
@@ -89,19 +219,27 @@ for (const descriptor of createStaticPrimitives()) {
   if (descriptor.name?.startsWith('focus-')) focusMeshes.set(descriptor.name, mesh);
 }
 
-const playerRoot = new Group();
-playerRoot.name = 'player';
-for (const part of createCatParts('player')) playerRoot.add(createMesh(part));
-playerRoot.position.set(0, playerGroundHeightAt(0, 0, 0), 0);
-scene.add(playerRoot);
+const grid = new GridHelper(80, 40, 0x295745, 0x295745);
+grid.position.y = 0.012;
+scene.add(grid);
 
 const npcSpec = DEMO_LAYOUT.npc;
-const npcRoot = new Group();
-npcRoot.name = 'npc';
-for (const part of createCatParts('npc')) npcRoot.add(createMesh(part));
-npcRoot.position.set(npcSpec.x, npcSpec.y, npcSpec.z);
 const npcStartRotation = Math.atan2(-npcSpec.x, -npcSpec.z);
-npcRoot.rotation.y = npcStartRotation;
+const [playerRoot, npcRoot] = await Promise.all([
+  createCatRig(
+    'player',
+    { x: 0, y: playerGroundHeightAt(0, 0, 0), z: 0 },
+    0,
+    'player',
+  ),
+  createCatRig(
+    'npc',
+    { x: npcSpec.x, y: npcSpec.y, z: npcSpec.z },
+    npcStartRotation,
+    'npc',
+  ),
+]);
+scene.add(playerRoot);
 scene.add(npcRoot);
 
 const orb = focusMeshes.get('focus-orb');
@@ -205,6 +343,13 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min((now - clock.last) / 1000, 0.1);
   clock.last = now;
   runtime.update(dt);
+  updateCat(
+    playerRoot,
+    runtime.controller.state,
+    dt,
+    runtime.controller.config.walkSpeed,
+    runtime.controller.config.runSpeed,
+  );
   renderer.render(scene, camera);
   if (firstFrame) {
     firstFrame = false;
