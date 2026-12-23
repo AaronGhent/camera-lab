@@ -167,6 +167,11 @@ export class EffectsController implements IEffectsController {
     return this._strain;
   }
 
+  get lastShakeOffset(): Vector3Like {
+    const offset = this._scratchResult.shakeOffset;
+    return { x: offset.x, y: offset.y, z: offset.z };
+  }
+
   /**
    * Comfort scale for all camera shake and the body mount, clamped to [0, 1]. The default of 1
    * applies the profile as written. At 0 every shake term is zero. The mount keeps tracking the

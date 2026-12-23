@@ -513,6 +513,67 @@ export class CameraRig {
     return this._cameraRegistry;
   }
 
+  get crouchAmount(): number {
+    return this._crouchAmount;
+  }
+
+  get crouchSmoothingTau(): number {
+    return this._crouchSmoothingTau;
+  }
+
+  get isDialogueShotActive(): boolean {
+    return this._dialogueActive;
+  }
+
+  get strain(): number {
+    return this._effectsController.strain;
+  }
+
+  get motionScale(): number {
+    return this._effectsController.motionScale;
+  }
+
+  get bodyMountOverride(): boolean | null {
+    return this._effectsController.bodyMountOverride;
+  }
+
+  get lastShakeOffset(): Vector3Like {
+    return this._effectsController.lastShakeOffset;
+  }
+
+  getDebugState(): {
+    distance: number;
+    fovDeg: number;
+    azimuthDeg: number;
+    elevationDeg: number;
+    mode: string;
+    isFirstPerson: boolean;
+    isCinematic: boolean;
+    tightSpace: boolean;
+    dialogue: boolean;
+    focusTargetId: string | null;
+    avatarHidden: boolean;
+    followTarget: Vector3Like;
+  } {
+    const dx = this._lastFrame.position.x - this._lastFrame.target.x;
+    const dy = this._lastFrame.position.y - this._lastFrame.target.y;
+    const dz = this._lastFrame.position.z - this._lastFrame.target.z;
+    return {
+      distance: Math.hypot(dx, dy, dz),
+      fovDeg: this._lastFrame.fovDeg,
+      azimuthDeg: this._azimuthDeg,
+      elevationDeg: this._elevationDeg,
+      mode: this._activeMode,
+      isFirstPerson: this._isFirstPerson,
+      isCinematic: this._activeMode === CameraMode.Cinematic,
+      tightSpace: this._tightSpaceActive,
+      dialogue: this._dialogueActive,
+      focusTargetId: this._lastFocusTargetId,
+      avatarHidden: this.followHidden,
+      followTarget: copy(this._followTarget),
+    };
+  }
+
   /** Typed lifecycle events. */
   get events(): CameraEventEmitter {
     return this._events;

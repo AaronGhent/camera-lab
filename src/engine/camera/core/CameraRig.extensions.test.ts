@@ -165,6 +165,19 @@ describe('CameraRig pipeline and parity extensions', () => {
     expect(snapshot.schemaVersion).toBe(1);
   });
 
+  it('exposes debug state and metrics without engine specifics', () => {
+    const backend = makeBackend();
+    const rig = new CameraRig(backend, input(), { rollDeg: 4 });
+    run(rig, 2);
+    const debug = rig.getDebugState();
+    expect(debug.mode).toBe(CameraMode.ThirdPerson);
+    expect(Number.isFinite(debug.distance)).toBe(true);
+    expect(Number.isFinite(debug.fovDeg)).toBe(true);
+    expect(rig.rollDeg).toBe(4);
+    expect(debug.dialogue).toBe(false);
+    expect(debug.followTarget).toEqual({ x: 0, y: 0, z: 0 });
+  });
+
   it('captures and restores plugin state in a snapshot', () => {
     const backend = makeBackend();
     const rig = new CameraRig(backend, input());

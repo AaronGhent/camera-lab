@@ -29,8 +29,15 @@ import type {
   CameraEventEmitter,
   CameraPipelinePlugin,
   CameraRuntimeMetrics,
+  CameraAnimationSystem,
+  CameraRegistry,
   CameraStateSnapshot,
+  EffectsController,
+  FocusSystem,
+  FramingController,
   FreeCameraPose,
+  ProfileStack,
+  SplineController,
   LensSettings,
   Perspective,
   ThirdPersonPivots,
@@ -231,6 +238,65 @@ export class PlayCanvasCameraSystem implements CameraRigBackend {
 
   get followHidden(): boolean {
     return this.rig.followHidden;
+  }
+  get profileStack(): ProfileStack {
+    return this.rig.profileStack;
+  }
+
+  get focusSystem(): FocusSystem {
+    return this.rig.focusSystem;
+  }
+
+  get splineController(): SplineController {
+    return this.rig.splineController;
+  }
+
+  get effectsController(): EffectsController {
+    return this.rig.effectsController;
+  }
+
+  get framingController(): FramingController {
+    return this.rig.framingController;
+  }
+
+  get cameraAnimationSystem(): CameraAnimationSystem {
+    return this.rig.cameraAnimationSystem;
+  }
+
+  get cameraRegistry(): CameraRegistry {
+    return this.rig.cameraRegistry;
+  }
+
+  get crouchAmount(): number {
+    return this.rig.crouchAmount;
+  }
+
+  get crouchSmoothingTau(): number {
+    return this.rig.crouchSmoothingTau;
+  }
+
+  get isDialogueShotActive(): boolean {
+    return this.rig.isDialogueShotActive;
+  }
+
+  get strain(): number {
+    return this.rig.strain;
+  }
+
+  get motionScale(): number {
+    return this.rig.motionScale;
+  }
+
+  get bodyMountOverride(): boolean | null {
+    return this.rig.bodyMountOverride;
+  }
+
+  get lastShakeOffset(): Vector3Like {
+    return this.rig.lastShakeOffset;
+  }
+
+  getDebugState(): ReturnType<CameraRig['getDebugState']> {
+    return this.rig.getDebugState();
   }
 
   isUnderwater(): boolean {
