@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.3] - 2026-12-23
+
+### Changed
+
+- Removed internal requirement and specification references from source comments and test names so the public code and docs do not point at non-public documents.
+- Added `pnpm check:docs` and `scripts/check-doc-references.mjs` to guard against those references returning. The check runs in CI and before docs builds.
+
 ## [0.7.2] - 2026-12-23
 
 ### Fixed
