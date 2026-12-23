@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.3] - 2026-12-23
+
+### Added
+
+- Adapter parity APIs: `getDebugState`, crouch/dialogue/strain/shake getters, cinematic sequence control, custom occlusion resolver options and controller accessors on three.js and PlayCanvas.
+- Right-handed handedness option on `cameraRelativeDirection`, plus right-handed mouse look by default on `CameraRig` with a left-handed opt-out.
+- Shared cat demo scene, HUD and URL state for the three.js and PlayCanvas examples.
+
+### Fixed
+
+- three.js and PlayCanvas examples now use the real `cat.glb` avatar, shadows, fog, grid, lighting and shared props.
+- three.js cat rest pose no longer collapses after movement stops.
+- PlayCanvas NPC cat stays in its rest pose instead of looping the walk animation.
+- Strafe and mouse look directions match right-handed three.js and PlayCanvas cameras.
+- Collision-only platforms are no longer rendered over the focus cube.
+- Dithering uses per-mesh materials and does not bleed across accent props.
+- PlayCanvas dithering updates material state and avoids deprecated guid calls.
+- Updated dev dependencies and GitHub Actions through merged dependency PRs.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added
