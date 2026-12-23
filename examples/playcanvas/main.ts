@@ -184,7 +184,10 @@ async function createCatEntity(
     let anim: AnimComponent | null = null;
     let runLayer: AnimComponentLayer | null = null;
     const tracks = resource.animations ?? [];
-    if (tracks.length >= 2) {
+    // Only the player cat receives animation layers. The NPC stays in the
+    // rest pose like the Babylon and three.js examples; an anim component on
+    // the NPC would otherwise loop the default walk clip in place.
+    if (variant === 'player' && tracks.length >= 2) {
       model.addComponent('anim', { activate: true, speed: 1 });
       anim = model.anim ?? null;
       if (anim) {
@@ -192,6 +195,7 @@ async function createCatEntity(
         anim.assignAnimation('walk', tracks[1].resource as never, undefined, 1, true);
         anim.addLayer('run', 0);
         anim.assignAnimation('run', tracks[0].resource as never, 'run', 1, true);
+        if (anim.baseLayer) anim.baseLayer.weight = 0;
         runLayer = anim.findLayer('run');
       }
     }
