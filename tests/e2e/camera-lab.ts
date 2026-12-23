@@ -10,6 +10,7 @@ export interface CameraLabState {
   tightSpace: boolean;
   dialogue: boolean;
   focusTargetId: string | null;
+  avatarHidden: boolean;
   followTarget: { x: number; y: number; z: number };
 }
 
