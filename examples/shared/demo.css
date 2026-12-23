@@ -1,0 +1,30 @@
+.example-engine {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.example-stats__rows {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(14, 16, 18, 0.78);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.example-stats__rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.example-stats__rows b {
+  color: var(--fg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

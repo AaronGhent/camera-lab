@@ -1,13 +1,30 @@
 import { Application, Color, Entity, StandardMaterial } from 'playcanvas';
-import { PlayCanvasCameraSystem, PlayCanvasSceneQuery } from '../../src/engine/camera/playcanvas';
-import { CameraMode } from '../../src/engine/camera/core';
+import {
+  PlayCanvasCameraSystem,
+  PlayCanvasFocusTarget,
+  PlayCanvasSceneQuery,
+} from '../../src/engine/camera/playcanvas';
+import { LabInputManager } from '../../src/lab-input';
+import {
+  DEMO_LAYOUT,
+  groundHeightAt,
+  playerGroundHeightAt,
+} from '../../src/demo-collision';
+import {
+  createCatParts,
+  createStaticPrimitives,
+  type DemoPrimitive,
+} from '../shared/demo-scene';
+import {
+  createDemoApp,
+  motionFromState,
+  type DemoApp,
+  type DemoTransform,
+} from '../shared/demo-app';
 
-const canvas = document.querySelector('canvas') ?? document.createElement('canvas');
+const canvas = document.createElement('canvas');
 document.body.append(canvas);
 
-// 2.0.0 typings lack the `devtools` option, and the peer range starts there. Intersecting the
-// parameter type adds the key at 2.0.0 and agrees with the real type on newer versions, where
-// the value is still checked. Older runtimes ignore the unknown key.
 const appOptions: NonNullable<ConstructorParameters<typeof Application>[1]> & { devtools?: boolean } = {
   devtools: true,
 };
@@ -17,7 +34,6 @@ app.setCanvasResolution('AUTO');
 app.resizeCanvas();
 addEventListener('resize', () => app.resizeCanvas());
 app.scene.ambientLight = new Color(0.24, 0.27, 0.3);
-app.start();
 
 const cameraEntity = new Entity('camera');
 cameraEntity.addComponent('camera', {
@@ -32,104 +48,138 @@ const sun = new Entity('sun');
 sun.addComponent('light', {
   type: 'directional',
   color: new Color(1, 1, 1),
-  intensity: 1.2,
+  intensity: 1.3,
   castShadows: false,
 });
 sun.setEulerAngles(45, 30, 0);
 app.root.addChild(sun);
 
-const ground = new Entity('ground');
-ground.addComponent('render', { type: 'box' });
-ground.setPosition(0, -0.05, 0);
-ground.setLocalScale(80, 0.1, 80);
-const groundMaterial = new StandardMaterial();
-groundMaterial.diffuse = new Color(0.1, 0.16, 0.13);
-ground.render!.material = groundMaterial;
-app.root.addChild(ground);
+const materials = new Map<number, StandardMaterial>();
+function materialFor(color: number): StandardMaterial {
+  let material = materials.get(color);
+  if (!material) {
+    material = new StandardMaterial();
+    material.diffuse = new Color(
+      ((color >> 16) & 255) / 255,
+      ((color >> 8) & 255) / 255,
+      (color & 255) / 255,
+    );
+    materials.set(color, material);
+  }
+  return material;
+}
 
-const player = new Entity('player');
-app.root.addChild(player);
+const DEG = 180 / Math.PI;
 
-const body = new Entity('player-body');
-body.addComponent('render', { type: 'box' });
-body.setLocalPosition(0, 1, 0);
-body.setLocalScale(1, 2, 1);
-const bodyMaterial = new StandardMaterial();
-bodyMaterial.diffuse = new Color(0.18, 0.9, 0.66);
-body.render!.material = bodyMaterial;
-player.addChild(body);
+function createEntity(desc: DemoPrimitive): Entity {
+  const entity = new Entity(desc.name ?? 'prop');
+  entity.addComponent('render', { type: desc.kind });
+  if (desc.kind === 'box') {
+    entity.setLocalScale(desc.scale.x, desc.scale.y, desc.scale.z);
+  } else if (desc.kind === 'sphere') {
+    const diameter = desc.radius * 2;
+    entity.setLocalScale(diameter, diameter, diameter);
+  } else {
+    entity.setLocalScale(desc.radius * 2, desc.height, desc.radius * 2);
+  }
+  entity.setPosition(desc.position.x, desc.position.y, desc.position.z);
+  if (desc.rotation) {
+    entity.setEulerAngles(
+      desc.rotation.x * DEG,
+      desc.rotation.y * DEG,
+      desc.rotation.z * DEG,
+    );
+  }
+  entity.render!.material = materialFor(desc.color);
+  return entity;
+}
 
-const prop = new Entity('prop');
-prop.addComponent('render', { type: 'box' });
-prop.setPosition(3, 0.6, -4);
-prop.setLocalScale(1.2, 1.2, 1.2);
-const propMaterial = new StandardMaterial();
-propMaterial.diffuse = new Color(0.9, 0.66, 0.18);
-prop.render!.material = propMaterial;
-app.root.addChild(prop);
+const focusEntities = new Map<string, Entity>();
+for (const descriptor of createStaticPrimitives()) {
+  const entity = createEntity(descriptor);
+  app.root.addChild(entity);
+  if (descriptor.name?.startsWith('focus-')) focusEntities.set(descriptor.name, entity);
+}
 
-const query = new PlayCanvasSceneQuery(app.root, {
-  excludedEntities: [player],
-});
+const playerRoot = new Entity('player');
+for (const part of createCatParts('player')) playerRoot.addChild(createEntity(part));
+playerRoot.setPosition(0, playerGroundHeightAt(0, 0, 0), 0);
+app.root.addChild(playerRoot);
 
-let lookX = 0;
-let lookY = 0;
-let dragging = false;
-let aiming = false;
-let moveX = 0;
-let moveZ = 0;
-const keys = new Set<string>();
+const npcSpec = DEMO_LAYOUT.npc;
+const npcRoot = new Entity('npc');
+for (const part of createCatParts('npc')) npcRoot.addChild(createEntity(part));
+npcRoot.setPosition(npcSpec.x, npcSpec.y, npcSpec.z);
+const npcStartRotation = Math.atan2(-npcSpec.x, -npcSpec.z);
+npcRoot.setEulerAngles(0, npcStartRotation * DEG, 0);
+app.root.addChild(npcRoot);
 
-canvas.addEventListener('pointerdown', (event) => {
-  dragging = true;
-  canvas.setPointerCapture(event.pointerId);
-});
-canvas.addEventListener('pointerup', () => {
-  dragging = false;
-});
-canvas.addEventListener('pointermove', (event) => {
-  if (!dragging) return;
-  lookX += event.movementX * 0.18;
-  lookY += event.movementY * 0.18;
-});
-addEventListener('keydown', (event) => {
-  keys.add(event.key.toLowerCase());
-  aiming = event.key === 'Shift';
-  if (event.key === '1') system.setThirdPersonPreset('close');
-  if (event.key === '2') system.setThirdPersonPreset('medium');
-  if (event.key === '3') system.setThirdPersonPreset('far');
-  if (event.key === '4') system.toggleFirstPerson();
-  if (event.key.toLowerCase() === 'c') system.cycleThirdPerson();
-});
-addEventListener('keyup', (event) => {
-  keys.delete(event.key.toLowerCase());
-  aiming = false;
-});
+const orb = focusEntities.get('focus-orb');
+const cube = focusEntities.get('focus-cube');
+const crystal = focusEntities.get('focus-crystal');
+if (!orb || !cube || !crystal) throw new Error('Missing focus targets');
+const focusTargets = [
+  new PlayCanvasFocusTarget(orb),
+  new PlayCanvasFocusTarget(cube),
+  new PlayCanvasFocusTarget(crystal),
+];
 
-const system = new PlayCanvasCameraSystem(
-  cameraEntity,
-  player,
-  {
-    getMouseDeltaX: () => {
-      const value = lookX;
-      lookX = 0;
-      return value;
-    },
-    getMouseDeltaY: () => {
-      const value = lookY;
-      lookY = 0;
-      return value;
-    },
-    isAiming: () => aiming,
+const query = new PlayCanvasSceneQuery(app.root, { excludedEntities: [playerRoot] });
+const input = new LabInputManager(canvas);
+const motion = { velocity: { x: 0, y: 0, z: 0 }, yawRate: 0 };
+
+const cameraSystem = new PlayCanvasCameraSystem(cameraEntity, playerRoot, input, {
+  sceneQuery: query,
+  getGroundHeight: (x, z) => groundHeightAt(x, z),
+  getMovementDirection: () => {
+    const speed = Math.hypot(motion.velocity.x, motion.velocity.z);
+    return speed > 0.05
+      ? { x: motion.velocity.x / speed, y: 0, z: motion.velocity.z / speed }
+      : null;
   },
-  {
-    sceneQuery: query,
-    getGroundHeight: () => 0,
-    getMovementDirection: () => (moveX || moveZ ? { x: moveX, y: 0, z: moveZ } : null),
-  },
-);
+  getMotion: () => motion,
+});
 
-system.setMode(CameraMode.ThirdPerson);
+const playerTransform: DemoTransform = {
+  setPosition(x, y, z) {
+    playerRoot.setPosition(x, y, z);
+  },
+  setRotationY(radians) {
+    playerRoot.setEulerAngles(0, radians * DEG, 0);
+  },
+  setCrouch(amount) {
+    playerRoot.setLocalScale(1, 1 - 0.28 * amount, 1);
+  },
+};
+const npcTransform: DemoTransform = {
+  setPosition(x, y, z) {
+    npcRoot.setPosition(x, y, z);
+  },
+  setRotationY(radians) {
+    npcRoot.setEulerAngles(0, radians * DEG, 0);
+  },
+};
+
+const runtime: DemoApp = createDemoApp(canvas, {
+  input,
+  camera: cameraSystem,
+  player: playerTransform,
+  npc: npcTransform,
+  npcStartRotation,
+  getCameraForward: () => {
+    const forward = cameraEntity.forward;
+    return { x: forward.x, z: forward.z };
+  },
+  getFocusTargets: () => focusTargets,
+  onPlayer: (state) => {
+    const next = motionFromState(state);
+    motion.velocity.x = next.velocity.x;
+    motion.velocity.y = next.velocity.y;
+    motion.velocity.z = next.velocity.z;
+    motion.yawRate = next.yawRate;
+  },
+  engineLabel: 'PlayCanvas',
+});
 
 declare global {
   interface Window {
@@ -147,34 +197,19 @@ window.__cameraLabExample = {
   getState: () => {
     const position = cameraEntity.getPosition();
     return {
-      mode: system.activeMode,
+      mode: cameraSystem.activeMode,
       position: { x: position.x, y: position.y, z: position.z },
       fov: cameraEntity.camera?.fov ?? 0,
     };
   },
 };
 
-const speed = 6;
+let firstFrame = true;
 app.on('update', (dt: number) => {
-  const forward = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0);
-  const strafe = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
-  moveX = 0;
-  moveZ = 0;
-  if (forward || strafe) {
-    const yaw = player.getEulerAngles().y * (Math.PI / 180);
-    const dx = Math.sin(yaw) * forward + Math.cos(yaw) * strafe;
-    const dz = Math.cos(yaw) * forward - Math.sin(yaw) * strafe;
-    const length = Math.hypot(dx, dz) || 1;
-    moveX = dx / length;
-    moveZ = dz / length;
-    const position = player.getPosition();
-    player.setPosition(
-      position.x + moveX * speed * dt,
-      position.y,
-      position.z + moveZ * speed * dt,
-    );
-    player.setEulerAngles(0, Math.atan2(moveX, moveZ) * (180 / Math.PI), 0);
+  runtime.update(dt);
+  if (firstFrame) {
+    firstFrame = false;
+    requestAnimationFrame(() => runtime.hideLoading());
   }
-
-  system.update(dt);
 });
+app.start();

@@ -44,6 +44,28 @@ function distanceFromOrigin(state: ExampleState): number {
 }
 
 for (const example of examples) {
+  test(`${example.name} example exposes the shared HUD and dialogue`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openExample(page, example.path);
+
+    await expect(page.locator('.stats-hero')).toBeVisible();
+    await expect(page.locator('.hud--bottom')).toBeVisible();
+    await expect(page.locator('[data-mode="third"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.example-engine')).toHaveText(example.name);
+
+    await page.getByRole('button', { name: 'Talk to NPC', exact: true }).click();
+    await expect(page.locator('#end-talk')).toBeVisible();
+    await page.getByRole('button', { name: 'End conversation', exact: true }).click();
+    await expect(page.locator('#talk')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Focus nearest', exact: true }).click();
+    await expect(page.locator('[data-stat="focus"]')).toHaveText('locked');
+
+    expect(errors).toEqual([]);
+  });
+
   test(`${example.name} example switches modes`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

@@ -40,7 +40,7 @@ pnpm install
 pnpm dev
 ```
 
-Open the printed local URL. Drag to look, `WASD` to move, `Shift` to sprint, `Space` to jump, `C` to crouch, and double-click any mesh to focus it. Crouch through the low tunnel or squeeze between the close pillars to trigger the squeeze camera, and use **Talk to NPC** for the conversation shot. **Body mount** toggles the handheld camera model, which lags acceleration, sways in turns and drifts. `pnpm dev` also serves the three.js example at `/examples/three/` and the PlayCanvas example at `/examples/playcanvas/`.
+Open the printed local URL. Drag to look, `WASD` to move, `Shift` to sprint, `Space` to jump, `C` to crouch, and double-click any mesh to focus it. Crouch through the low tunnel or squeeze between the close pillars to trigger the squeeze camera, and use **Talk to NPC** for the conversation shot. **Body mount** toggles the handheld camera model, which lags acceleration, sways in turns and drifts. `pnpm dev` also serves the three.js and PlayCanvas examples at `/examples/three/` and `/examples/playcanvas/`, with the same cat world, HUD, player controls and camera modes.
 
 The demo exercises every mode:
 
