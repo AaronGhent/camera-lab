@@ -5,6 +5,7 @@ import type {
   VehicleRootProvider,
 } from './types';
 import { PerspectivePreferenceStore } from './PerspectivePreferenceStore';
+import type { CameraEventEmitter } from './CameraEvents';
 
 /** Default blend duration for player-triggered perspective changes. */
 const DEFAULT_TRANSITION_DURATION = 0.4;
@@ -17,6 +18,10 @@ const DEFAULT_TRANSITION_DURATION = 0.4;
 export interface PerspectiveCameraHost {
   setMode(modeName: string, transitionDuration?: number): void;
   setVehicleRootProvider?(provider: VehicleRootProvider | null): void;
+  /** Optional event surface used to wait for a real transition completion. */
+  readonly events?: CameraEventEmitter;
+  /** Optional immediate transition state for hosts with events. */
+  readonly isTransitioning?: boolean;
 }
 
 // Keep the public manager contract available from the manager module as well as
@@ -37,6 +42,7 @@ export class CameraPerspectiveManager implements ICameraPerspectiveManager {
   private _contextualTransitionActive = false;
   /** Latest perspective requested during a contextual transition. */
   private _pendingFramingPerspective: Perspective | null = null;
+  private _pendingUnsubscribe: (() => void) | null = null;
 
   private _inVehicleContext = false;
 
@@ -75,9 +81,7 @@ export class CameraPerspectiveManager implements ICameraPerspectiveManager {
     this._cameraSystem.setVehicleRootProvider?.(null);
 
     // Re-apply the retained perspective against the player mesh.
-    this._contextualTransitionActive = true;
-    this._cameraSystem.setMode(this._active, transitionDuration);
-    this._onContextualTransitionSettled();
+    this._startContextualTransition(this._active, transitionDuration);
   }
 
   get isInVehicleContext(): boolean {
@@ -101,14 +105,37 @@ export class CameraPerspectiveManager implements ICameraPerspectiveManager {
   }
 
   private _beginContextualTransition(contextualMode: CameraMode): void {
+    this._startContextualTransition(contextualMode, DEFAULT_TRANSITION_DURATION);
+  }
+
+  private _startContextualTransition(mode: string, duration: number): void {
     this._contextualTransitionActive = true;
     this._pendingFramingPerspective = null;
-    this._cameraSystem.setMode(contextualMode, DEFAULT_TRANSITION_DURATION);
+    this._pendingUnsubscribe?.();
+    this._pendingUnsubscribe = null;
 
-    // BabylonCameraSystem currently has no transition-complete callback. The
-    // contextual transition duration is owned by the camera system, so settle
-    // the manager's request queue synchronously at this call boundary.
-    this._onContextualTransitionSettled();
+    const host = this._cameraSystem;
+    const events = host.events;
+    if (!events) {
+      host.setMode(mode, duration);
+      // Hosts without events settle the queue at the call boundary.
+      this._onContextualTransitionSettled();
+      return;
+    }
+
+    let settled = false;
+    const settle = (): void => {
+      if (settled) return;
+      settled = true;
+      this._pendingUnsubscribe?.();
+      this._pendingUnsubscribe = null;
+      this._onContextualTransitionSettled();
+    };
+    this._pendingUnsubscribe = events.once('transitionCompleted', settle);
+    host.setMode(mode, duration);
+    if (host.isTransitioning === false) {
+      settle();
+    }
   }
 
   private _onContextualTransitionSettled(): void {

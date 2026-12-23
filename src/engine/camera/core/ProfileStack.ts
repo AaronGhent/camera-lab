@@ -9,6 +9,7 @@
  */
 
 import { type SettingsProfile, DEFAULT_PROFILES } from './SettingsProfile';
+import type { CameraBlendCurveName } from './CameraComposer';
 import { ProfileTransitionEngine } from './TransitionEngine';
 
 // ─── Interface ───────────────────────────────────────────────────────────────
@@ -79,6 +80,30 @@ export class ProfileStack implements IProfileStack {
   /** Whether a profile blend is currently in progress. */
   get isTransitioning(): boolean {
     return this._transitionEngine.isActive;
+  }
+
+  /** Select the easing curve for profile transitions. */
+  setTransitionCurve(curve: CameraBlendCurveName): void {
+    this._transitionEngine.setCurve(curve);
+  }
+
+  /** Active stack entries in priority order. */
+  get entries(): ReadonlyArray<{ name: string; priority: number }> {
+    return this._stack.map((entry) => ({ ...entry }));
+  }
+
+  /** Replace the active stack, keeping only registered profiles. */
+  restore(
+    entries: ReadonlyArray<{ name: string; priority: number }>,
+    blendDuration: number = 0,
+  ): void {
+    this._stack.length = 0;
+    for (const entry of entries) {
+      if (!this._registry.has(entry.name)) continue;
+      this._stack.push({ name: entry.name, priority: entry.priority });
+    }
+    this._stack.sort((a, b) => b.priority - a.priority);
+    this._updateTopProfile(blendDuration);
   }
 
   /**

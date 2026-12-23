@@ -3,17 +3,25 @@
 ```bash
 pnpm typecheck
 pnpm test
+pnpm test:coverage
+pnpm check:docs
 pnpm test:e2e
-pnpm build:demo
+pnpm test:e2e:webkit
+pnpm test:e2e:mobile
 pnpm build:lib
+pnpm check:package
+pnpm bench
+pnpm docs:build
 ```
+
+`pnpm bench` measures the `CameraRig` frame cost against a deterministic mock backend and fails above its budget. Coverage thresholds guard statements, branches, functions and lines.
 
 ## What the suite covers
 
 - **Core math**: controller, profile, transition and spline tests, including `fast-check` property tests.
 - **Camera runtime**: `CameraRig` tests with a fake backend cover modes, presets, dialogue, visibility, dithering restoration and frame output.
 - **Adapters**: three.js and PlayCanvas tests use the real engine camera math headlessly with fake scene queries. They do not need WebGL.
-- **Demo**: Playwright checks modes, focus, dialogue, URL state, docs and responsive layout.
+- **Demo**: Playwright checks modes, focus, dialogue, URL state, docs, loading, stats, stress orbits and responsive layout. Projects cover Chromium, Chrome, Firefox, WebKit and a mobile viewport.
 
 ## Adding an adapter test
 
@@ -26,7 +34,7 @@ Keep the engine real and the scene small:
 
 ## Browser checks
 
-The Playwright projects force SwiftShader for deterministic CI captures. A low frame rate in CI is the software renderer, not a camera cap. Run the demo locally with a GPU for real frame-rate measurements.
+The Playwright Chromium projects force SwiftShader for deterministic CI captures. A low frame rate in CI is the software renderer, not a camera cap. Run the demo locally with a GPU for real frame-rate measurements.
 
 ## Docs
 

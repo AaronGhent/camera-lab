@@ -21,7 +21,29 @@ import { SplineController } from './SplineController';
 import { FirstPersonController } from './FirstPersonController';
 import { CameraAnimationSystem } from './CameraAnimationSystem';
 import { CameraRegistry } from './CameraRegistry';
-import { cinematicLensLift } from './CinematicClearance';
+import {
+  CINEMATIC_GROUND_CLEARANCE,
+  CINEMATIC_GROUND_REST,
+  cinematicGroundFloor,
+  stepCinematicGroundClearance,
+  type CinematicGroundState,
+} from './CinematicGroundClearance';
+import { CameraPipelineRuntime } from './CameraPipeline';
+import { CinematicSequencePlugin, type CinematicSequence, type CinematicMarker } from './CinematicSequence';
+import { CameraEventEmitter } from './CameraEvents';
+import {
+  resolveCameraAccessibility,
+  type CameraAccessibilitySettings,
+} from './CameraAccessibility';
+import { WaterClearancePlugin } from './WaterClearancePlugin';
+import { CAMERA_SCHEMA_VERSION, parseCameraSnapshot, type CameraStateSnapshot } from './CameraSchema';
+import {
+  lensVerticalFovDeg,
+  resolveLensSettings,
+  type LensSettings,
+} from './LensModel';
+import { FreeCameraController, type FreeCameraPose } from './FreeCameraController';
+import type { CameraConfiner } from './CameraConfiner';
 import { DEFAULT_CROUCH_SMOOTHING_TAU, stepCrouchAmount } from './CrouchSmoothing';
 import { CameraMode } from './types';
 import type {
@@ -31,8 +53,14 @@ import type {
   SplinePath,
   CameraAnimation,
   DialogueCameraPose,
+  EffectsMotion,
   ICameraSceneQuery,
   SettingsProfileLike,
+  CameraPipelinePlugin,
+  CameraPipelineStage,
+  CameraFrameState,
+  Perspective,
+  ThirdPersonPivots,
 } from './types';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -59,6 +87,8 @@ const FOLLOW_SNAP_DISTANCE = 12;
 const PITCH_PULL_IN = 0.45;
 const PITCH_PUSH_OUT = 0.12;
 const PITCH_PIVOT_INFLUENCE = 0.2;
+const PROXIMITY_HIDE_DISTANCE = 1.2;
+const PROXIMITY_SHOW_DISTANCE = 1.4;
 
 /** Input contract for the runtime. Deltas are per-frame degrees. */
 export interface CameraRigInput {
@@ -74,6 +104,12 @@ export interface CameraFrame {
   /** Vertical field of view, in degrees. */
   fovDeg: number;
   nearPlane: number;
+  /** Roll in degrees, positive clockwise around the view direction. */
+  rollDeg?: number;
+  /** Optional up vector for free and 6DOF poses. */
+  up?: Vector3Like;
+  /** Resolved lens settings when the rig was configured with a lens. */
+  lens?: LensSettings;
 }
 
 /** Engine adapter surface consumed by {@link CameraRig}. */
@@ -108,19 +144,53 @@ export interface CameraRigBackend {
 }
 
 /** Options for {@link CameraRig} and the camera systems built on it. */
+/** Lightweight runtime metrics for debug panels and telemetry. */
+export interface CameraRuntimeMetrics {
+  frames: number;
+  lastFrameMs: number;
+  maxFrameMs: number;
+  averageFrameMs: number;
+  pluginStageRuns: number;
+}
+
+/** Options for constructing a CameraRig. */
 export interface CameraRigOptions {
   /** Enables occlusion pull-in and prop fading. Omit it to skip both. */
   sceneQuery?: ICameraSceneQuery;
   /** Ground height at a world x, z. When given, the camera stays at least 0.5 above it. */
   getGroundHeight?: (x: number, z: number) => number;
+  /** Water surface height at a world x, z, or null when there is no water. */
+  getWaterLevel?: (x: number, z: number) => number | null;
   /** Direction the follow target is moving, or `null` when it is not. Rotation follow and anticipation read it. */
   getMovementDirection?: () => Vector3Like | null;
   /** Vertical velocity of the follow target. Rotation follow reads it. */
   getVerticalVelocity?: () => number;
+  /** Current body motion for the body mount effect. */
+  getMotion?: () => EffectsMotion | undefined;
+  /** Optional camera position confiner. */
+  confiner?: CameraConfiner;
+  /** Occlusion query cadence in Hz. Omit or set 0 for every frame. */
+  occlusionUpdateHz?: number;
   /** Extra profiles to register before the defaults are overridden. */
   profiles?: Record<string, SettingsProfile>;
   /** Start profile name. Defaults to `exploration`. */
   initialProfile?: string;
+  /** First-person eye height above the follow target. Defaults to 3.2. */
+  firstPersonEyeHeight?: number;
+  /** Pivot heights for the close, medium and far presets. Defaults to 2.9, 2.9 and 3.2. */
+  thirdPersonPivots?: Partial<ThirdPersonPivots>;
+  /** Base exploration pivot height. Defaults to 2.9. `thirdPersonPivots.medium` wins when set. */
+  explorationPivotHeight?: number;
+  /** Player head height used by the water ceiling. Defaults to 3.2. */
+  playerHeadHeight?: number;
+  /** Accessibility settings for motion, shake, sensitivity and reduced motion. */
+  accessibility?: Partial<CameraAccessibilitySettings>;
+  /** Optional physical lens model. When set, its vertical FOV maps to the camera. */
+  lens?: Partial<LensSettings>;
+  /** Initial roll in degrees. */
+  rollDeg?: number;
+  /** Initial free-camera pose. */
+  freePose?: FreeCameraPose;
   /**
    * Time constant for easing crouch changes, in seconds. Defaults to 0.12.
    * Set to 0 to snap; negative or non-finite values use the default.
@@ -155,6 +225,9 @@ const deepCloneProfile = (profile: SettingsProfile): SettingsProfile =>
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
+const finiteOr = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+
 const copy = (value: Vector3Like): Vector3Like => ({ x: value.x, y: value.y, z: value.z });
 
 /**
@@ -179,13 +252,42 @@ export class CameraRig {
     'cinematic',
   ] as const;
 
+  static readonly DEFAULT_THIRD_PERSON_PIVOTS: Readonly<ThirdPersonPivots> = Object.freeze({
+    close: 2.9,
+    medium: 2.9,
+    far: 3.2,
+  });
+
+  static readonly DEFAULT_EXPLORATION_PIVOT_HEIGHT = 2.9;
+  static readonly DEFAULT_PLAYER_HEAD_HEIGHT = 3.2;
+
   private readonly _backend: CameraRigBackend;
   private readonly _input: CameraRigInput;
   private readonly _sceneQuery: ICameraSceneQuery | undefined;
   private readonly _getGroundHeight: ((x: number, z: number) => number) | undefined;
   private readonly _getMovementDirection: (() => Vector3Like | null) | undefined;
   private readonly _getVerticalVelocity: (() => number) | undefined;
+  private readonly _getMotion: (() => EffectsMotion | undefined) | undefined;
+  private readonly _getWaterLevel: ((x: number, z: number) => number | null) | undefined;
+  private _confiner: CameraConfiner | undefined;
+  private readonly _firstPersonEyeHeight: number;
+  private readonly _thirdPersonPivots: Readonly<ThirdPersonPivots>;
+  private readonly _explorationPivotHeight: number;
+  private readonly _playerHeadHeight: number;
+  private _accessibility: CameraAccessibilitySettings;
+  private readonly _lens: LensSettings | undefined;
+  private _rollDeg: number;
+  private readonly _freeCamera = new FreeCameraController();
+  private readonly _metrics: CameraRuntimeMetrics = {
+    frames: 0,
+    lastFrameMs: 0,
+    maxFrameMs: 0,
+    averageFrameMs: 0,
+    pluginStageRuns: 0,
+  };
 
+  private readonly _events = new CameraEventEmitter();
+  private readonly _pipeline: CameraPipelineRuntime;
   private readonly _profileStack = new ProfileStack();
   private readonly _framingController = new FramingController();
   private readonly _rotationFollow = new RotationFollow();
@@ -209,6 +311,14 @@ export class CameraRig {
   private _invertY = false;
   private _cycleIndex = 1;
   private _isTransitioning = false;
+  private _wasTransitioning = false;
+  private _lastProfileName: string | null = null;
+  private _lastFocusTargetId: string | null = null;
+  private _lastOccluded = false;
+  private _isUnderwater = false;
+  private _underwaterDepth = 0;
+  private _proximityHidden = false;
+  private _cinematicGroundState: CinematicGroundState = CINEMATIC_GROUND_REST;
 
   private _preCinematicAzimuthDeg = NaN;
   private _preCinematicElevationDeg = 12;
@@ -255,6 +365,19 @@ export class CameraRig {
   private _pivot: Vector3Like = { x: 0, y: 0, z: 0 };
   private _cameraPos: Vector3Like = { x: 0, y: 0, z: 0 };
   private _targetPos: Vector3Like = { x: 0, y: 0, z: 0 };
+  private readonly _scratchHeadPosition: Vector3Like = { x: 0, y: 0, z: 0 };
+  private readonly _frameState: CameraFrameState = {
+    position: { x: 0, y: 0, z: 0 },
+    target: { x: 0, y: 0, z: 0 },
+    followTarget: { x: 0, y: 0, z: 0 },
+    headPosition: { x: 0, y: 0, z: 0 },
+    fovDeg: 55,
+    mode: CameraMode.ThirdPerson,
+    isCinematic: false,
+    isFirstPerson: false,
+    underwater: false,
+    underwaterDepth: 0,
+  };
 
   verboseLogging = false;
   private _logTimer = 0;
@@ -268,8 +391,11 @@ export class CameraRig {
     this._input = input;
     this._sceneQuery = options.sceneQuery;
     this._getGroundHeight = options.getGroundHeight;
+    this._getWaterLevel = options.getWaterLevel;
     this._getMovementDirection = options.getMovementDirection;
     this._getVerticalVelocity = options.getVerticalVelocity;
+    this._getMotion = options.getMotion;
+    this._confiner = options.confiner;
     this._crouchSmoothingTau =
       typeof options.crouchSmoothingTau === 'number' &&
       Number.isFinite(options.crouchSmoothingTau) &&
@@ -277,8 +403,46 @@ export class CameraRig {
         ? options.crouchSmoothingTau
         : DEFAULT_CROUCH_SMOOTHING_TAU;
 
+    this._firstPersonEyeHeight = finiteOr(
+      options.firstPersonEyeHeight,
+      FIRST_PERSON_EYE_HEIGHT,
+    );
+    const requestedPivots = options.thirdPersonPivots;
+    const defaults = CameraRig.DEFAULT_THIRD_PERSON_PIVOTS;
+    const close = finiteOr(requestedPivots?.close, defaults.close);
+    const medium = finiteOr(requestedPivots?.medium, defaults.medium);
+    const far = finiteOr(requestedPivots?.far, defaults.far);
+    this._thirdPersonPivots = Object.freeze({ close, medium, far });
+    const mediumWasSet =
+      typeof requestedPivots?.medium === 'number' && Number.isFinite(requestedPivots.medium);
+    this._explorationPivotHeight = mediumWasSet
+      ? medium
+      : finiteOr(options.explorationPivotHeight, CameraRig.DEFAULT_EXPLORATION_PIVOT_HEIGHT);
+    this._playerHeadHeight = finiteOr(
+      options.playerHeadHeight,
+      CameraRig.DEFAULT_PLAYER_HEAD_HEIGHT,
+    );
+    this._accessibility = resolveCameraAccessibility(options.accessibility);
+    this._invertX = this._accessibility.invertX;
+    this._invertY = this._accessibility.invertY;
+    this._lens = options.lens ? resolveLensSettings(options.lens) : undefined;
+    this._rollDeg = finiteOr(options.rollDeg, 0);
+    this._freeCamera.setPose(options.freePose ?? null);
+
+    this._pipeline = new CameraPipelineRuntime({
+      onError: (plugin, stage, kind, error) => {
+        this._events.emit('pluginError', { pluginId: plugin.id, stage, kind, error });
+      },
+    });
+
     for (const [name, profile] of Object.entries(DEFAULT_PROFILES)) {
-      this._profileStack.register(name, profile);
+      if (name === 'exploration') {
+        const exploration = deepCloneProfile(profile);
+        exploration.framing.pivotHeight = this._explorationPivotHeight;
+        this._profileStack.register(name, exploration);
+      } else {
+        this._profileStack.register(name, profile);
+      }
     }
     for (const [name, profile] of Object.entries(options.profiles ?? {})) {
       this._profileStack.register(name, profile);
@@ -301,10 +465,16 @@ export class CameraRig {
     const initialProfile = options.initialProfile ?? 'exploration';
     this._profileStack.push(initialProfile, PRIORITY_BASE);
 
+    if (this._getWaterLevel) {
+      this._pipeline.addPlugin(new WaterClearancePlugin({ getWaterLevel: this._getWaterLevel }));
+    }
+    this._applyAccessibility();
+
     this._followTarget = copy(backend.getFollowPosition());
     this._followTargetInitialized = true;
     this._lastFrame.position = copy(this._followTarget);
     this._lastFrame.target = copy(this._followTarget);
+    this._lastProfileName = this._profileStack.activeProfileName;
   }
 
   get activeMode(): string {
@@ -343,6 +513,204 @@ export class CameraRig {
     return this._cameraRegistry;
   }
 
+  /** Typed lifecycle events. */
+  get events(): CameraEventEmitter {
+    return this._events;
+  }
+
+  /** Registered pipeline plugins in execution order. */
+  get plugins(): readonly CameraPipelinePlugin[] {
+    return this._pipeline.plugins;
+  }
+
+  get firstPersonEyeHeight(): number {
+    return this._firstPersonEyeHeight;
+  }
+
+  get thirdPersonPivots(): Readonly<ThirdPersonPivots> {
+    return this._thirdPersonPivots;
+  }
+
+  get explorationPivotHeight(): number {
+    return this._explorationPivotHeight;
+  }
+
+  get playerHeadHeight(): number {
+    return this._playerHeadHeight;
+  }
+
+  get accessibility(): Readonly<CameraAccessibilitySettings> {
+    return this._accessibility;
+  }
+
+  get metrics(): Readonly<CameraRuntimeMetrics> {
+    return this._metrics;
+  }
+
+  resetMetrics(): void {
+    this._metrics.frames = 0;
+    this._metrics.lastFrameMs = 0;
+    this._metrics.maxFrameMs = 0;
+    this._metrics.averageFrameMs = 0;
+    this._metrics.pluginStageRuns = 0;
+  }
+
+  get lens(): Readonly<LensSettings> | undefined {
+    return this._lens;
+  }
+
+  get rollDeg(): number {
+    return this._rollDeg;
+  }
+
+  get freePose(): FreeCameraPose | null {
+    return this._freeCamera.pose;
+  }
+
+  setRoll(rollDeg: number): void {
+    if (Number.isFinite(rollDeg)) this._rollDeg = rollDeg;
+  }
+
+  setFreePose(pose: FreeCameraPose | null): void {
+    this._freeCamera.setPose(pose);
+  }
+
+  get followHidden(): boolean {
+    return this._proximityHidden ||
+      (this._isFirstPerson && !this._dialogueActive) ||
+      (this._dialogueActive && this._dialogueHidePlayer);
+  }
+
+  isUnderwater(): boolean {
+    return this._isUnderwater;
+  }
+
+  getUnderwaterDepth(): number {
+    return this._underwaterDepth;
+  }
+
+  addPlugin(plugin: CameraPipelinePlugin): void {
+    this._pipeline.addPlugin(plugin);
+  }
+
+  removePlugin(id: string): void {
+    this._pipeline.removePlugin(id);
+  }
+
+  /** Activate a data-driven cinematic sequence in cinematic mode. */
+  playCinematicSequence(
+    sequence: CinematicSequence,
+    options: { autoplay?: boolean; onMarker?: (marker: CinematicMarker) => void } = {},
+  ): void {
+    if (this._activeMode !== CameraMode.Cinematic) this.setMode(CameraMode.Cinematic);
+    this.removePlugin('cinematic-sequence');
+    this.addPlugin(
+      new CinematicSequencePlugin({
+        sequence,
+        autoplay: options.autoplay,
+        onMarker: (marker) => {
+          this._events.emit('cinematicMarker', {
+            sequenceId: sequence.id,
+            markerId: marker.id,
+            time: marker.time,
+          });
+          options.onMarker?.(marker);
+        },
+      }),
+    );
+  }
+
+  stopCinematicSequence(): void {
+    this.removePlugin('cinematic-sequence');
+  }
+
+  setAccessibility(settings: Partial<CameraAccessibilitySettings>): void {
+    this._accessibility = resolveCameraAccessibility({ ...this._accessibility, ...settings });
+    this._invertX = this._accessibility.invertX;
+    this._invertY = this._accessibility.invertY;
+    this._applyAccessibility();
+  }
+
+  setConfiner(confiner: CameraConfiner | null): void {
+    this._confiner = confiner ?? undefined;
+  }
+
+  setStrain(value: number): void {
+    this._effectsController.setStrain(value);
+  }
+
+  setMotionScale(value: number): void {
+    this._effectsController.setMotionScale(value);
+  }
+
+  setBodyMountOverride(enabled: boolean | null): void {
+    this._effectsController.setBodyMountOverride(enabled);
+  }
+
+  captureSnapshot(perspective?: Perspective): CameraStateSnapshot {
+    const pluginState: Record<string, unknown> = {};
+    for (const plugin of this._pipeline.plugins) {
+      if (!plugin.serialize) continue;
+      try {
+        pluginState[plugin.id] = plugin.serialize();
+      } catch {
+        // Snapshot capture must not break the frame or the rest of the capture.
+      }
+    }
+    return {
+      schemaVersion: CAMERA_SCHEMA_VERSION,
+      mode: this._activeMode,
+      profileStack: this._profileStack.entries.map((entry) => ({ ...entry })),
+      azimuthDeg: this._azimuthDeg,
+      elevationDeg: this._elevationDeg,
+      followTarget: copy(this._followTarget),
+      crouchAmount: this._crouchAmount,
+      tightSpace: this._tightSpaceActive,
+      firstPerson: this._isFirstPerson,
+      underwater: this._isUnderwater,
+      underwaterDepth: this._underwaterDepth,
+      perspective,
+      pluginIds: this._pipeline.plugins.map((plugin) => plugin.id),
+      frame: {
+        position: copy(this._lastFrame.position),
+        target: copy(this._lastFrame.target),
+        fovDeg: this._lastFrame.fovDeg,
+        rollDeg: this._lastFrame.rollDeg,
+      },
+      ...(Object.keys(pluginState).length > 0 ? { pluginState } : {}),
+    };
+  }
+
+  restoreSnapshot(snapshot: CameraStateSnapshot): boolean {
+    const parsed = parseCameraSnapshot(snapshot);
+    if (parsed instanceof Error) return false;
+    this._activeMode = parsed.mode;
+    this._isFirstPerson = parsed.firstPerson;
+    this._tightSpaceActive = parsed.tightSpace;
+    this._crouchAmount = parsed.crouchAmount;
+    this._crouchTarget = parsed.crouchAmount;
+    this._azimuthDeg = parsed.azimuthDeg;
+    this._elevationDeg = parsed.elevationDeg;
+    this._followTarget = copy(parsed.followTarget);
+    this._followTargetInitialized = true;
+    this._isUnderwater = parsed.underwater;
+    this._underwaterDepth = parsed.underwaterDepth;
+    this._profileStack.restore(parsed.profileStack, 0);
+    this._lastProfileName = this._profileStack.activeProfileName;
+    if (parsed.pluginState) {
+      for (const plugin of this._pipeline.plugins) {
+        if (!plugin.restore || !(plugin.id in parsed.pluginState)) continue;
+        try {
+          plugin.restore(parsed.pluginState[plugin.id]);
+        } catch {
+          // Restore is best effort per plugin.
+        }
+      }
+    }
+    this._syncVisibility();
+    return true;
+  }
+
   get cycleStep(): string {
     return CameraRig.CYCLE_ORDER[this._currentCycleIndex()];
   }
@@ -355,6 +723,9 @@ export class CameraRig {
     if (!Object.values(CameraMode).includes(modeName as CameraMode)) return;
     const previousMode = this._activeMode;
     this._activeMode = modeName;
+    if (previousMode === CameraMode.Cinematic && modeName !== CameraMode.Cinematic) {
+      this._cinematicGroundState = CINEMATIC_GROUND_REST;
+    }
 
     if (modeName === CameraMode.FirstPerson) {
       this._isFirstPerson = true;
@@ -370,9 +741,14 @@ export class CameraRig {
     this._syncVisibility();
     this._switchProfileForMode(modeName as CameraMode, transitionDuration);
     if (modeName === CameraMode.Cinematic) this._beginCinematic();
+    this._isTransitioning = this._profileStack.isTransitioning;
+    if (previousMode !== this._activeMode) {
+      this._events.emit('modeChanged', { previous: previousMode, mode: this._activeMode });
+    }
   }
 
   cycleThirdPerson(): void {
+    const previousMode = this._activeMode;
     const steps = CameraRig.CYCLE_ORDER;
     const nextIndex = (this._currentCycleIndex() + 1) % steps.length;
     const nextMode = steps[nextIndex];
@@ -413,9 +789,14 @@ export class CameraRig {
         break;
     }
     this._syncVisibility();
+    this._isTransitioning = this._profileStack.isTransitioning;
+    if (previousMode !== this._activeMode) {
+      this._events.emit('modeChanged', { previous: previousMode, mode: this._activeMode });
+    }
   }
 
   setThirdPersonPreset(preset: 'close' | 'medium' | 'far'): void {
+    const previousMode = this._activeMode;
     if (this._activeMode === CameraMode.Cinematic) this._endCinematic();
     this._leaveIsometric();
     this._isFirstPerson = false;
@@ -428,6 +809,10 @@ export class CameraRig {
     this._profileStack.pop('cinematic', 0);
     this._pushPreset(preset);
     this._syncVisibility();
+    this._isTransitioning = this._profileStack.isTransitioning;
+    if (previousMode !== this._activeMode) {
+      this._events.emit('modeChanged', { previous: previousMode, mode: this._activeMode });
+    }
   }
 
   toggleFirstPerson(): void {
@@ -562,6 +947,8 @@ export class CameraRig {
         this._dialogueBlendElapsed = 0;
         this._dialogueActive = true;
         this._dialogueBlendingOut = false;
+        this._proximityHidden = false;
+        this._events.emit('dialogueStarted', { hidePlayer: options?.hidePlayer ?? false });
       }
       if (this._dialogueBlendingOut) {
         this._dialogueFrom = copyFrame(this._lastFrame);
@@ -581,6 +968,7 @@ export class CameraRig {
   }
 
   update(deltaTime: number): void {
+    const frameStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const dt = Math.min(deltaTime, 0.1);
 
     this._crouchAmount = stepCrouchAmount(
@@ -602,6 +990,22 @@ export class CameraRig {
       profile = DEFAULT_PROFILES.exploration;
     }
     const profileLike = profile as unknown as SettingsProfileLike;
+    const isCinematic = this._activeMode === CameraMode.Cinematic;
+    const transitioning = this._profileStack.isTransitioning;
+    if (transitioning && !this._wasTransitioning) {
+      this._events.emit('transitionStarted', {});
+    } else if (!transitioning && this._wasTransitioning) {
+      this._events.emit('transitionCompleted', {});
+    }
+    this._wasTransitioning = transitioning;
+    const profileName = this._profileStack.activeProfileName;
+    if (profileName !== this._lastProfileName) {
+      this._events.emit('profileChanged', { name: profileName, previous: this._lastProfileName });
+      this._lastProfileName = profileName;
+    }
+    this._syncFrameState(isCinematic);
+    this._frameState.profileName = profile.name;
+    this._runPlugins('afterProfile', dt);
 
     let mouseDeltaX = 0;
     let mouseDeltaY = 0;
@@ -691,6 +1095,11 @@ export class CameraRig {
       }
     }
 
+    this._frameState.azimuthDeg = this._azimuthDeg;
+    this._frameState.elevationDeg = this._elevationDeg;
+    this._runPlugins('afterRotation', dt);
+    this._adoptStateAngles();
+
     let anticipationOffset: Vector3Like = { x: 0, y: 0, z: 0 };
     try {
       anticipationOffset = this._anticipationController.update(
@@ -732,22 +1141,43 @@ export class CameraRig {
       // Use profile defaults.
     }
 
+    this._frameState.radius = radius;
+    this._frameState.heightOffset = heightOffset;
+    this._frameState.lateralOffset = lateralOffset;
+    this._runPlugins('afterFraming', dt);
+    const hookRadius = this._frameState.radius;
+    if (typeof hookRadius === 'number' && Number.isFinite(hookRadius)) radius = Math.max(0, hookRadius);
+    const hookHeight = this._frameState.heightOffset;
+    if (typeof hookHeight === 'number' && Number.isFinite(hookHeight)) heightOffset = hookHeight;
+    const hookLateral = this._frameState.lateralOffset;
+    if (typeof hookLateral === 'number' && Number.isFinite(hookLateral)) lateralOffset = hookLateral;
+
     let fovDelta = 0;
     let distanceDelta = 0;
     let shakeOffset: Vector3Like = { x: 0, y: 0, z: 0 };
     try {
+      const motion = this._getMotion?.();
       const effects = this._effectsController.update(
         profileLike,
         this._playerSpeed,
         this._elevationDeg * DEG_TO_RAD,
         dt,
+        motion,
       );
-      fovDelta = effects.fovDelta;
+      const fovScale = this._accessibility.reducedMotion ? 0 : this._accessibility.fovSpeedScale;
+      const shakeScale = this._accessibility.reducedMotion ? 0 : this._accessibility.shakeScale;
+      fovDelta = effects.fovDelta * fovScale;
       distanceDelta = effects.distanceDelta;
-      shakeOffset = effects.shakeOffset;
+      shakeOffset = {
+        x: effects.shakeOffset.x * shakeScale,
+        y: effects.shakeOffset.y * shakeScale,
+        z: effects.shakeOffset.z * shakeScale,
+      };
     } catch {
       // Keep zero effects.
     }
+
+    this._runPlugins('afterEffects', dt);
 
     try {
       const playerPos = this._backend.getFollowPosition();
@@ -768,6 +1198,17 @@ export class CameraRig {
     } catch {
       // Focus is optional.
     }
+    const lockedId = this._focusSystem.lockTarget?.id ?? null;
+    if (lockedId !== this._lastFocusTargetId) {
+      if (lockedId) this._events.emit('focusLocked', { targetId: lockedId });
+      else this._events.emit('focusReleased', { targetId: this._lastFocusTargetId });
+      this._lastFocusTargetId = lockedId;
+    }
+
+    this._frameState.azimuthDeg = this._azimuthDeg;
+    this._frameState.elevationDeg = this._elevationDeg;
+    this._runPlugins('afterFocus', dt);
+    this._adoptStateAngles();
 
     let headBobOffset: Vector3Like = { x: 0, y: 0, z: 0 };
     if (this._isFirstPerson) {
@@ -782,6 +1223,8 @@ export class CameraRig {
         // No bob this frame.
       }
     }
+
+    this._runPlugins('afterFirstPerson', dt);
 
     const rawTarget = this._backend.getFollowPosition();
     const fdx = rawTarget.x - this._followTarget.x;
@@ -807,7 +1250,9 @@ export class CameraRig {
     const effectiveTargetY = this._followTarget.y + anticipationOffset.y;
     const effectiveTargetZ = this._followTarget.z + anticipationOffset.z;
 
-    const isCinematic = this._activeMode === CameraMode.Cinematic;
+    this._syncFrameState(isCinematic);
+    this._runPlugins('beforeUpdate', dt);
+
     const effectiveRadius = isCinematic
       ? this._cinematicShotDistance
       : radius + distanceDelta;
@@ -820,7 +1265,7 @@ export class CameraRig {
       this._desiredPos.x = this._followTarget.x + headBobOffset.x;
       this._desiredPos.y =
         this._followTarget.y +
-        FIRST_PERSON_EYE_HEIGHT -
+        this._firstPersonEyeHeight -
         CROUCH_EYE_DROP * this._crouchAmount +
         headBobOffset.y;
       this._desiredPos.z = this._followTarget.z + headBobOffset.z;
@@ -851,9 +1296,20 @@ export class CameraRig {
       // Spline is optional.
     }
 
+    this._frameState.position = this._desiredPos;
+    this._frameState.target = this._targetPos;
+    this._runPlugins('afterSpline', dt);
+    this._adoptStatePosition(this._desiredPos);
+    this._adoptStateTarget();
+
     this._pivot.x = effectiveTargetX + shoulderX;
     this._pivot.y = effectiveTargetY + heightOffset;
     this._pivot.z = effectiveTargetZ + shoulderZ;
+    if (!this._isFirstPerson && !splineActive) {
+      this._targetPos.x = this._pivot.x;
+      this._targetPos.y = this._pivot.y;
+      this._targetPos.z = this._pivot.z;
+    }
 
     if (!this._isFirstPerson && !splineActive && this._backend.resolveOcclusion) {
       this._cameraPos = copy(
@@ -861,6 +1317,27 @@ export class CameraRig {
       );
     } else {
       this._cameraPos = copy(this._desiredPos);
+    }
+
+    this._frameState.position = this._cameraPos;
+    this._frameState.target = this._targetPos;
+    this._runPlugins('afterOcclusion', dt);
+    this._adoptStatePosition(this._cameraPos);
+    this._adoptStateTarget();
+    const desiredDistance = Math.hypot(
+      this._desiredPos.x - this._pivot.x,
+      this._desiredPos.y - this._pivot.y,
+      this._desiredPos.z - this._pivot.z,
+    );
+    const resolvedDistance = Math.hypot(
+      this._cameraPos.x - this._pivot.x,
+      this._cameraPos.y - this._pivot.y,
+      this._cameraPos.z - this._pivot.z,
+    );
+    const occluded = resolvedDistance < desiredDistance - 0.01;
+    if (occluded !== this._lastOccluded) {
+      this._events.emit('occlusionChanged', { occluded, distance: resolvedDistance });
+      this._lastOccluded = occluded;
     }
 
     try {
@@ -872,6 +1349,12 @@ export class CameraRig {
     } catch {
       // Animation is optional.
     }
+
+    this._frameState.position = this._cameraPos;
+    this._frameState.target = this._targetPos;
+    this._runPlugins('afterAnimation', dt);
+    this._adoptStatePosition(this._cameraPos);
+    this._adoptStateTarget();
 
     if (!this._isFirstPerson && !splineActive && this._backend.updateDithering) {
       if (this._focusSystem.lockTarget) {
@@ -887,29 +1370,81 @@ export class CameraRig {
       this._backend.restoreDithering?.();
     }
 
+    this._frameState.position = this._cameraPos;
+    this._frameState.target = this._targetPos;
+    this._runPlugins('afterDithering', dt);
+    this._adoptStatePosition(this._cameraPos);
+    this._adoptStateTarget();
+
     if (this._getGroundHeight) {
-      const groundY = this._getGroundHeight(this._cameraPos.x, this._cameraPos.z);
-      if (this._cameraPos.y < groundY + 0.5) this._cameraPos.y = groundY + 0.5;
       if (isCinematic && !splineActive) {
-        this._cameraPos.y += cinematicLensLift(
-          this._cameraPos,
-          this._pivot,
-          this._getGroundHeight,
-        );
+        this._applyCinematicGroundClearance(dt);
+      } else {
+        const groundY = this._getGroundHeight(this._cameraPos.x, this._cameraPos.z);
+        if (this._cameraPos.y < groundY + 0.5) this._cameraPos.y = groundY + 0.5;
       }
     }
+    if (this._confiner) {
+      this._cameraPos = this._confiner.confine(this._cameraPos);
+    }
+
+    this._frameState.position = this._cameraPos;
+    this._frameState.target = this._targetPos;
+    this._runPlugins('afterGround', dt);
+    this._adoptStatePosition(this._cameraPos);
+    this._adoptStateTarget();
 
     const baseFov = profile.framing.baseFov + profile.framing.fovOffset;
-    const finalFovDeg = isCinematic
-      ? this._cinematicShotFov
-      : baseFov + fovDelta;
+    let finalFovDeg = this._lens
+      ? lensVerticalFovDeg(this._lens)
+      : isCinematic
+        ? this._cinematicShotFov
+        : baseFov + fovDelta;
 
+    this._frameState.position = this._cameraPos;
+    this._frameState.target = this._targetPos;
+    this._frameState.fovDeg = finalFovDeg;
+    this._runPlugins('afterPosition', dt);
+    this._adoptStatePosition(this._cameraPos);
+    this._adoptStateTarget();
+    finalFovDeg = this._frameState.fovDeg;
+    if (typeof this._frameState.rollDeg === 'number' && Number.isFinite(this._frameState.rollDeg)) {
+      this._rollDeg = this._frameState.rollDeg;
+    }
+
+    const wasUnderwater = this._isUnderwater;
+    this._isUnderwater = this._frameState.underwater;
+    this._underwaterDepth = this._frameState.underwaterDepth;
+    if (this._isUnderwater !== wasUnderwater) {
+      this._events.emit('underwaterChanged', {
+        underwater: this._isUnderwater,
+        depth: this._underwaterDepth,
+      });
+    }
+    this._updateProximityVisibility();
+
+    const rollScale = this._accessibility.reducedMotion ? 0 : this._accessibility.rollScale;
     let frame: CameraFrame = {
       position: copy(this._cameraPos),
-      target: splineActive || this._isFirstPerson ? copy(this._targetPos) : copy(this._pivot),
+      target: copy(this._targetPos),
       fovDeg: finalFovDeg,
       nearPlane: this._isFirstPerson ? NEAR_PLANE_FIRST_PERSON : NEAR_PLANE_THIRD_PERSON,
+      rollDeg: this._rollDeg * rollScale,
+      lens: this._lens,
     };
+
+    if (this._activeMode === CameraMode.Free && this._freeCamera.pose) {
+      const pose = this._freeCamera.pose;
+      frame = {
+        position: copy(pose.position),
+        target: copy(pose.target),
+        fovDeg: pose.fovDeg ?? finalFovDeg,
+        nearPlane: pose.nearPlane ?? frame.nearPlane,
+        rollDeg: (pose.rollDeg ?? this._rollDeg) * rollScale,
+        up: pose.up ? copy(pose.up) : undefined,
+        lens: this._lens,
+      };
+    }
 
     if (this._dialogueActive) {
       frame = this._blendDialogue(frame, dt);
@@ -917,6 +1452,12 @@ export class CameraRig {
 
     this._backend.applyFrame(frame);
     this._lastFrame = copyFrame(frame);
+    const frameEnd = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    this._metrics.frames += 1;
+    this._metrics.lastFrameMs = frameEnd - frameStart;
+    this._metrics.maxFrameMs = Math.max(this._metrics.maxFrameMs, this._metrics.lastFrameMs);
+    this._metrics.averageFrameMs +=
+      (this._metrics.lastFrameMs - this._metrics.averageFrameMs) / this._metrics.frames;
 
     if (this.verboseLogging) {
       this._logTimer -= dt;
@@ -933,8 +1474,11 @@ export class CameraRig {
 
   dispose(): void {
     this._isFirstPerson = false;
+    this._proximityHidden = false;
     this._syncVisibility();
     this._backend.restoreDithering?.();
+    this._pipeline.dispose();
+    this._events.clear();
   }
 
   private _blendDialogue(gameplay: CameraFrame, dt: number): CameraFrame {
@@ -963,6 +1507,9 @@ export class CameraRig {
       },
       fovDeg: from.fovDeg + (toFov - from.fovDeg) * s,
       nearPlane: gameplay.nearPlane,
+      rollDeg: gameplay.rollDeg,
+      up: gameplay.up ? copy(gameplay.up) : undefined,
+      lens: gameplay.lens,
     };
 
     if (this._getGroundHeight) {
@@ -980,8 +1527,103 @@ export class CameraRig {
       this._dialogueFrom = null;
       this._dialogueHidePlayer = false;
       this._syncVisibility();
+      this._events.emit('dialogueEnded', {});
     }
     return blended;
+  }
+
+  private _syncFrameState(isCinematic: boolean): void {
+    const state = this._frameState;
+    state.position = this._cameraPos;
+    state.target = this._targetPos;
+    state.followTarget = this._followTarget;
+    this._scratchHeadPosition.x = this._followTarget.x;
+    this._scratchHeadPosition.y = this._followTarget.y + this._playerHeadHeight;
+    this._scratchHeadPosition.z = this._followTarget.z;
+    state.headPosition = this._scratchHeadPosition;
+    state.fovDeg = this._lastFrame.fovDeg;
+    state.mode = this._activeMode;
+    state.isCinematic = isCinematic;
+    state.isFirstPerson = this._isFirstPerson;
+    state.underwater = this._isUnderwater;
+    state.underwaterDepth = this._underwaterDepth;
+    state.rollDeg = this._rollDeg;
+  }
+
+  private _runPlugins(stage: CameraPipelineStage, dt: number): void {
+    this._metrics.pluginStageRuns += 1;
+    this._pipeline.run(stage, this._frameState, dt);
+  }
+
+  private _adoptStatePosition(target: Vector3Like): void {
+    const position = this._frameState.position;
+    target.x = position.x;
+    target.y = position.y;
+    target.z = position.z;
+    this._frameState.position = target;
+  }
+
+  private _adoptStateTarget(): void {
+    const target = this._frameState.target;
+    this._targetPos.x = target.x;
+    this._targetPos.y = target.y;
+    this._targetPos.z = target.z;
+    this._frameState.target = this._targetPos;
+  }
+
+  private _adoptStateAngles(): void {
+    const azimuth = this._frameState.azimuthDeg;
+    if (typeof azimuth === 'number' && Number.isFinite(azimuth)) this._azimuthDeg = azimuth;
+    const elevation = this._frameState.elevationDeg;
+    if (typeof elevation === 'number' && Number.isFinite(elevation)) this._elevationDeg = elevation;
+  }
+
+  private _applyAccessibility(): void {
+    const a = this._accessibility;
+    const motion = a.reducedMotion ? 0 : a.motionScale;
+    this._effectsController.setMotionScale(clamp(motion, 0, 1));
+  }
+
+  private _applyCinematicGroundClearance(dt: number): void {
+    if (!this._getGroundHeight) return;
+    const state = this._cinematicGroundState;
+    const offsetX = this._cameraPos.x - this._pivot.x;
+    const offsetY = this._cameraPos.y - this._pivot.y;
+    const offsetZ = this._cameraPos.z - this._pivot.z;
+    this._cameraPos.x = this._pivot.x + offsetX * state.dolly;
+    this._cameraPos.y = this._pivot.y + offsetY * state.dolly;
+    this._cameraPos.z = this._pivot.z + offsetZ * state.dolly;
+
+    const groundY = this._getGroundHeight(this._cameraPos.x, this._cameraPos.z);
+    const deficit = Number.isFinite(groundY)
+      ? groundY + CINEMATIC_GROUND_CLEARANCE - this._cameraPos.y
+      : 0;
+    this._cinematicGroundState = stepCinematicGroundClearance(deficit, state, dt);
+    this._cameraPos.y += this._cinematicGroundState.lift;
+    if (Number.isFinite(groundY)) {
+      this._cameraPos.y = cinematicGroundFloor(this._cameraPos.y, groundY);
+    }
+  }
+
+  private _updateProximityVisibility(): void {
+    if (this._isFirstPerson || this._dialogueActive || this._activeMode === CameraMode.Free) {
+      if (this._proximityHidden && !this._isFirstPerson && !this._dialogueActive) {
+        this._proximityHidden = false;
+        this._syncVisibility();
+      }
+      return;
+    }
+    const dx = this._cameraPos.x - this._pivot.x;
+    const dy = this._cameraPos.y - this._pivot.y;
+    const dz = this._cameraPos.z - this._pivot.z;
+    const distance = Math.hypot(dx, dy, dz);
+    const hide = this._proximityHidden
+      ? distance < PROXIMITY_SHOW_DISTANCE
+      : distance < PROXIMITY_HIDE_DISTANCE;
+    if (hide !== this._proximityHidden) {
+      this._proximityHidden = hide;
+      this._syncVisibility();
+    }
   }
 
   private _syncFirstPersonProfile(): void {
@@ -997,7 +1639,10 @@ export class CameraRig {
   private _syncVisibility(): void {
     const dialogueShowsPlayer = this._dialogueActive && !this._dialogueHidePlayer;
     const hideForFirstPerson = this._isFirstPerson && !dialogueShowsPlayer;
-    this._backend.setFollowVisible(!hideForFirstPerson && !this._dialogueHidePlayer);
+    const hideForProximity = this._proximityHidden && !this._dialogueActive && !this._isFirstPerson;
+    this._backend.setFollowVisible(
+      !hideForFirstPerson && !this._dialogueHidePlayer && !hideForProximity,
+    );
   }
 
   private _switchProfileForMode(mode: CameraMode, blendDuration: number): void {
@@ -1030,7 +1675,7 @@ export class CameraRig {
     const override = deepCloneProfile(DEFAULT_PROFILES.exploration);
     override.name = `exploration-${preset}`;
     override.framing.cameraDistance = config.distance;
-    override.framing.pivotHeight = config.pivotHeight;
+    override.framing.pivotHeight = this._thirdPersonPivots[preset];
     override.framing.cameraOffset.x = config.shoulder;
     override.framing.baseFov = config.fov;
     this._profileStack.register(override.name, override);
@@ -1060,6 +1705,7 @@ export class CameraRig {
     this._elevationDeg = shot.elevation;
     this._cinematicShotDistance = shot.distance;
     this._cinematicShotFov = shot.fov;
+    this._cinematicGroundState = CINEMATIC_GROUND_REST;
     this._framingController.snapDistance(shot.distance);
   }
 
@@ -1083,6 +1729,7 @@ export class CameraRig {
       this._elevationDeg = this._preCinematicElevationDeg;
     }
     this._preCinematicAzimuthDeg = NaN;
+    this._cinematicGroundState = CINEMATIC_GROUND_REST;
   }
 
   private _alignFirstPersonView(): void {
@@ -1112,4 +1759,7 @@ const copyFrame = (frame: CameraFrame): CameraFrame => ({
   target: copy(frame.target),
   fovDeg: frame.fovDeg,
   nearPlane: frame.nearPlane,
+  rollDeg: frame.rollDeg,
+  up: frame.up ? copy(frame.up) : undefined,
+  lens: frame.lens ? { ...frame.lens } : undefined,
 });

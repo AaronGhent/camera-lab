@@ -1,6 +1,6 @@
 {
   "name": "camera-lab",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "description": "A composable camera system with an engine-agnostic core and Babylon.js, three.js and PlayCanvas adapters.",
   "license": "MIT",
   "author": "Aaron Ghent <aaron@ghent.net.nz>",
@@ -33,6 +33,10 @@
     "./debug": {
       "types": "./lib/engine/camera/debug/index.d.ts",
       "import": "./lib/debug.js"
+    },
+    "./input": {
+      "types": "./lib/engine/camera/input/index.d.ts",
+      "import": "./lib/input.js"
     },
     "./babylon": {
       "types": "./lib/engine/camera/babylonjs/index.d.ts",
@@ -74,11 +78,15 @@
     "check:package": "node scripts/check-package.mjs",
     "check:docs": "node scripts/check-doc-references.mjs",
     "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage",
+    "bench": "node scripts/bench-camera.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:chrome": "playwright test --project=chrome",
     "test:e2e:firefox": "playwright test --project=firefox",
+    "test:e2e:webkit": "playwright test --project=webkit",
+    "test:e2e:mobile": "playwright test --project=mobile",
     "test:e2e:opera": "playwright test --project=opera",
     "capture:demo": "node scripts/capture-demo.mjs",
     "prepublishOnly": "pnpm build:lib",
@@ -115,6 +123,7 @@
     "@babylonjs/loaders": "9.38.0",
     "@playwright/test": "^1.65.1",
     "@types/three": "^0.187.0",
+    "@vitest/coverage-v8": "5.1.2",
     "fast-check": "^4.10.2",
     "playcanvas": "^2.24.3",
     "three": "^0.187.0",

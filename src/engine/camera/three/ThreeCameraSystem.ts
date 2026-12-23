@@ -24,6 +24,16 @@ import type {
   ShakeParams,
   SplinePath,
   Vector3Like,
+  CameraAccessibilitySettings,
+  CameraConfiner,
+  CameraEventEmitter,
+  CameraPipelinePlugin,
+  CameraRuntimeMetrics,
+  CameraStateSnapshot,
+  FreeCameraPose,
+  LensSettings,
+  Perspective,
+  ThirdPersonPivots,
 } from '../core';
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -56,7 +66,9 @@ export class ThreeCameraSystem implements CameraRigBackend {
     this._followVisible = follow.visible;
 
     const sceneQuery = options.sceneQuery;
-    this._occlusion = sceneQuery ? new QueryOcclusionResolver(sceneQuery) : null;
+    this._occlusion = sceneQuery
+      ? new QueryOcclusionResolver(sceneQuery, { updateHz: options.occlusionUpdateHz })
+      : null;
     this._dithering = sceneQuery && options.enableDithering !== false
       ? new QueryDitheringSystem(sceneQuery)
       : null;
@@ -188,6 +200,110 @@ export class ThreeCameraSystem implements CameraRigBackend {
     this.rig.stopAllAnimations();
   }
 
+  get events(): CameraEventEmitter {
+    return this.rig.events;
+  }
+
+  get plugins(): readonly CameraPipelinePlugin[] {
+    return this.rig.plugins;
+  }
+
+  get firstPersonEyeHeight(): number {
+    return this.rig.firstPersonEyeHeight;
+  }
+
+  get thirdPersonPivots(): Readonly<ThirdPersonPivots> {
+    return this.rig.thirdPersonPivots;
+  }
+
+  get explorationPivotHeight(): number {
+    return this.rig.explorationPivotHeight;
+  }
+
+  get playerHeadHeight(): number {
+    return this.rig.playerHeadHeight;
+  }
+
+  get accessibility(): Readonly<CameraAccessibilitySettings> {
+    return this.rig.accessibility;
+  }
+
+  get followHidden(): boolean {
+    return this.rig.followHidden;
+  }
+
+  isUnderwater(): boolean {
+    return this.rig.isUnderwater();
+  }
+
+  getUnderwaterDepth(): number {
+    return this.rig.getUnderwaterDepth();
+  }
+
+  addPlugin(plugin: CameraPipelinePlugin): void {
+    this.rig.addPlugin(plugin);
+  }
+
+  removePlugin(id: string): void {
+    this.rig.removePlugin(id);
+  }
+
+  setAccessibility(settings: Partial<CameraAccessibilitySettings>): void {
+    this.rig.setAccessibility(settings);
+  }
+
+  setConfiner(confiner: CameraConfiner | null): void {
+    this.rig.setConfiner(confiner);
+  }
+
+  setStrain(value: number): void {
+    this.rig.setStrain(value);
+  }
+
+  setMotionScale(value: number): void {
+    this.rig.setMotionScale(value);
+  }
+
+  setBodyMountOverride(enabled: boolean | null): void {
+    this.rig.setBodyMountOverride(enabled);
+  }
+
+  get rollDeg(): number {
+    return this.rig.rollDeg;
+  }
+
+  setRoll(rollDeg: number): void {
+    this.rig.setRoll(rollDeg);
+  }
+
+  get lens(): Readonly<LensSettings> | undefined {
+    return this.rig.lens;
+  }
+
+  get freePose(): FreeCameraPose | null {
+    return this.rig.freePose;
+  }
+
+  setFreePose(pose: FreeCameraPose | null): void {
+    this.rig.setFreePose(pose);
+  }
+
+  get metrics(): Readonly<CameraRuntimeMetrics> {
+    return this.rig.metrics;
+  }
+
+  resetMetrics(): void {
+    this.rig.resetMetrics();
+  }
+
+  captureSnapshot(perspective?: Perspective): CameraStateSnapshot {
+    return this.rig.captureSnapshot(perspective);
+  }
+
+  restoreSnapshot(snapshot: CameraStateSnapshot): boolean {
+    return this.rig.restoreSnapshot(snapshot);
+  }
+
   dispose(): void {
     this.rig.dispose();
     if (this._originalFollowVisible !== null) {
@@ -221,7 +337,15 @@ export class ThreeCameraSystem implements CameraRigBackend {
 
   applyFrame(frame: CameraFrame): void {
     this._camera.position.set(frame.position.x, frame.position.y, frame.position.z);
+    if (frame.up) {
+      this._camera.up.set(frame.up.x, frame.up.y, frame.up.z);
+    } else {
+      this._camera.up.set(0, 1, 0);
+    }
     this._camera.lookAt(frame.target.x, frame.target.y, frame.target.z);
+    if (frame.rollDeg) {
+      this._camera.rotateZ(-frame.rollDeg * (Math.PI / 180));
+    }
     this._camera.fov = frame.fovDeg;
     this._camera.near = frame.nearPlane;
     this._camera.updateProjectionMatrix();

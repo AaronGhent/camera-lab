@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CameraPerspectiveManager } from './CameraPerspectiveManager';
+import { CameraEventEmitter } from './CameraEvents';
 import { PerspectivePreferenceStore } from './PerspectivePreferenceStore';
 import { CameraMode, type Perspective, type VehicleRootProvider } from './types';
 
@@ -71,6 +72,30 @@ describe('CameraPerspectiveManager', () => {
     expect(manager.isInVehicleContext).toBe(false);
     expect(host.setVehicleRootProvider).toHaveBeenLastCalledWith(null);
     expect(host.setMode).toHaveBeenLastCalledWith(CameraMode.FirstPerson, 0.25);
+  });
+
+  it('waits for a host transitionCompleted event before applying the queued perspective', () => {
+    const events = new CameraEventEmitter();
+    let transitioning = false;
+    const setMode = vi.fn((_modeName: string, duration = 0) => {
+      transitioning = duration > 0;
+    });
+    const host = {
+      setMode,
+      events,
+      get isTransitioning() {
+        return transitioning;
+      },
+    };
+    const manager = new CameraPerspectiveManager(host, memoryStore());
+
+    manager.enterVehicleContext(() => null);
+    manager.setPerspective(CameraMode.FirstPerson);
+    expect(setMode).toHaveBeenCalledTimes(1);
+
+    transitioning = false;
+    events.emit('transitionCompleted', {});
+    expect(setMode).toHaveBeenLastCalledWith(CameraMode.FirstPerson, 0);
   });
 
   it('keeps only the latest request made during a contextual transition', () => {

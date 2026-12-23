@@ -71,6 +71,7 @@ export enum CameraMode {
   Cinematic = 'cinematic',
   Spline = 'spline',
   Focus = 'focus',
+  Free = 'free',
 }
 
 /** The three player-selectable camera perspectives. */
@@ -130,6 +131,8 @@ export interface CameraFrameState {
   lateralOffset?: number;
   /** Name of the blended profile for this frame. */
   profileName?: string;
+  /** Roll in degrees, positive clockwise around the view direction. */
+  rollDeg?: number;
 }
 
 /**
@@ -174,6 +177,9 @@ export interface CameraPipelinePlugin {
   afterPosition?(state: CameraFrameState, deltaTime: number): void;
   /** Catch-all invoked at every stage, after the named hook. */
   onStage?(stage: CameraPipelineStage, state: CameraFrameState, deltaTime: number): void;
+  /** Optional state for versioned snapshots. */
+  serialize?(): unknown;
+  restore?(state: unknown): void;
   dispose?(): void;
 }
 
@@ -231,6 +237,22 @@ export interface RaycastHit {
   normal: Vector3Like;
 }
 
+/** Options shared by scene queries. */
+export interface CameraQueryOptions {
+  /** Optional engine layer mask. Zero or omitted means all layers. */
+  layerMask?: number;
+  /** Optional tags to ignore. */
+  ignoreTags?: readonly string[];
+}
+
+/** Result of an approximate sphere sweep. */
+export interface SphereSweepHit {
+  distance: number;
+  point?: Vector3Like;
+  normal?: Vector3Like;
+  collider?: MeshReference;
+}
+
 /** Opaque mesh reference: engine adapter maps this to actual mesh */
 export interface MeshReference {
   id: string;
@@ -245,7 +267,12 @@ export interface MeshReference {
 /** Abstraction for scene queries needed by collision/dithering/focus */
 export interface ICameraSceneQuery {
   /** Cast a ray and return hit info (or null if no hit) */
-  raycast(origin: Vector3Like, direction: Vector3Like, maxDistance: number): RaycastHit | null;
+  raycast(
+    origin: Vector3Like,
+    direction: Vector3Like,
+    maxDistance: number,
+    options?: CameraQueryOptions,
+  ): RaycastHit | null;
 
   /** Cast multiple rays in a cone pattern */
   raycastCone(
@@ -254,16 +281,38 @@ export interface ICameraSceneQuery {
     maxDistance: number,
     coneAngle: number,
     rayCount: number,
+    options?: CameraQueryOptions,
   ): RaycastHit[];
 
   /** Find meshes intersecting a ray segment (for dithering) */
-  findMeshesOnRay(origin: Vector3Like, target: Vector3Like, sweepRadius: number): MeshReference[];
+  findMeshesOnRay(
+    origin: Vector3Like,
+    target: Vector3Like,
+    sweepRadius: number,
+    options?: CameraQueryOptions,
+  ): MeshReference[];
 
   /** Check line-of-sight between two points */
-  hasLineOfSight(from: Vector3Like, to: Vector3Like): boolean;
+  hasLineOfSight(
+    from: Vector3Like,
+    to: Vector3Like,
+    options?: CameraQueryOptions,
+  ): boolean;
 
   /** Cast a ray upward to detect ceiling; returns distance or null */
   ceilingCheck(origin: Vector3Like, maxHeight: number): number | null;
+
+  /**
+   * Optional approximate sphere sweep for near-plane collision. Adapters
+   * without a native sweep may omit it and callers fall back to raycasts.
+   */
+  sweepSphere?(
+    origin: Vector3Like,
+    direction: Vector3Like,
+    radius: number,
+    maxDistance: number,
+    options?: CameraQueryOptions,
+  ): SphereSweepHit | null;
 }
 
 // ─── Focus Target ────────────────────────────────────────────────────────────
@@ -471,6 +520,13 @@ export interface ICameraAnimationSystem {
 }
 
 // ─── ICameraRegistry ─────────────────────────────────────────────────────────
+
+/** Pivot heights for the close, medium and far third-person presets. */
+export interface ThirdPersonPivots {
+  close: number;
+  medium: number;
+  far: number;
+}
 
 /** A named camera pose available to the registry. */
 export interface CameraInstanceConfig {

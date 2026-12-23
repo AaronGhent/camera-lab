@@ -12,10 +12,12 @@ import {
   Vector3,
 } from 'three';
 import type {
+  CameraQueryOptions,
   FocusTarget,
   ICameraSceneQuery,
   MeshReference,
   RaycastHit,
+  SphereSweepHit,
   Vector3Like,
 } from '../core/types';
 
@@ -115,6 +117,7 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
     origin: Vector3Like,
     direction: Vector3Like,
     maxDistance: number,
+    options?: CameraQueryOptions,
   ): RaycastHit | null {
     const dir = toVector3(direction);
     if (dir.lengthSq() < 1e-12 || maxDistance <= 0) return null;
@@ -124,7 +127,7 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
     this._raycaster.near = 0;
     this._raycaster.far = maxDistance;
 
-    const hits = this._intersections();
+    const hits = this._intersections(options);
     const hit = hits[0];
     if (!hit) return null;
     return this._toHit(hit);
@@ -136,6 +139,7 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
     maxDistance: number,
     coneAngle: number,
     rayCount: number,
+    options?: CameraQueryOptions,
   ): RaycastHit[] {
     const dir = toVector3(direction);
     if (dir.lengthSq() < 1e-12 || maxDistance <= 0) return [];
@@ -156,7 +160,7 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
         .addScaledVector(right, Math.cos(theta) * Math.sin(halfAngle))
         .addScaledVector(up, Math.sin(theta) * Math.sin(halfAngle));
       const feeler = dir.clone().multiplyScalar(Math.cos(halfAngle)).add(spread).normalize();
-      const hit = this.raycast(origin, toVector3Like(feeler), maxDistance);
+      const hit = this.raycast(origin, toVector3Like(feeler), maxDistance, options);
       if (hit) hits.push(hit);
     }
     return hits;
@@ -166,6 +170,7 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
     origin: Vector3Like,
     target: Vector3Like,
     sweepRadius: number,
+    options?: CameraQueryOptions,
   ): MeshReference[] {
     const dir = new Vector3(
       target.x - origin.x,
@@ -182,7 +187,7 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
       this._raycaster.set(toVector3(from), dir);
       this._raycaster.near = 0;
       this._raycaster.far = distance;
-      for (const hit of this._intersections()) {
+      for (const hit of this._intersections(options)) {
         if (seen.has(hit.object.id)) continue;
         seen.add(hit.object.id);
         meshes.push(new ThreeMeshReference(hit.object as Mesh));
@@ -212,13 +217,17 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
     return meshes;
   }
 
-  hasLineOfSight(from: Vector3Like, to: Vector3Like): boolean {
+  hasLineOfSight(
+    from: Vector3Like,
+    to: Vector3Like,
+    options?: CameraQueryOptions,
+  ): boolean {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const dz = to.z - from.z;
     const distance = Math.hypot(dx, dy, dz);
     if (distance < 1e-6) return true;
-    const hit = this.raycast(from, { x: dx, y: dy, z: dz }, distance);
+    const hit = this.raycast(from, { x: dx, y: dy, z: dz }, distance, options);
     return !hit || hit.distance >= distance - 1e-3;
   }
 
@@ -243,10 +252,55 @@ export class ThreeSceneQuery implements ICameraSceneQuery {
     return candidates;
   }
 
-  private _intersections(): Intersection[] {
+  private _intersections(options?: CameraQueryOptions): Intersection[] {
     return this._raycaster
       .intersectObjects(this._candidateObjects(), false)
-      .filter((hit) => this._isCandidate(hit.object));
+      .filter((hit) => this._isCandidate(hit.object) && this._matchesOptions(hit.object, options));
+  }
+
+  private _matchesOptions(object: Object3D, options?: CameraQueryOptions): boolean {
+    if (options?.layerMask && (object.layers.mask & options.layerMask) === 0) return false;
+    if (options?.ignoreTags?.length) {
+      const data = object.userData as { tag?: string; tags?: string[] } | undefined;
+      const tags = data?.tags ?? (data?.tag ? [data.tag] : []);
+      if (tags.some((tag) => options.ignoreTags!.includes(tag))) return false;
+    }
+    return true;
+  }
+
+  sweepSphere(
+    origin: Vector3Like,
+    direction: Vector3Like,
+    radius: number,
+    maxDistance: number,
+    options?: CameraQueryOptions,
+  ): SphereSweepHit | null {
+    const dir = toVector3(direction);
+    if (dir.lengthSq() < 1e-12 || maxDistance <= 0) return null;
+    dir.normalize();
+    if (!Number.isFinite(radius) || radius <= 0) {
+      const hit = this.raycast(origin, toVector3Like(dir), maxDistance, options);
+      return hit ? { distance: hit.distance, point: hit.point, normal: hit.normal } : null;
+    }
+    const axisUp = Math.abs(dir.dot(UP)) > 0.99 ? FALLBACK_UP : UP;
+    const right = new Vector3().crossVectors(axisUp, dir).normalize();
+    const up = new Vector3().crossVectors(dir, right).normalize();
+    const offsets = [
+      new Vector3(),
+      right.clone().multiplyScalar(radius),
+      right.clone().multiplyScalar(-radius),
+      up.clone().multiplyScalar(radius),
+      up.clone().multiplyScalar(-radius),
+    ];
+    let nearest: SphereSweepHit | null = null;
+    for (const offset of offsets) {
+      const start = toVector3(origin).add(offset);
+      const hit = this.raycast(toVector3Like(start), toVector3Like(dir), maxDistance, options);
+      if (hit && (!nearest || hit.distance < nearest.distance)) {
+        nearest = { distance: hit.distance, point: hit.point, normal: hit.normal };
+      }
+    }
+    return nearest;
   }
 
   private _isCandidate(object: Object3D): boolean {

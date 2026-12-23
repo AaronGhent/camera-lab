@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-23
+
+### Added
+
+- Shared plugin pipeline parity across Babylon.js, three.js and PlayCanvas, with stage hooks, fault rollback, one-time error reporting and replacement disposal.
+- Typed camera events for mode, transition, profile, focus, perspective, occlusion, underwater, dialogue, plugin faults, cinematic markers and lens changes.
+- `camera-lab/input` with pointer lock, touch, gamepad, keyboard look, bindings, deadzones, sensitivity curves, inversion and config serialization.
+- Collision query options, optional sphere sweeps and `CameraConfiner` implementations.
+- Versioned camera documents, migrations, runtime snapshots, plugin state hooks, `CameraSnapshotRecorder` and `CameraDocumentStore`.
+- Data-driven cinematic sequences and plugins, physical lens model and rack focus, roll and free-camera modes, camera composition and clear-shot selection, custom transition curves and runtime frame metrics.
+- Accessibility settings for motion, shake, FOV speed, roll, inversion, sensitivity, deadzone and reduced motion.
+- WebKit and mobile browser coverage, coverage thresholds, a frame benchmark and a soak test.
+
+### Changed
+
+- `CameraRig` and Babylon share the plugin runtime, character metrics, water clearance, cinematic ground clearance, proximity follow hiding and body-motion inputs.
+- `CameraPerspectiveManager` waits for transition completion events when the host provides them and keeps the synchronous fallback otherwise.
+- Added guide documentation for events, plugins, collision, cinematics, lens, accessibility, capabilities and migration.
+
 ## [0.7.3] - 2026-12-23
 
 ### Changed

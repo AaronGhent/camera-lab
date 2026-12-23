@@ -1,6 +1,6 @@
 # Camera motion
 
-The camera has five motion controls: the body mount, strain, motion scale, and the kick and rhythm plugins. The body mount is off in every built-in profile. Strain starts at 0, and the plugins do nothing until the host calls them. Motion scale starts at 1, the full setting. These controls run in `BabylonCameraSystem`. See [Adapters](/guide/adapters) for what the other adapters expose.
+The camera has five motion controls: the body mount, strain, motion scale, and the kick and rhythm plugins. The body mount is off in every built-in profile. Strain starts at 0, and the plugins do nothing until the host calls them. Motion scale starts at 1, the full setting. These controls run through `EffectsController` in both orchestrators. `CameraRigOptions.getMotion` supplies velocity and yaw rate for the body mount; Babylon samples the same values from its player mesh.
 
 ## Body mount
 
@@ -61,5 +61,5 @@ The channels start at 0.25 Hz for breath and 1.2 Hz for the heartbeat, both at a
 
 ## Not wired
 
-- The three.js and PlayCanvas adapters do not expose strain, motion scale or the body mount. They also do not pass the velocity and yaw rate that the body mount uses for lag and sway.
-- `CameraRig`, which those adapters use, has no plugin hook. Kick and rhythm run only on `BabylonCameraSystem`.
+- The three.js and PlayCanvas adapters pass motion through `CameraRigOptions.getMotion`, so body mount, strain and motion scale work on the shared rig.
+- `CameraRig` owns the same plugin runtime as `BabylonCameraSystem`; kick and rhythm run on all three adapters.

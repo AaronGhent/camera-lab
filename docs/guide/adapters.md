@@ -46,12 +46,11 @@ src/engine/camera/debug/      Optional photo mode and debug panel
 
 ### Known differences
 
-- `BabylonCameraSystem` owns orchestration end to end: it reads input, runs subsystems, resolves occlusion and dithering against the live Babylon scene, and writes position, target, FOV and `minZ` straight onto the `ArcRotateCamera`, then calls `rebuildAnglesAndRadius()`.
-- `CameraRig` produces a resolved `CameraFrame`; the backend applies it. Occlusion and dithering are optional backend callbacks, not part of the rig.
-- Babylon owns avatar visibility (a per-mesh snapshot across the player hierarchy), `BabylonDitheringSystem`, and dialogue-shot visibility overrides. `CameraRig` only calls `setFollowVisible` and exposes `setDialogueShot`.
-- Babylon's dialogue shot restores a visibility snapshot; the rig toggles one follow transform. Migration must keep the snapshot behaviour in the Babylon backend or demo layer.
-- The parity test currently surfaces no behavioural divergence in the covered contracts: settle distance, far step, eye height, near plane, cinematic FOV and transition state match. It does not cover dialogue visibility, dithering or occlusion, which remain Babylon-owned.
-- The body mount, strain, motion scale, kick and rhythm run in `BabylonCameraSystem` only. The three.js and PlayCanvas adapters do not expose them, and `CameraRig` has no plugin hook. See [Camera motion](/guide/camera-motion).
+- `BabylonCameraSystem` still owns its own `ArcRotateCamera` application, dithering adapter and dialogue visibility snapshot. It shares the core controllers, plugin runtime, clearance modules, metrics, events and body motion.
+- `CameraRig` produces a resolved `CameraFrame`; the backend applies it. Occlusion, dithering and visibility are backend callbacks.
+- Both orchestration paths now expose the plugin pipeline, water clearance, cinematic ground clearance, proximity follow hiding, configured character metrics, body motion and events.
+- Debug and photo tools remain optional extras at `camera-lab/debug` and `camera-lab/game`.
+- The parity suite compares third-person settle distance, preset distance, first-person eye height, near plane, cinematic FOV and transition state. The new capability matrix is in [Capabilities](/guide/capabilities).
 
 ### Migration path
 

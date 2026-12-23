@@ -28,7 +28,7 @@
  * the error is logged.
  */
 
-import { type AbstractMesh, type ArcRotateCamera, type Scene, Vector3 } from '@babylonjs/core';
+import { type AbstractMesh, type ArcRotateCamera, type Scene, Matrix, Vector3 } from '@babylonjs/core';
 import {
   type SettingsProfile,
   DEFAULT_PROFILES,
@@ -52,11 +52,20 @@ import {
 import type { CinematicGroundState } from '../core/CinematicGroundClearance';
 import { DEFAULT_CROUCH_SMOOTHING_TAU, stepCrouchAmount } from '../core/CrouchSmoothing';
 import { WaterClearancePlugin } from '../core/WaterClearancePlugin';
+import { CameraPipelineRuntime } from '../core/CameraPipeline';
+import { CameraEventEmitter } from '../core/CameraEvents';
+import {
+  CinematicSequencePlugin,
+  type CinematicMarker,
+  type CinematicSequence,
+} from '../core/CinematicSequence';
+import { FreeCameraController, type FreeCameraPose } from '../core/FreeCameraController';
+import { lensVerticalFovDeg, resolveLensSettings, type LensSettings } from '../core/LensModel';
 import { BabylonOcclusionResolver } from './BabylonOcclusionResolver';
 import type { IOcclusionResolver } from './BabylonOcclusionResolver';
 import { BabylonDitheringSystem } from './BabylonDitheringSystem';
 import { CameraMode } from '../core/types';
-import type { Vector3Like, VehicleRootProvider, SettingsProfileLike, FocusTarget, ShakeParams, SplinePath, CameraAnimation, DialogueCameraPose, ICameraSceneQuery, CameraFrameState, CameraPipelinePlugin, CameraPipelineStage } from '../core/types';
+import type { Vector3Like, VehicleRootProvider, SettingsProfileLike, FocusTarget, ShakeParams, SplinePath, CameraAnimation, DialogueCameraPose, ICameraSceneQuery, CameraFrameState, CameraPipelinePlugin, CameraPipelineStage, ThirdPersonPivots } from '../core/types';
 import { createLogger } from '../../../utils/log';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -96,13 +105,6 @@ const PRIORITY_VEHICLE = 20;
 
 // ─── Character Metrics ──────────────────────────────────────────────────────
 
-/** Pivot heights for the close, medium and far third-person presets. */
-export interface ThirdPersonPivots {
-  close: number;
-  medium: number;
-  far: number;
-}
-
 // ─── ICameraSystem Interface ─────────────────────────────────────────────────
 
 /** Mode, update and lifecycle surface of {@link BabylonCameraSystem}. */
@@ -121,6 +123,12 @@ export interface ICameraSystem {
   readonly crouchAmount?: number;
   /** Resolved crouch smoothing time constant in seconds. */
   readonly crouchSmoothingTau?: number;
+  /** Typed lifecycle events. */
+  readonly events?: CameraEventEmitter;
+  /** Current roll in degrees. */
+  readonly rollDeg?: number;
+  /** Resolved lens settings when configured. */
+  readonly lens?: Readonly<LensSettings>;
   verboseLogging: boolean;
   setMode(modeName: string, transitionDuration?: number): void;
   setTightSpace?(active: boolean, transitionDuration?: number): void;
@@ -192,11 +200,15 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Depth of the lens below the sampled surface, world units. */
   private _underwaterDepth = 0;
 
-  /** Per-frame plugins, run in registration order. */
-  private readonly _plugins: CameraPipelinePlugin[] = [];
+  /** Typed lifecycle events. */
+  private readonly _events = new CameraEventEmitter();
+  private _wasTransitioning = false;
+  private _lastProfileName: string | null = null;
+  private _lastFocusTargetId: string | null = null;
+  private _lastOccluded = false;
 
-  /** Plugin failure keys already logged, so each fault logs once. */
-  private readonly _pluginFailureLog = new Set<string>();
+  /** Shared plugin stage runner with fault isolation. */
+  private readonly _pipeline: CameraPipelineRuntime;
 
   // ── Core Subsystems ────────────────────────────────────────────────────────
 
@@ -320,6 +332,10 @@ export class BabylonCameraSystem implements ICameraSystem {
   private readonly _explorationPivotHeight: number;
   /** Resolved player head height used by the water ceiling. */
   private readonly _playerHeadHeight: number;
+  /** Current roll in degrees. */
+  private _rollDeg = 0;
+  private readonly _lens: LensSettings | undefined;
+  private readonly _freeCamera = new FreeCameraController();
   /** Whether the contextual squeeze profile is active. */
   private _tightSpaceActive = false;
   /** Smoothed crouch amount (0 standing, 1 fully crouched). */
@@ -478,31 +494,6 @@ export class BabylonCameraSystem implements ICameraSystem {
     underwaterDepth: 0,
   };
 
-  /** Reused rollback snapshot for plugin fault isolation. */
-  private readonly _pluginSnapshot: {
-    position: Vector3Like;
-    target: Vector3Like;
-    px: number;
-    py: number;
-    pz: number;
-    tx: number;
-    ty: number;
-    tz: number;
-    underwater: boolean;
-    underwaterDepth: number;
-  } = {
-    position: this._scratchCameraPos,
-    target: this._scratchTargetPos,
-    px: 0,
-    py: 0,
-    pz: 0,
-    tx: 0,
-    ty: 0,
-    tz: 0,
-    underwater: false,
-    underwaterDepth: 0,
-  };
-
   // ── Constructor ────────────────────────────────────────────────────────────
 
   constructor(
@@ -541,6 +532,12 @@ export class BabylonCameraSystem implements ICameraSystem {
        * 0.12. Set to 0 to snap; negative or non-finite values use the default.
        */
       crouchSmoothingTau?: number;
+      /** Initial roll in degrees, positive clockwise around the view direction. */
+      rollDeg?: number;
+      /** Optional physical lens model. */
+      lens?: Partial<LensSettings>;
+      /** Initial free-camera pose. */
+      freePose?: FreeCameraPose;
     },
   ) {
     this.scene = scene;
@@ -588,6 +585,12 @@ export class BabylonCameraSystem implements ICameraSystem {
       options.crouchSmoothingTau >= 0
         ? options.crouchSmoothingTau
         : DEFAULT_CROUCH_SMOOTHING_TAU;
+    this._rollDeg =
+      typeof options?.rollDeg === 'number' && Number.isFinite(options.rollDeg)
+        ? options.rollDeg
+        : 0;
+    this._lens = options?.lens ? resolveLensSettings(options.lens) : undefined;
+    this._freeCamera.setPose(options?.freePose ?? null);
 
     // ── Instantiate core subsystems ────────────────────────────────────────
 
@@ -642,6 +645,7 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // Push 'exploration' as the initial profile
     this._profileStack.push('exploration', PRIORITY_BASE);
+    this._lastProfileName = this._profileStack.activeProfileName;
     this._camera.minZ = BabylonCameraSystem.NEAR_PLANE_THIRD_PERSON;
 
     // Initialize follow target from player position. Use the absolute (world)
@@ -653,6 +657,13 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // Disable ArcRotateCamera's built-in input handling: we control it entirely
     this._camera.detachControl();
+
+    this._pipeline = new CameraPipelineRuntime({
+      onError: (plugin, stage, kind, error) => {
+        log.error(`Plugin "${plugin.id}" ${stage} (${kind}) error, skipping`, error);
+        this._events.emit('pluginError', { pluginId: plugin.id, stage, kind, error });
+      },
+    });
 
     if (this._getWaterLevel) {
       this.addPlugin(new WaterClearancePlugin({
@@ -691,6 +702,52 @@ export class BabylonCameraSystem implements ICameraSystem {
   /** Resolved player head height used by the water ceiling. */
   get playerHeadHeight(): number {
     return this._playerHeadHeight;
+  }
+
+  get rollDeg(): number {
+    return this._rollDeg;
+  }
+
+  setRoll(rollDeg: number): void {
+    if (Number.isFinite(rollDeg)) this._rollDeg = rollDeg;
+  }
+
+  get lens(): Readonly<LensSettings> | undefined {
+    return this._lens;
+  }
+
+  get freePose(): FreeCameraPose | null {
+    return this._freeCamera.pose;
+  }
+
+  setFreePose(pose: FreeCameraPose | null): void {
+    this._freeCamera.setPose(pose);
+  }
+
+  playCinematicSequence(
+    sequence: CinematicSequence,
+    options: { autoplay?: boolean; onMarker?: (marker: CinematicMarker) => void } = {},
+  ): void {
+    if (this._activeMode !== CameraMode.Cinematic) this.setMode(CameraMode.Cinematic);
+    this.removePlugin('cinematic-sequence');
+    this.addPlugin(
+      new CinematicSequencePlugin({
+        sequence,
+        autoplay: options.autoplay,
+        onMarker: (marker) => {
+          this._events.emit('cinematicMarker', {
+            sequenceId: sequence.id,
+            markerId: marker.id,
+            time: marker.time,
+          });
+          options.onMarker?.(marker);
+        },
+      }),
+    );
+  }
+
+  stopCinematicSequence(): void {
+    this.removePlugin('cinematic-sequence');
   }
 
   /** Current eased crouch amount, 0 standing to 1 crouched. */
@@ -791,6 +848,10 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // Handle profile switching based on mode
     this._switchProfileForMode(modeName as CameraMode, transitionDuration);
+    this._isTransitioning = this._profileStack.isTransitioning;
+    if (previousMode !== this._activeMode) {
+      this._events.emit('modeChanged', { previous: previousMode, mode: this._activeMode });
+    }
 
     log.debug(`setMode: ${previousMode} → ${modeName} (duration=${transitionDuration}s)`);
   }
@@ -803,6 +864,7 @@ export class BabylonCameraSystem implements ICameraSystem {
    * cinematic always lands on near.
    */
   cycleThirdPerson(): void {
+    const previousMode = this._activeMode;
     const steps = BabylonCameraSystem.CYCLE_ORDER;
     const current = this._currentCycleIndex();
     const nextIndex = (current + 1) % steps.length;
@@ -868,6 +930,10 @@ export class BabylonCameraSystem implements ICameraSystem {
         this._beginCinematic();
         break;
     }
+    this._isTransitioning = this._profileStack.isTransitioning;
+    if (previousMode !== this._activeMode) {
+      this._events.emit('modeChanged', { previous: previousMode, mode: this._activeMode });
+    }
     log.debug(`cycleCamera: → ${nextMode} (dist=${this._profileStack.activeProfile.framing.cameraDistance})`);
   }
 
@@ -901,6 +967,7 @@ export class BabylonCameraSystem implements ICameraSystem {
    * the lab HUD so close/medium/far are one click instead of cycling.
    */
   setThirdPersonPreset(preset: 'close' | 'medium' | 'far'): void {
+    const previousMode = this._activeMode;
     if (this._activeMode === CameraMode.Cinematic) this._endCinematic();
     this._leaveIsometric();
     if (this._isFirstPerson) {
@@ -924,6 +991,10 @@ export class BabylonCameraSystem implements ICameraSystem {
     override.framing.baseFov = config.fov;
     this._profileStack.register(override.name, override);
     this._profileStack.push(override.name, PRIORITY_CYCLE, 0);
+    this._isTransitioning = this._profileStack.isTransitioning;
+    if (previousMode !== this._activeMode) {
+      this._events.emit('modeChanged', { previous: previousMode, mode: this._activeMode });
+    }
   }
 
   /** Index into `CYCLE_ORDER` for the camera's real mode; a third-person mode keeps its last near step. */
@@ -983,6 +1054,7 @@ export class BabylonCameraSystem implements ICameraSystem {
         this._dialogueActive = true;
         this._dialogueBlendDuration = duration;
         this._dialogueBlendElapsed = 0;
+        this._events.emit('dialogueStarted', { hidePlayer });
       } else if (hidePlayer !== this._dialogueHidePlayer) {
         // The panel became a bottom sheet mid-conversation: the listener's
         // shoulder would cover the only band the sheet leaves visible, so hide
@@ -1083,7 +1155,12 @@ export class BabylonCameraSystem implements ICameraSystem {
    * silhouette. Hysteresis keeps the reveal from flickering at the boundary.
    */
   private _updateProximityVisibility(): void {
-    if (this._isFirstPerson || this._dialogueActive) return;
+    if (this._isFirstPerson || this._dialogueActive || this._activeMode === CameraMode.Free) {
+      if (this._proximityHidden && !this._isFirstPerson && !this._dialogueActive) {
+        this._setProximityHidden(false);
+      }
+      return;
+    }
 
     const dx = this._scratchCameraPos.x - this._scratchTargetPos.x;
     const dy = this._scratchCameraPos.y - this._scratchTargetPos.y;
@@ -1173,6 +1250,18 @@ export class BabylonCameraSystem implements ICameraSystem {
     } catch (e) {
       log.error('ProfileStack error, using fallback', e);
       profile = DEFAULT_PROFILES.exploration;
+    }
+    const transitioning = this._profileStack.isTransitioning;
+    if (transitioning && !this._wasTransitioning) {
+      this._events.emit('transitionStarted', {});
+    } else if (!transitioning && this._wasTransitioning) {
+      this._events.emit('transitionCompleted', {});
+    }
+    this._wasTransitioning = transitioning;
+    const profileName = this._profileStack.activeProfileName;
+    if (profileName !== this._lastProfileName) {
+      this._events.emit('profileChanged', { name: profileName, previous: this._lastProfileName });
+      this._lastProfileName = profileName;
     }
 
     // Cast profile to SettingsProfileLike for subsystem calls
@@ -1432,6 +1521,12 @@ export class BabylonCameraSystem implements ICameraSystem {
     } catch (e) {
       log.error('FocusSystem error, skipping', e);
     }
+    const lockedId = this._focusSystem.lockTarget?.id ?? null;
+    if (lockedId !== this._lastFocusTargetId) {
+      if (lockedId) this._events.emit('focusLocked', { targetId: lockedId });
+      else this._events.emit('focusReleased', { targetId: this._lastFocusTargetId });
+      this._lastFocusTargetId = lockedId;
+    }
 
     this._frameState.azimuthDeg = this._azimuthDeg;
     this._frameState.elevationDeg = this._elevationDeg;
@@ -1604,6 +1699,13 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._frameState.target = this._scratchTargetPos;
     this._runPlugins('afterOcclusion', dt);
     this._adoptFramePose();
+    const desiredDistance = Vector3.Distance(this._scratchDesiredPos, this._scratchTargetPos);
+    const resolvedDistance = Vector3.Distance(this._scratchCameraPos, this._scratchTargetPos);
+    const occluded = resolvedDistance < desiredDistance - 0.01;
+    if (occluded !== this._lastOccluded) {
+      this._events.emit('occlusionChanged', { occluded, distance: resolvedDistance });
+      this._lastOccluded = occluded;
+    }
 
     // ── 10.5. CameraAnimationSystem → additive offsets ───────────────────
 
@@ -1698,9 +1800,11 @@ export class BabylonCameraSystem implements ICameraSystem {
     // Apply FOV (base + delta + animation offset, converted from degrees to radians)
     // In cinematic mode, lock the FOV to the per-shot value: no speed-FOV drift.
     const baseFov = profile.framing.baseFov + profile.framing.fovOffset;
-    const finalFovDeg = isCinematic
-      ? this._cinematicShotFov
-      : baseFov + fovDelta + animFovOffset;
+    const finalFovDeg = this._lens
+      ? lensVerticalFovDeg(this._lens)
+      : isCinematic
+        ? this._cinematicShotFov
+        : baseFov + fovDelta + animFovOffset;
     this._frameState.position = this._scratchCameraPos;
     this._frameState.target = this._scratchTargetPos;
     this._frameState.fovDeg = finalFovDeg;
@@ -1712,13 +1816,36 @@ export class BabylonCameraSystem implements ICameraSystem {
 
     // Adopt plugin output, including a replaced position or target object.
     this._adoptFramePose();
+    const wasUnderwater = this._isUnderwater;
     this._isUnderwater = this._frameState.underwater;
     this._underwaterDepth = this._frameState.underwaterDepth;
+    if (typeof this._frameState.rollDeg === 'number' && Number.isFinite(this._frameState.rollDeg)) {
+      this._rollDeg = this._frameState.rollDeg;
+    }
+    if (this._isUnderwater !== wasUnderwater) {
+      this._events.emit('underwaterChanged', {
+        underwater: this._isUnderwater,
+        depth: this._underwaterDepth,
+      });
+    }
     this._updateProximityVisibility();
 
     // ── 12. Apply to ArcRotateCamera ─────────────────────────────────────
 
+    let applyFovDeg = this._frameState.fovDeg;
+    let applyRollDeg = this._rollDeg;
+    let baseUp = Vector3.Up();
+    const freePose = this._activeMode === CameraMode.Free ? this._freeCamera.pose : null;
+    if (freePose) {
+      this._scratchCameraPos.set(freePose.position.x, freePose.position.y, freePose.position.z);
+      this._scratchTargetPos.set(freePose.target.x, freePose.target.y, freePose.target.z);
+      if (freePose.fovDeg !== undefined) applyFovDeg = freePose.fovDeg;
+      applyRollDeg = freePose.rollDeg ?? this._rollDeg;
+      if (freePose.up) baseUp = new Vector3(freePose.up.x, freePose.up.y, freePose.up.z);
+    }
+
     this._camera.position.copyFrom(this._scratchCameraPos);
+    this._camera.upVector?.set(baseUp.x, baseUp.y, baseUp.z);
     this._camera.setTarget(this._scratchTargetPos);
 
     // ArcRotateCamera derives its rendered position from (target + spherical(alpha,
@@ -1728,9 +1855,14 @@ export class BabylonCameraSystem implements ICameraSystem {
     // render time. Rebuild the spherical params from the current position/target
     // so they faithfully reflect what we computed.
     this._camera.rebuildAnglesAndRadius();
+    if (applyRollDeg !== 0) {
+      const forward = this._scratchTargetPos.subtract(this._scratchCameraPos).normalize();
+      const rotation = Matrix.RotationAxis(forward, -applyRollDeg * DEG_TO_RAD);
+      const rolledUp = Vector3.TransformNormal(baseUp, rotation);
+      this._camera.upVector?.copyFrom(rolledUp);
+    }
 
-    // Keep the FOV on the frame state so a plugin may override it.
-    this._camera.fov = this._frameState.fovDeg * DEG_TO_RAD;
+    this._camera.fov = applyFovDeg * DEG_TO_RAD;
 
     // ── 13. Dialogue shot override ──────────────────────────────────────
     // Runs last so the framed conversation pose wins over follow, focus and
@@ -1764,15 +1896,8 @@ export class BabylonCameraSystem implements ICameraSystem {
     this._proximityHidden = false;
     this._exitFirstPersonVisibility();
 
-    for (const plugin of this._plugins) {
-      try {
-        plugin.dispose?.();
-      } catch (e) {
-        log.error(`Plugin "${plugin.id}" dispose error`, e);
-      }
-    }
-    this._plugins.length = 0;
-    this._pluginFailureLog.clear();
+    this._pipeline.dispose();
+    this._events.clear();
 
     this._ditheringSystem.dispose();
     log.info('BabylonCameraSystem disposed');
@@ -1881,9 +2006,14 @@ export class BabylonCameraSystem implements ICameraSystem {
     return this._cameraRegistry;
   }
 
+  /** Typed lifecycle events. */
+  get events(): CameraEventEmitter {
+    return this._events;
+  }
+
   /** Registered frame plugins, in execution order. */
   get plugins(): readonly CameraPipelinePlugin[] {
-    return this._plugins;
+    return this._pipeline.plugins;
   }
 
   /** Add a per-frame plugin. Registering an existing id replaces it in place. */
@@ -1892,41 +2022,12 @@ export class BabylonCameraSystem implements ICameraSystem {
       log.warn('addPlugin: plugin must have a non-empty id');
       return;
     }
-    const existingIndex = this._plugins.findIndex((entry) => entry.id === plugin.id);
-    if (existingIndex >= 0) {
-      const previous = this._plugins[existingIndex];
-      this._plugins[existingIndex] = plugin;
-      if (previous !== plugin) {
-        try {
-          previous.dispose?.();
-        } catch (e) {
-          log.error(`Plugin "${plugin.id}" dispose error`, e);
-        }
-      }
-    } else {
-      this._plugins.push(plugin);
-    }
-    this._clearPluginFailureLog(plugin.id);
+    this._pipeline.addPlugin(plugin);
   }
 
   /** Remove a plugin by id and dispose it. */
   removePlugin(id: string): void {
-    const index = this._plugins.findIndex((plugin) => plugin.id === id);
-    if (index < 0) return;
-    const [removed] = this._plugins.splice(index, 1);
-    this._clearPluginFailureLog(id);
-    try {
-      removed.dispose?.();
-    } catch (e) {
-      log.error(`Plugin "${id}" dispose error`, e);
-    }
-  }
-
-  private _clearPluginFailureLog(id: string): void {
-    const suffix = `:${id}`;
-    for (const key of [...this._pluginFailureLog]) {
-      if (key.endsWith(suffix)) this._pluginFailureLog.delete(key);
-    }
+    this._pipeline.removePlugin(id);
   }
 
   private _syncFrameState(isCinematic: boolean): void {
@@ -1946,62 +2047,11 @@ export class BabylonCameraSystem implements ICameraSystem {
     state.isFirstPerson = this._isFirstPerson;
     state.underwater = this._isUnderwater;
     state.underwaterDepth = this._underwaterDepth;
+    state.rollDeg = this._rollDeg;
   }
 
   private _runPlugins(stage: CameraPipelineStage, dt: number): void {
-    for (const plugin of this._plugins) {
-      if (plugin[stage]) this._invokePlugin(plugin, stage, 'named', dt);
-      if (plugin.onStage) this._invokePlugin(plugin, stage, 'onStage', dt);
-    }
-  }
-
-  private _invokePlugin(
-    plugin: CameraPipelinePlugin,
-    stage: CameraPipelineStage,
-    kind: 'named' | 'onStage',
-    dt: number,
-  ): void {
-    const state = this._frameState;
-    const position = state.position;
-    const target = state.target;
-    const snapshot = this._pluginSnapshot;
-    snapshot.position = position;
-    snapshot.target = target;
-    snapshot.px = position.x;
-    snapshot.py = position.y;
-    snapshot.pz = position.z;
-    snapshot.tx = target.x;
-    snapshot.ty = target.y;
-    snapshot.tz = target.z;
-    snapshot.underwater = state.underwater;
-    snapshot.underwaterDepth = state.underwaterDepth;
-
-    try {
-      if (kind === 'named') {
-        (plugin[stage] as (state: CameraFrameState, deltaTime: number) => void)
-          .call(plugin, state, dt);
-      } else {
-        plugin.onStage!(stage, state, dt);
-      }
-    } catch (e) {
-      // Restore the pose so a failing plugin cannot leave a half-applied edit.
-      state.position = snapshot.position;
-      state.target = snapshot.target;
-      snapshot.position.x = snapshot.px;
-      snapshot.position.y = snapshot.py;
-      snapshot.position.z = snapshot.pz;
-      snapshot.target.x = snapshot.tx;
-      snapshot.target.y = snapshot.ty;
-      snapshot.target.z = snapshot.tz;
-      state.underwater = snapshot.underwater;
-      state.underwaterDepth = snapshot.underwaterDepth;
-
-      const failureKey = `${stage}:${kind}:${plugin.id}`;
-      if (!this._pluginFailureLog.has(failureKey)) {
-        this._pluginFailureLog.add(failureKey);
-        log.error(`Plugin "${plugin.id}" ${stage} (${kind}) error, skipping`, e);
-      }
-    }
+    this._pipeline.run(stage, this._frameState, dt);
   }
 
   /** Copy a plugin-replaced pose back into the orchestrator scratch vectors. */
@@ -2415,6 +2465,7 @@ export class BabylonCameraSystem implements ICameraSystem {
       this._dialogueBlendingOut = false;
       this._dialoguePose = null;
       this._exitDialogueVisibility();
+      this._events.emit('dialogueEnded', {});
     }
   }
 }

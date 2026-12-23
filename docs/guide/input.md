@@ -8,6 +8,28 @@ Return the accumulated delta and reset it when read. The bundled demo input (`sr
 
 <<< @/snippets/input-2.ts#snippet{ts}
 
+## Optional DOM input module
+
+`camera-lab/input` provides `DomCameraInput`, a structural `CameraRigInput` implementation with pointer lock, touch look and pinch, gamepad stick look, keyboard look bindings, aim toggle or hold, deadzones, sensitivity curves, inversion and JSON serialization.
+
+```ts
+import { DomCameraInput } from 'camera-lab/input';
+
+const domInput = new DomCameraInput(canvas, {
+  settings: { sensitivity: 1.2, deadzone: 0.15 },
+  bindings: { lookLeft: ['KeyA'], lookRight: ['KeyD'] },
+});
+
+function frame(dt: number) {
+  domInput.update(dt);
+  rig.update(dt);
+}
+```
+
+Call `update(dt)` once per frame for keyboard and gamepad look, then let the rig drain the deltas. `requestPointerLock()` asks the canvas to capture the mouse. `consumePinch()` returns the accumulated two-finger pinch delta. `setBindings` and `setSettings` update the live source. Call `dispose()` to remove listeners.
+
+Pure helpers (`applyDeadzone`, `shapeLookValue`, `resolveCameraInputSettings`, `parseCameraInputConfig`) are exported for custom input code.
+
 ## Movement direction
 
 The runtime can anticipate turns when you supply the player movement direction and vertical velocity:

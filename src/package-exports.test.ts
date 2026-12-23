@@ -13,6 +13,26 @@ import {
   PHOTO_VIEWS,
   PhotoMode,
 } from 'camera-lab/debug';
+import {
+  DEFAULT_CAMERA_INPUT_SETTINGS,
+  DomCameraInput,
+  resolveCameraInputSettings,
+} from 'camera-lab/input';
+import {
+  CameraComposer,
+  BoxConfiner,
+  CameraEventEmitter,
+  CameraPipelineRuntime,
+  CameraRig,
+  CameraSnapshotRecorder,
+  CINEMATIC_GROUND_REST,
+  CinematicSequencePlayer,
+  FreeCameraController,
+  lensVerticalFovDeg,
+  resolveCameraAccessibility,
+  resolveLensSettings,
+  UNDERWATER_CAMERA_MARGIN,
+} from 'camera-lab/core';
 import type {
   CameraDebugPanel,
   DebugPanelStatsDeps,
@@ -75,7 +95,28 @@ describe('package exports', () => {
     ]).toHaveLength(11);
   });
 
-  it('wires ./game and ./debug into the export map', () => {
+  it('imports the new input export', () => {
+    expect(typeof DomCameraInput).toBe('function');
+    expect(DEFAULT_CAMERA_INPUT_SETTINGS.sensitivity).toBe(1);
+    expect(resolveCameraInputSettings({ sensitivity: 2 }).sensitivity).toBe(2);
+  });
+
+  it('imports the new core exports', () => {
+    expect(typeof CameraRig).toBe('function');
+    expect(typeof CameraPipelineRuntime).toBe('function');
+    expect(typeof CameraEventEmitter).toBe('function');
+    expect(typeof BoxConfiner).toBe('function');
+    expect(typeof CameraComposer).toBe('function');
+    expect(typeof CameraSnapshotRecorder).toBe('function');
+    expect(typeof CinematicSequencePlayer).toBe('function');
+    expect(typeof FreeCameraController).toBe('function');
+    expect(UNDERWATER_CAMERA_MARGIN).toBe(0.3);
+    expect(CINEMATIC_GROUND_REST).toEqual({ lift: 0, dolly: 1 });
+    expect(resolveCameraAccessibility({}).motionScale).toBe(1);
+    expect(lensVerticalFovDeg(resolveLensSettings({}))).toBeGreaterThan(0);
+  });
+
+  it('wires ./game, ./debug and ./input into the export map', () => {
     expect(pkg.exports['./game']).toEqual({
       types: './lib/engine/camera/game/index.d.ts',
       import: './lib/game.js',
@@ -83,6 +124,10 @@ describe('package exports', () => {
     expect(pkg.exports['./debug']).toEqual({
       types: './lib/engine/camera/debug/index.d.ts',
       import: './lib/debug.js',
+    });
+    expect(pkg.exports['./input']).toEqual({
+      types: './lib/engine/camera/input/index.d.ts',
+      import: './lib/input.js',
     });
   });
 });

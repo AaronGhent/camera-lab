@@ -7,6 +7,7 @@
 
 import { type CameraPreset } from './SettingsProfile';
 import { type SettingsProfile, blendProfiles } from './SettingsProfile';
+import { applyCameraBlendCurve, type CameraBlendCurveName } from './CameraComposer';
 
 /** The ordered list of numeric fields to interpolate on a CameraPreset. */
 const PRESET_FIELDS: ReadonlyArray<keyof CameraPreset> = [
@@ -18,15 +19,6 @@ const PRESET_FIELDS: ReadonlyArray<keyof CameraPreset> = [
   'pitchMax',
   'followSmoothing',
 ];
-
-/**
- * Smoothstep ease-in-out: maps a linear t in [0, 1] to a smooth curve.
- * Formula: 3t² − 2t³
- */
-function smoothstep(t: number): number {
-  const clamped = Math.max(0, Math.min(1, t));
-  return clamped * clamped * (3 - 2 * clamped);
-}
 
 /**
  * Linearly interpolate between two numbers.
@@ -77,6 +69,9 @@ export interface ITransitionEngine {
   /** Whether a transition is currently in progress. */
   readonly isActive: boolean;
 
+  /** Select the easing curve for subsequent transitions. */
+  setCurve?(curve: CameraBlendCurveName): void;
+
   /**
    * The current interpolated preset.
    * When no transition is active, returns the settled target preset.
@@ -100,6 +95,11 @@ export class TransitionEngine implements ITransitionEngine {
   private _elapsed: number = 0;
   private _current: CameraPreset | null = null;
   private _active: boolean = false;
+  private _curve: CameraBlendCurveName = 'smooth';
+
+  setCurve(curve: CameraBlendCurveName): void {
+    this._curve = curve;
+  }
 
   /**
    * Start a new transition from `from` to `to` over `durationSeconds`.
@@ -161,7 +161,7 @@ export class TransitionEngine implements ITransitionEngine {
 
     // Compute normalised t and apply smoothstep.
     const rawT = this._duration > 0 ? this._elapsed / this._duration : 1;
-    const easedT = smoothstep(rawT);
+    const easedT = applyCameraBlendCurve(rawT, this._curve);
 
     this._current = interpolatePreset(this._from, this._to, easedT);
     return this._current;
@@ -217,6 +217,9 @@ export interface IProfileTransitionEngine {
   /** Whether a transition is currently in progress. */
   readonly isActive: boolean;
 
+  /** Select the easing curve for subsequent transitions. */
+  setCurve?(curve: CameraBlendCurveName): void;
+
   /** The current interpolated profile. */
   readonly current: SettingsProfile;
 }
@@ -249,6 +252,11 @@ export class ProfileTransitionEngine implements IProfileTransitionEngine {
   private _elapsed: number = 0;
   private _current: SettingsProfile | null = null;
   private _active: boolean = false;
+  private _curve: CameraBlendCurveName = 'smooth';
+
+  setCurve(curve: CameraBlendCurveName): void {
+    this._curve = curve;
+  }
 
   /**
    * Start a new transition from `from` to `to` over `durationSeconds`.
@@ -293,7 +301,7 @@ export class ProfileTransitionEngine implements IProfileTransitionEngine {
     }
 
     const rawT = this._duration > 0 ? this._elapsed / this._duration : 1;
-    const easedT = smoothstep(rawT);
+    const easedT = applyCameraBlendCurve(rawT, this._curve);
 
     this._current = blendProfiles(this._from, this._to, easedT);
     return this._current;

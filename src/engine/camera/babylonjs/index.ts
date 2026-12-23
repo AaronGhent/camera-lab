@@ -11,6 +11,7 @@ export type {
   ICameraSceneQuery,
   MeshReference,
   RaycastHit,
+  ThirdPersonPivots,
 } from '../core/types';
 export { UNDERWATER_CAMERA_MARGIN, waterCameraCeiling } from '../core/WaterClearance';
 export { WaterClearancePlugin } from '../core/WaterClearancePlugin';
@@ -31,4 +32,4 @@ export type { IDitheringSystem as IBabylonDitheringSystem } from './BabylonDithe
 
 // Orchestrator
 export { BabylonCameraSystem } from './BabylonCameraSystem';
-export type { ICameraSystem, ICameraInputManager, ThirdPersonPivots } from './BabylonCameraSystem';
+export type { ICameraSystem, ICameraInputManager } from './BabylonCameraSystem';

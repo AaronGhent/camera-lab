@@ -6,10 +6,12 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import type {
+  CameraQueryOptions,
   FocusTarget,
   ICameraSceneQuery,
   MeshReference,
   RaycastHit,
+  SphereSweepHit,
   Vector3Like,
 } from '../core/types';
 
@@ -80,13 +82,18 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
     this._extraPredicate = options.pickPredicate;
   }
 
-  raycast(origin: Vector3Like, direction: Vector3Like, maxDistance: number): RaycastHit | null {
+  raycast(
+    origin: Vector3Like,
+    direction: Vector3Like,
+    maxDistance: number,
+    options?: CameraQueryOptions,
+  ): RaycastHit | null {
     const dir = toVector3(direction);
     if (dir.lengthSquared() < 1e-12 || maxDistance <= 0) return null;
     dir.normalize();
 
     const ray = new Ray(toVector3(origin), dir, maxDistance);
-    const pick = this._scene.pickWithRay(ray, (mesh) => this._isPickable(mesh));
+    const pick = this._scene.pickWithRay(ray, (mesh) => this._isPickable(mesh, options));
     return this._toHit(pick);
   }
 
@@ -96,6 +103,7 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
     maxDistance: number,
     coneAngle: number,
     rayCount: number,
+    options?: CameraQueryOptions,
   ): RaycastHit[] {
     const dir = toVector3(direction);
     if (dir.lengthSquared() < 1e-12 || maxDistance <= 0) return [];
@@ -116,13 +124,18 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
         .addInPlace(right.scale(Math.cos(theta) * Math.sin(halfAngle)))
         .addInPlace(up.scale(Math.sin(theta) * Math.sin(halfAngle)));
       const feelerDir = dir.scale(Math.cos(halfAngle)).addInPlace(spread).normalize();
-      const hit = this.raycast(origin, toVector3Like(feelerDir), maxDistance);
+      const hit = this.raycast(origin, toVector3Like(feelerDir), maxDistance, options);
       if (hit) hits.push(hit);
     }
     return hits;
   }
 
-  findMeshesOnRay(origin: Vector3Like, target: Vector3Like, sweepRadius: number): MeshReference[] {
+  findMeshesOnRay(
+    origin: Vector3Like,
+    target: Vector3Like,
+    sweepRadius: number,
+    options?: CameraQueryOptions,
+  ): MeshReference[] {
     const from = toVector3(origin);
     const to = toVector3(target);
     const direction = to.subtract(from);
@@ -145,7 +158,7 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
     const found = new Map<string, MeshReference>();
     for (const offset of offsets) {
       const ray = new Ray(from.add(offset), direction.clone(), distance);
-      const picks = this._scene.multiPickWithRay(ray, (mesh) => this._isPickable(mesh));
+      const picks = this._scene.multiPickWithRay(ray, (mesh) => this._isPickable(mesh, options));
       for (const pick of picks ?? []) {
         if (!pick.pickedMesh) continue;
         const reference = new BabylonMeshReference(pick.pickedMesh);
@@ -155,11 +168,15 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
     return [...found.values()];
   }
 
-  hasLineOfSight(from: Vector3Like, to: Vector3Like): boolean {
+  hasLineOfSight(
+    from: Vector3Like,
+    to: Vector3Like,
+    options?: CameraQueryOptions,
+  ): boolean {
     const direction = toVector3(to).subtract(toVector3(from));
     const distance = direction.length();
     if (distance < 1e-6) return true;
-    const hit = this.raycast(from, toVector3Like(direction.normalize()), distance);
+    const hit = this.raycast(from, toVector3Like(direction.normalize()), distance, options);
     return hit === null || hit.distance >= distance - 1e-4;
   }
 
@@ -167,6 +184,41 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
     if (maxHeight <= 0) return null;
     const hit = this.raycast(origin, { x: 0, y: 1, z: 0 }, maxHeight);
     return hit?.distance ?? null;
+  }
+
+  sweepSphere(
+    origin: Vector3Like,
+    direction: Vector3Like,
+    radius: number,
+    maxDistance: number,
+    options?: CameraQueryOptions,
+  ): SphereSweepHit | null {
+    const dir = toVector3(direction);
+    if (dir.lengthSquared() < 1e-12 || maxDistance <= 0) return null;
+    dir.normalize();
+    if (!Number.isFinite(radius) || radius <= 0) {
+      const hit = this.raycast(origin, toVector3Like(dir), maxDistance, options);
+      return hit ? { distance: hit.distance, point: hit.point, normal: hit.normal } : null;
+    }
+    const axisUp = Math.abs(Vector3.Dot(dir, UP)) > 0.99 ? FALLBACK_UP : UP;
+    const right = Vector3.Cross(axisUp, dir).normalize();
+    const up = Vector3.Cross(dir, right).normalize();
+    const offsets = [
+      Vector3.Zero(),
+      right.scale(radius),
+      right.scale(-radius),
+      up.scale(radius),
+      up.scale(-radius),
+    ];
+    let nearest: SphereSweepHit | null = null;
+    for (const offset of offsets) {
+      const p = toVector3(origin).add(offset);
+      const hit = this.raycast(toVector3Like(p), toVector3Like(dir), maxDistance, options);
+      if (hit && (!nearest || hit.distance < nearest.distance)) {
+        nearest = { distance: hit.distance, point: hit.point, normal: hit.normal };
+      }
+    }
+    return nearest;
   }
 
   private _toHit(pick: PickingInfo | null | undefined): RaycastHit | null {
@@ -179,11 +231,19 @@ export class BabylonSceneQuery implements ICameraSceneQuery {
     };
   }
 
-  private _isPickable(mesh: AbstractMesh): boolean {
+  private _isPickable(mesh: AbstractMesh, options?: CameraQueryOptions): boolean {
     if (mesh.isDisposed()) return false;
     if (typeof mesh.isEnabled === 'function' && !mesh.isEnabled()) return false;
     if (!mesh.isVisible || !mesh.isPickable) return false;
     if (this._isExcluded(mesh)) return false;
+    if (options?.layerMask && typeof mesh.layerMask === 'number' && (mesh.layerMask & options.layerMask) === 0) {
+      return false;
+    }
+    if (options?.ignoreTags?.length) {
+      const metadata = mesh.metadata as { tag?: string; tags?: string[] } | null;
+      const tags = metadata?.tags ?? (metadata?.tag ? [metadata.tag] : []);
+      if (tags.some((tag) => options.ignoreTags!.includes(tag))) return false;
+    }
     return this._extraPredicate ? this._extraPredicate(mesh) : true;
   }
 

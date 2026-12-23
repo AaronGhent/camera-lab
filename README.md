@@ -20,7 +20,7 @@ A composable camera system with an engine-agnostic TypeScript core and adapters 
 
 ## Status
 
-Version 0.x. The three.js and PlayCanvas adapters run on `CameraRig` and cover the gameplay pipeline: third person, first person, isometric, cinematic, presets, focus, occlusion, splines, shake, dialogue and profile blending.
+Version 0.x. The three.js and PlayCanvas adapters run on `CameraRig` and share the core pipeline: third person, first person, isometric, cinematic sequences, presets, focus, occlusion, splines, body motion, plugins, water and cinematic ground clearance, dialogue, events and profile blending.
 
 `BabylonCameraSystem` predates `CameraRig`. It keeps its own orchestrator and shares the core controllers, profiles and contracts. Moving it onto `CameraRig` is the remaining consolidation, and `BabylonCameraSystem.parity.test.ts` guards drift between the two. Prop dithering relies on engine material alpha; PlayCanvas uses `StandardMaterial.opacity`.
 
@@ -29,8 +29,9 @@ Version 0.x. The three.js and PlayCanvas adapters run on `CameraRig` and cover t
 - **Pure core**: `src/engine/camera/core` has no engine, DOM or game imports. Controllers, profiles, transitions and `CameraRig` are plain TypeScript and math.
 - **Engine adapters**: Babylon's orchestrator keeps its `ArcRotateCamera` handling; three.js and PlayCanvas backends drive `PerspectiveCamera` and PlayCanvas camera entities through the shared `CameraRig` runtime.
 - **Predictable pipeline**: profile stack → rotation follow → anticipation → framing → effects → focus → first person → spherical position → spline → occlusion → dithering → apply.
+- **Extensible**: shared plugin stages, typed events, versioned snapshots, collision confiners, lens models, accessibility controls and an optional `camera-lab/input` module.
 - **Fault-isolated**: a subsystem that throws is skipped for that frame and logged; the camera keeps rendering.
-- **Tested**: Vitest unit tests with `fast-check` property tests (adapter coverage and Babylon/`CameraRig` parity checks included) and Playwright browser tests for the demo and examples. See [Testing](docs/guide/testing.md).
+- **Tested**: Vitest unit and property tests, coverage thresholds, a frame benchmark, a soak test and Playwright browser tests across Chromium, Chrome, Firefox, WebKit and a mobile viewport. See [Testing](docs/guide/testing.md).
 
 ## Run the demo
 

@@ -24,6 +24,16 @@ import type {
   ShakeParams,
   SplinePath,
   Vector3Like,
+  CameraAccessibilitySettings,
+  CameraConfiner,
+  CameraEventEmitter,
+  CameraPipelinePlugin,
+  CameraRuntimeMetrics,
+  CameraStateSnapshot,
+  FreeCameraPose,
+  LensSettings,
+  Perspective,
+  ThirdPersonPivots,
 } from '../core';
 
 /** Options for {@link PlayCanvasCameraSystem}. It accepts everything {@link CameraRigOptions} does. */
@@ -57,7 +67,9 @@ export class PlayCanvasCameraSystem implements CameraRigBackend {
     this._followVisible = follow.enabled;
 
     const sceneQuery = options.sceneQuery;
-    this._occlusion = sceneQuery ? new QueryOcclusionResolver(sceneQuery) : null;
+    this._occlusion = sceneQuery
+      ? new QueryOcclusionResolver(sceneQuery, { updateHz: options.occlusionUpdateHz })
+      : null;
     this._dithering = sceneQuery && options.enableDithering !== false
       ? new QueryDitheringSystem(sceneQuery)
       : null;
@@ -189,6 +201,110 @@ export class PlayCanvasCameraSystem implements CameraRigBackend {
     this.rig.stopAllAnimations();
   }
 
+  get events(): CameraEventEmitter {
+    return this.rig.events;
+  }
+
+  get plugins(): readonly CameraPipelinePlugin[] {
+    return this.rig.plugins;
+  }
+
+  get firstPersonEyeHeight(): number {
+    return this.rig.firstPersonEyeHeight;
+  }
+
+  get thirdPersonPivots(): Readonly<ThirdPersonPivots> {
+    return this.rig.thirdPersonPivots;
+  }
+
+  get explorationPivotHeight(): number {
+    return this.rig.explorationPivotHeight;
+  }
+
+  get playerHeadHeight(): number {
+    return this.rig.playerHeadHeight;
+  }
+
+  get accessibility(): Readonly<CameraAccessibilitySettings> {
+    return this.rig.accessibility;
+  }
+
+  get followHidden(): boolean {
+    return this.rig.followHidden;
+  }
+
+  isUnderwater(): boolean {
+    return this.rig.isUnderwater();
+  }
+
+  getUnderwaterDepth(): number {
+    return this.rig.getUnderwaterDepth();
+  }
+
+  addPlugin(plugin: CameraPipelinePlugin): void {
+    this.rig.addPlugin(plugin);
+  }
+
+  removePlugin(id: string): void {
+    this.rig.removePlugin(id);
+  }
+
+  setAccessibility(settings: Partial<CameraAccessibilitySettings>): void {
+    this.rig.setAccessibility(settings);
+  }
+
+  setConfiner(confiner: CameraConfiner | null): void {
+    this.rig.setConfiner(confiner);
+  }
+
+  setStrain(value: number): void {
+    this.rig.setStrain(value);
+  }
+
+  setMotionScale(value: number): void {
+    this.rig.setMotionScale(value);
+  }
+
+  setBodyMountOverride(enabled: boolean | null): void {
+    this.rig.setBodyMountOverride(enabled);
+  }
+
+  get rollDeg(): number {
+    return this.rig.rollDeg;
+  }
+
+  setRoll(rollDeg: number): void {
+    this.rig.setRoll(rollDeg);
+  }
+
+  get lens(): Readonly<LensSettings> | undefined {
+    return this.rig.lens;
+  }
+
+  get freePose(): FreeCameraPose | null {
+    return this.rig.freePose;
+  }
+
+  setFreePose(pose: FreeCameraPose | null): void {
+    this.rig.setFreePose(pose);
+  }
+
+  get metrics(): Readonly<CameraRuntimeMetrics> {
+    return this.rig.metrics;
+  }
+
+  resetMetrics(): void {
+    this.rig.resetMetrics();
+  }
+
+  captureSnapshot(perspective?: Perspective): CameraStateSnapshot {
+    return this.rig.captureSnapshot(perspective);
+  }
+
+  restoreSnapshot(snapshot: CameraStateSnapshot): boolean {
+    return this.rig.restoreSnapshot(snapshot);
+  }
+
   dispose(): void {
     this.rig.dispose();
     if (this._originalFollowVisible !== null) {
@@ -221,6 +337,9 @@ export class PlayCanvasCameraSystem implements CameraRigBackend {
     if (!camera) return;
     this._cameraEntity.setPosition(frame.position.x, frame.position.y, frame.position.z);
     this._cameraEntity.lookAt(frame.target.x, frame.target.y, frame.target.z);
+    if (frame.rollDeg) {
+      this._cameraEntity.rotateLocal(0, 0, -frame.rollDeg * (Math.PI / 180));
+    }
     camera.fov = frame.fovDeg;
     camera.nearClip = frame.nearPlane;
   }

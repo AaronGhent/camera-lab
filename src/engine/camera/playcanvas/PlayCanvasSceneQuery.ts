@@ -5,10 +5,12 @@
 import { BLEND_NORMAL, BoundingBox, Entity, Ray, Vec3 } from 'playcanvas';
 import type { Material, MeshInstance, RenderComponent } from 'playcanvas';
 import type {
+  CameraQueryOptions,
   FocusTarget,
   ICameraSceneQuery,
   MeshReference,
   RaycastHit,
+  SphereSweepHit,
   Vector3Like,
 } from '../core/types';
 
@@ -107,6 +109,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     origin: Vector3Like,
     direction: Vector3Like,
     maxDistance: number,
+    options?: CameraQueryOptions,
   ): RaycastHit | null {
     const dir = toVec3(direction);
     const length = dir.length();
@@ -117,7 +120,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     let nearest: RaycastHit | null = null;
 
     for (const instance of this._instances()) {
-      if (!this._isCandidate(instance)) continue;
+      if (!this._isCandidate(instance, options)) continue;
       const aabb = instance.aabb;
       if (!aabb) continue;
       if (!aabb.intersectsRay(ray, this._point)) continue;
@@ -144,6 +147,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     maxDistance: number,
     coneAngle: number,
     rayCount: number,
+    options?: CameraQueryOptions,
   ): RaycastHit[] {
     const dir = toVec3(direction);
     const length = dir.length();
@@ -169,7 +173,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
         .add(right.clone().mulScalar(Math.cos(theta) * Math.sin(halfAngle)))
         .add(localUp.clone().mulScalar(Math.sin(theta) * Math.sin(halfAngle)));
       feeler.normalize();
-      const hit = this.raycast(origin, toVector3Like(feeler), maxDistance);
+      const hit = this.raycast(origin, toVector3Like(feeler), maxDistance, options);
       if (hit) hits.push(hit);
     }
     return hits;
@@ -179,6 +183,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     origin: Vector3Like,
     target: Vector3Like,
     sweepRadius: number,
+    options?: CameraQueryOptions,
   ): MeshReference[] {
     const start = toVec3(origin);
     const end = toVec3(target);
@@ -192,7 +197,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     const seen = new Set<string>();
 
     for (const instance of this._instances()) {
-      if (!this._isCandidate(instance)) continue;
+      if (!this._isCandidate(instance, options)) continue;
       const aabb = instance.aabb;
       if (!aabb) continue;
       const center = aabb.center;
@@ -219,19 +224,59 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     return meshes;
   }
 
-  hasLineOfSight(from: Vector3Like, to: Vector3Like): boolean {
+  hasLineOfSight(
+    from: Vector3Like,
+    to: Vector3Like,
+    options?: CameraQueryOptions,
+  ): boolean {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const dz = to.z - from.z;
     const distance = Math.hypot(dx, dy, dz);
     if (distance < 1e-6) return true;
-    const hit = this.raycast(from, { x: dx, y: dy, z: dz }, distance);
+    const hit = this.raycast(from, { x: dx, y: dy, z: dz }, distance, options);
     return !hit || hit.distance >= distance - 1e-3;
   }
 
   ceilingCheck(origin: Vector3Like, maxHeight: number): number | null {
     const hit = this.raycast(origin, { x: 0, y: 1, z: 0 }, maxHeight);
     return hit ? hit.distance : null;
+  }
+
+  sweepSphere(
+    origin: Vector3Like,
+    direction: Vector3Like,
+    radius: number,
+    maxDistance: number,
+    options?: CameraQueryOptions,
+  ): SphereSweepHit | null {
+    const dir = toVec3(direction);
+    const length = dir.length();
+    if (length < 1e-6 || maxDistance <= 0) return null;
+    dir.mulScalar(1 / length);
+    if (!Number.isFinite(radius) || radius <= 0) {
+      const hit = this.raycast(origin, toVector3Like(dir), maxDistance, options);
+      return hit ? { distance: hit.distance, point: hit.point, normal: hit.normal } : null;
+    }
+    const up = Math.abs(dir.y) > 0.99 ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
+    const right = new Vec3().cross(up, dir).normalize();
+    const localUp = new Vec3().cross(dir, right).normalize();
+    const offsets = [
+      new Vec3(),
+      right.clone().mulScalar(radius),
+      right.clone().mulScalar(-radius),
+      localUp.clone().mulScalar(radius),
+      localUp.clone().mulScalar(-radius),
+    ];
+    let nearest: SphereSweepHit | null = null;
+    for (const offset of offsets) {
+      const start = toVec3(origin).add(offset);
+      const hit = this.raycast(toVector3Like(start), toVector3Like(dir), maxDistance, options);
+      if (hit && (!nearest || hit.distance < nearest.distance)) {
+        nearest = { distance: hit.distance, point: hit.point, normal: hit.normal };
+      }
+    }
+    return nearest;
   }
 
   private _instances(): MeshInstance[] {
@@ -248,7 +293,7 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     return instances;
   }
 
-  private _isCandidate(instance: MeshInstance): boolean {
+  private _isCandidate(instance: MeshInstance, options?: CameraQueryOptions): boolean {
     if (!instance.visible) return false;
     const node = instance.node as Entity | null;
     if (!node) return false;
@@ -257,6 +302,10 @@ export class PlayCanvasSceneQuery implements ICameraSceneQuery {
     while (current) {
       if (this._excluded.has(current)) return false;
       if (!current.enabled) return false;
+      if (options?.ignoreTags?.length) {
+        const tags = current.tags as unknown as { has?: (tag: string) => boolean } | undefined;
+        if (options.ignoreTags.some((tag) => tags?.has?.(tag))) return false;
+      }
       current = current.parent as Entity | null;
     }
     return true;

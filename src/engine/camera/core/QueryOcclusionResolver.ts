@@ -21,8 +21,18 @@ const result = { x: 0, y: 0, z: 0 };
  */
 export class QueryOcclusionResolver {
   private _currentDistance = -1;
+  private readonly _updateInterval: number;
+  private _timeSinceQuery = 0;
+  private _hasQuery = false;
 
-  constructor(private readonly _query: ICameraSceneQuery) {}
+  constructor(
+    private readonly _query: ICameraSceneQuery,
+    options: { updateHz?: number } = {},
+  ) {
+    const hz = options.updateHz;
+    this._updateInterval =
+      typeof hz === 'number' && Number.isFinite(hz) && hz > 0 ? 1 / hz : 0;
+  }
 
   resolve(
     followTarget: Vector3Like,
@@ -53,15 +63,48 @@ export class QueryOcclusionResolver {
     direction.z /= desiredDistance;
 
     if (this._currentDistance < 0) this._currentDistance = desiredDistance;
+    this._timeSinceQuery += Math.max(0, Number.isFinite(deltaTime) ? deltaTime : 0);
+    if (
+      this._updateInterval > 0 &&
+      this._hasQuery &&
+      this._timeSinceQuery < this._updateInterval
+    ) {
+      const distance = Math.max(
+        collision.minDistanceFromPivot,
+        Math.min(desiredDistance, this._currentDistance),
+      );
+      result.x = followTarget.x + direction.x * distance;
+      result.y = followTarget.y + direction.y * distance;
+      result.z = followTarget.z + direction.z * distance;
+      return result;
+    }
+    this._timeSinceQuery = 0;
+    this._hasQuery = true;
 
-    const primary = this._query.raycast(followTarget, direction, desiredDistance);
+    const queryOptions = { ignoreTags: collision.ignoreCollisionTags };
+    let primaryDistance: number | null = null;
+    if (this._query.sweepSphere) {
+      const sweep = this._query.sweepSphere(
+        followTarget,
+        direction,
+        collision.cameraCollisionRadius,
+        desiredDistance,
+        queryOptions,
+      );
+      if (sweep) primaryDistance = sweep.distance;
+    } else {
+      const primary = this._query.raycast(
+        followTarget,
+        direction,
+        desiredDistance,
+        queryOptions,
+      );
+      if (primary) primaryDistance = primary.distance - collision.cameraCollisionRadius;
+    }
     let targetDistance = desiredDistance;
 
-    if (primary) {
-      targetDistance = Math.max(
-        primary.distance - collision.cameraCollisionRadius,
-        collision.minDistanceFromPivot,
-      );
+    if (primaryDistance !== null) {
+      targetDistance = Math.max(primaryDistance, collision.minDistanceFromPivot);
       this._currentDistance = targetDistance;
     } else {
       let feelerDistance = desiredDistance;
@@ -74,6 +117,7 @@ export class QueryOcclusionResolver {
           desiredDistance,
           collision.feelerYawOffset * DEG_TO_RAD,
           collision.feelerPairs * 2,
+          queryOptions,
         );
         for (const hit of rays) {
           const distance = hit.distance - collision.feelerProbeRadius;

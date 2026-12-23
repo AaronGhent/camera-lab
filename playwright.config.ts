@@ -41,6 +41,20 @@ const projects: Project[] = [
       },
     },
   },
+  {
+    name: 'webkit',
+    testMatch: '**/matrix.spec.ts',
+    use: {
+      ...devices['Desktop Safari'],
+    },
+  },
+  {
+    name: 'mobile',
+    testMatch: '**/mobile.spec.ts',
+    use: {
+      ...devices['Pixel 7'],
+    },
+  },
 ];
 
 if (operaBinary) {

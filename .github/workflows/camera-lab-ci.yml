@@ -25,9 +25,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm check:docs
       - run: pnpm build:demo
       - run: pnpm build:lib
+      - run: pnpm bench
       - run: pnpm docs:build
 
   package:
@@ -53,5 +55,5 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium firefox
-      - run: xvfb-run --auto-servernum pnpm exec playwright test --project=chromium --project=firefox
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: xvfb-run --auto-servernum pnpm exec playwright test --project=chromium --project=firefox --project=webkit --project=mobile
