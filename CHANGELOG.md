@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.2] - 2026-12-23
+
+### Fixed
+
+- Third-person occlusion now hides the avatar when the camera is pulled inside its silhouette (below 1.2 units), then reveals it after recovering past 1.4 units. Visibility restoration still preserves the exact previous mesh state, and dialogue shots reveal the avatar as before.
+- Added `avatarHidden` to the camera debug state so diagnostics and tests can observe proximity hiding.
+
+### Added
+
+- Added the camera orbit stress suite covering the tall pillars, back wall, ramp, NPC and arch slot at elevations 8 and 25.
+
 ## [0.7.1] - 2026-12-08
 
 ### Added
